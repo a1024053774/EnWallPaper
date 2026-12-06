@@ -1,41 +1,125 @@
 using System.Runtime.InteropServices;
 using EnWallPaper.Core;
-using SkiaSharp;
 
 namespace EnWallPaper.App;
 
-internal static class WindowsWallpaper
+/// Stateful wallpaper pipeline used by both the tray panel and the main window.
+public sealed class WallpaperController
 {
-    public static async Task<IReadOnlyList<string>> ApplyMasterpieceAsync()
+    public AppSettings Settings { get; private set; } = SettingsStore.Load();
+    public IReadOnlyList<Artwork> Artworks { get; private set; } = [];
+    public Artwork? Current { get; private set; }
+    private readonly List<HistoryEntry> _history = HistoryStore.Load();
+
+    public IReadOnlyList<HistoryEntry> History => _history;
+
+    public async Task<IReadOnlyList<Artwork>> EnsureArtworksAsync(bool refresh = false)
     {
-        var list = Masterpieces.Load();
-        var art = list[Random.Shared.Next(list.Count)];
+        if (Artworks.Count == 0 || refresh)
+            Artworks = await SourceRuntime.LoadCachedThenRefreshAsync(Settings);
+        return Artworks;
+    }
+
+    public async Task<IReadOnlyList<string>> ApplyAsync(Artwork? artwork = null, bool recordHistory = true)
+    {
+        var list = await EnsureArtworksAsync();
+        var art = artwork ?? ArtworkPicker.Pick(list, _history, Settings.Source.IsDaily());
         using var bitmap = await ImageStore.BitmapAsync(art);
         var pick = Curator.Recommend(art);
+        var tone = WindowsIntegration.IsLightTheme() ? WallTone.Light : WallTone.Dark;
+        var fixedWall = tone == WallTone.Light ? Settings.LightWall : Settings.DarkWall;
+        var style = fixedWall ?? pick.Style.AdaptedTo(tone);
+        var light = Settings.Lighting == Lighting.Auto ? pick.Lighting : Settings.Lighting;
         using var wallpaper = new DesktopWallpaper();
         var applied = new List<string>();
+        var monitors = MonitorInfo.All();
         var count = wallpaper.GetMonitorDevicePathCount();
         for (uint i = 0; i < count; i++)
         {
             var monitor = wallpaper.GetMonitorDevicePathAt(i);
             var rect = wallpaper.GetMonitorRect(monitor);
-            var width = Math.Max(1, rect.Right - rect.Left);
-            var height = Math.Max(1, rect.Bottom - rect.Top);
-            // RECT here is already in pixels. Scale 1 is correct at 100% DPI; per-monitor DPI scaling is refined with the full settings work.
-            using var rendered = Composer.Render(bitmap, new CanvasSpec(new SizeD(width, height), 1),
-                new ApplyOptions { Fit = FitMode.Matte, Style = pick.Style, Lighting = pick.Lighting, Position = CaptionPosition.BottomRight }, CaptionFor(art));
+            if (rect.Right <= rect.Left || rect.Bottom <= rect.Top) continue;
+            var width = rect.Right - rect.Left;
+            var height = rect.Bottom - rect.Top;
+            var scale = i < monitors.Count ? monitors[(int)i].Scale : 1.0;
+            var options = new ApplyOptions
+            {
+                Fit = Settings.Fit,
+                Style = style,
+                Lighting = light,
+                Position = Settings.CaptionPosition,
+                Language = Settings.CaptionLanguage,
+                Scale = Settings.Scale,
+            };
+            using var rendered = Composer.Render(bitmap, new CanvasSpec(new SizeD(width, height), scale), options,
+                ArtworkPicker.CaptionFor(art, Settings.CaptionLanguage == CaptionLanguage.Original && art.TitleZh != null ? CaptionLanguage.ZhHans : Settings.CaptionLanguage));
             var file = Composer.SaveJpeg(rendered, AppPaths.Rendered);
             wallpaper.SetWallpaper(monitor, file);
             applied.Add(file);
         }
+        Current = art;
+        if (recordHistory)
+        {
+            HistoryStore.Add(art);
+            _history.Clear();
+            _history.AddRange(HistoryStore.Load());
+        }
         return applied;
     }
 
-    private static Caption CaptionFor(Artwork a)
+    public async Task DeleteHistoryAsync(HistoryEntry entry)
     {
-        var zh = a.TitleZh != null;
-        return new Caption(zh ? a.ArtistZh ?? a.Artist : a.Artist, zh ? a.TitleZh! : a.Title, a.Date, a.Summary, a.Credit);
+        _history.Remove(entry);
+        HistoryStore.Save(_history);
     }
+
+    public async Task<IReadOnlyList<string>> PreviousAsync()
+    {
+        var previous = _history.FirstOrDefault(h => h.Art.Id != Current?.Id)?.Art;
+        return await ApplyAsync(previous, recordHistory: previous == null);
+    }
+
+    public async Task<string?> SaveOriginalAsync()
+    {
+        if (Current == null) return null;
+        Directory.CreateDirectory(Settings.SaveFolder);
+        var bytes = await ImageStore.BytesAsync(Current);
+        var name = string.Join("_", (Current.Title + " - " + (Current.Artist ?? Current.Source.ToString())).Split(Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries)).Trim();
+        if (name.Length > 100) name = name[..100];
+        var ext = Current.ImageUrl.IsFile ? Path.GetExtension(Current.ImageUrl.LocalPath) : ".jpg";
+        var path = Path.Combine(Settings.SaveFolder, name + ext);
+        for (var n = 2; File.Exists(path); n++) path = Path.Combine(Settings.SaveFolder, $"{name} ({n}){ext}");
+        await File.WriteAllBytesAsync(path, bytes);
+        return path;
+    }
+
+    public async Task ChangeSettingsAsync(AppSettings settings, bool reloadSource = false)
+    {
+        Settings = settings;
+        SettingsStore.Save(settings);
+        if (reloadSource) Artworks = [];
+        await Task.CompletedTask;
+    }
+}
+
+internal static class MonitorInfo
+{
+    public static IReadOnlyList<(string Device, double Scale)> All()
+    {
+        var result = new List<(string, double)>();
+        bool Callback(nint hMonitor, nint hdc, nint rect, nint data)
+        {
+            GetDpiForMonitor(hMonitor, 0, out var x, out _);
+            result.Add(("", Math.Max(1.0, x / 96.0)));
+            return true;
+        }
+        EnumDisplayMonitors(0, 0, Callback, 0);
+        return result;
+    }
+
+    private delegate bool MonitorEnumProc(nint hMonitor, nint hdcMonitor, nint lprcMonitor, nint dwData);
+    [DllImport("user32.dll")] private static extern bool EnumDisplayMonitors(nint hdc, nint lprcClip, MonitorEnumProc lpfnEnum, nint dwData);
+    [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(nint hmonitor, int dpiType, out uint dpiX, out uint dpiY);
 }
 
 internal sealed class DesktopWallpaper : IDisposable

@@ -8,6 +8,8 @@ public partial class App : Application
 {
     private Window? _window;
     private TaskbarIcon? _trayIcon;
+    private bool _quitting;
+    internal MainWindow? Main => _window as MainWindow;
 
     public App()
     {
@@ -32,8 +34,24 @@ public partial class App : Application
         };
         _trayIcon.LeftClickCommand = new ActionCommand(() => ((MainWindow)_window).ShowTrayPanel());
         _trayIcon.ForceCreate();
-        _window.Closed += (_, _) => _trayIcon.Dispose();
+        _window.Closed += (_, args) =>
+        {
+            if (!_quitting)
+            {
+                args.Handled = true;
+                ((MainWindow)_window).Hide();
+            }
+            else _trayIcon.Dispose();
+        };
         _window.Activate();
+    }
+
+    public void QuitApplication()
+    {
+        _quitting = true;
+        _trayIcon?.Dispose();
+        _window?.Close();
+        Environment.Exit(0);
     }
 
     private sealed class ActionCommand : ICommand

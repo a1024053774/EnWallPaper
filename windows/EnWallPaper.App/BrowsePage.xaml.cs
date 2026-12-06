@@ -1,0 +1,97 @@
+using EnWallPaper.Core;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Navigation;
+using Windows.System;
+
+namespace EnWallPaper.App;
+
+public sealed partial class BrowsePage : Page
+{
+    private WallpaperController? _controller;
+    private IReadOnlyList<Artwork> _all = [];
+    private readonly List<ArtworkItem> _visible = [];
+    private bool _ready;
+
+    public BrowsePage()
+    {
+        InitializeComponent();
+    }
+
+    protected override async void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        _controller = (WallpaperController)e.Parameter;
+        LoadStatus.Text = "正在读取目录…… Loading";
+        _all = await _controller.EnsureArtworksAsync();
+        FillFilters();
+        _ready = true;
+        ApplyFilters();
+        LoadStatus.Text = $"{_all.Count} 幅 / works";
+    }
+
+    private void FillFilters()
+    {
+        static void Fill(ComboBox box, IEnumerable<string?> values, string first)
+        {
+            box.Items.Clear();
+            box.Items.Add(first);
+            foreach (var v in values.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct().OrderBy(v => v).Take(200)) box.Items.Add(v);
+            box.SelectedIndex = 0;
+        }
+        Fill(GenreBox, _all.Select(a => a.Genre), "全部题材 All genres");
+        Fill(MovementBox, _all.Select(a => a.Movement), "全部流派 All movements");
+        Fill(ArtistBox, _all.Select(a => a.ArtistZh ?? a.Artist), "全部画家 All artists");
+    }
+
+    private void FiltersChanged(object sender, object e) => ApplyFilters();
+
+    private void ApplyFilters()
+    {
+        if (!_ready || _controller == null) return;
+        string? Selected(ComboBox box) => box.SelectedIndex > 0 ? box.SelectedItem as string : null;
+        var query = SearchBox.Text.Trim();
+        bool Match(Artwork a)
+        {
+            if (Selected(GenreBox) is { } g && a.Genre != g) return false;
+            if (Selected(MovementBox) is { } m && a.Movement != m) return false;
+            if (Selected(ArtistBox) is { } artist && (a.ArtistZh ?? a.Artist) != artist) return false;
+            if (query.Length == 0) return true;
+            var haystack = PainterNames.RemoveDiacritics(string.Join(' ', a.Title, a.TitleZh, a.Artist, a.ArtistZh, a.Movement, a.Date)).ToLowerInvariant();
+            return haystack.Contains(PainterNames.RemoveDiacritics(query).ToLowerInvariant());
+        }
+        _visible.Clear();
+        _visible.AddRange(_all.Where(Match).Take(300).Select(a => new ArtworkItem(a)));
+        ItemsList.ItemsSource = null;
+        ItemsList.ItemsSource = _visible;
+        if (_visible.Count > 0) ItemsList.SelectedIndex = 0;
+        else Show(null);
+    }
+
+    private void SelectionChanged(object sender, SelectionChangedEventArgs e) => Show(ItemsList.SelectedItem as ArtworkItem);
+
+    private void Show(ArtworkItem? item)
+    {
+        HeroImage.Source = item?.Thumb;
+        HeroTitle.Text = item?.Title ?? "没有结果 No result";
+        HeroMeta.Text = item?.Meta ?? "";
+        HeroSummary.Text = item?.Summary ?? "";
+    }
+
+    private async void ApplyClicked(object sender, RoutedEventArgs e) => await ApplySelected();
+    private async void ItemDoubleTapped(object sender, DoubleTappedRoutedEventArgs e) => await ApplySelected();
+
+    private async void ItemsKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter) await ApplySelected();
+        else if (e.Key == VirtualKey.Left && ItemsList.SelectedIndex > 0) ItemsList.SelectedIndex--;
+        else if (e.Key == VirtualKey.Right && ItemsList.SelectedIndex < _visible.Count - 1) ItemsList.SelectedIndex++;
+    }
+
+    private async Task ApplySelected()
+    {
+        if (ItemsList.SelectedItem is ArtworkItem item && Application.Current is App app && app.Main != null)
+            await app.Main.ApplyArtworkAsync(item.Art);
+    }
+}

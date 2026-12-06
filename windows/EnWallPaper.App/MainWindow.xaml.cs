@@ -1,5 +1,7 @@
+using EnWallPaper.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
 
 namespace EnWallPaper.App;
 
@@ -7,52 +9,108 @@ public sealed partial class MainWindow : Window
 {
     private bool _applying;
     private TrayPanelWindow? _panel;
+    internal readonly WallpaperController Controller = new();
+    private readonly DispatcherTimer _autoTimer = new() { Interval = TimeSpan.FromMinutes(1) };
+    private DateTimeOffset _lastAutomatic = DateTimeOffset.MinValue;
+    private string _status = "就绪 Ready";
 
     public MainWindow()
     {
         InitializeComponent();
+        ContentFrame.Navigate(typeof(BrowsePage), Controller);
+        _autoTimer.Tick += async (_, _) => await AutomaticTick();
+        _autoTimer.Start();
     }
 
-    private async void ApplyClicked(object sender, RoutedEventArgs e)
+    private void NavSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        if (sender is Button button) await ApplyAsync(button);
-        else await ApplyAsync(null);
+        if (args.SelectedItem is not NavigationViewItem item) return;
+        var type = (item.Tag as string) switch
+        {
+            "history" => typeof(HistoryPage),
+            "settings" => typeof(SettingsPage),
+            _ => typeof(BrowsePage),
+        };
+        ContentFrame.Navigate(type, Controller);
     }
 
-    private async Task ApplyAsync(Button? button)
+    public async Task ApplyArtworkAsync(Artwork? artwork = null)
     {
         if (_applying) return;
         _applying = true;
-        if (button != null) button.IsEnabled = false;
-        SetStatus("正在下载并装裱……");
+        SetStatus("正在下载并装裱…… Applying");
         try
         {
-            var files = await WindowsWallpaper.ApplyMasterpieceAsync();
-            SetStatus($"已设置到 {files.Count} 块显示器。");
+            var files = await Controller.ApplyAsync(artwork);
+            SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
         }
         catch (Exception ex)
         {
-            SetStatus("失败：" + ex.Message);
+            SetStatus("失败 Failed：" + ex.Message);
         }
-        finally
-        {
-            _applying = false;
-            if (button != null) button.IsEnabled = true;
-        }
+        finally { _applying = false; }
     }
 
-    private void OpenClicked(object sender, RoutedEventArgs e) => OpenMain();
+    public async Task PreviousAsync()
+    {
+        SetStatus("正在恢复上一张…… Previous");
+        try
+        {
+            var files = await Controller.PreviousAsync();
+            SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
+        }
+        catch (Exception ex) { SetStatus("失败 Failed：" + ex.Message); }
+    }
 
-    private void QuitClicked(object sender, RoutedEventArgs e) => Quit();
+    public async Task SaveOriginalAsync()
+    {
+        try
+        {
+            var path = await Controller.SaveOriginalAsync();
+            SetStatus(path == null ? "还没有当前壁纸 No current wallpaper" : "已保存 Saved：" + path);
+        }
+        catch (Exception ex) { SetStatus("保存失败 Save failed：" + ex.Message); }
+    }
+
+    public void SettingsChanged()
+    {
+        _lastAutomatic = DateTimeOffset.MinValue;
+    }
+
+    private async Task AutomaticTick()
+    {
+        var interval = Controller.Settings.Interval;
+        if (interval == ChangeInterval.Off || _applying) return;
+        var now = DateTimeOffset.Now;
+        var due = interval switch
+        {
+            ChangeInterval.Minutes15 => now - _lastAutomatic >= TimeSpan.FromMinutes(15),
+            ChangeInterval.Hour1 => now - _lastAutomatic >= TimeSpan.FromHours(1),
+            ChangeInterval.Hours3 => now - _lastAutomatic >= TimeSpan.FromHours(3),
+            ChangeInterval.Hours6 => now - _lastAutomatic >= TimeSpan.FromHours(6),
+            ChangeInterval.Daily => _lastAutomatic.Date != now.Date && now.Hour >= 8,
+            _ => false,
+        };
+        if (!due) return;
+        _lastAutomatic = now;
+        await ApplyArtworkAsync();
+    }
 
     public void ShowTrayPanel()
     {
-        _panel ??= new TrayPanelWindow(
-            () => _ = ApplyAsync(null),
-            OpenMain,
-            Quit,
-            StatusText.Text);
-        _panel.SetStatus(StatusText.Text);
+        if (_panel == null)
+        {
+            _panel = new TrayPanelWindow(
+                Controller,
+                () => _ = ApplyArtworkAsync(),
+                () => _ = PreviousAsync(),
+                () => _ = SaveOriginalAsync(),
+                OpenMain,
+                Quit,
+                _status);
+            _panel.Closed += (_, _) => _panel = null;
+        }
+        _panel.SetStatus(_status);
         _panel.ShowNearCursor();
     }
 
@@ -61,12 +119,14 @@ public sealed partial class MainWindow : Window
     private void Quit()
     {
         _panel?.Close();
-        Close();
+        (Application.Current as App)?.QuitApplication();
     }
 
-    private void SetStatus(string text)
+    internal void SetStatus(string text)
     {
-        StatusText.Text = text;
+        _status = text;
         _panel?.SetStatus(text);
     }
+
+    internal string Status => _status;
 }

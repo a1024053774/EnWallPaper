@@ -1,0 +1,41 @@
+<Page
+    x:Class="EnWallPaper.App.HistoryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Padding="24" RowSpacing="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="1*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="SearchBox" PlaceholderText="搜索历史 / Search history" TextChanged="FiltersChanged" />
+            <ComboBox x:Name="SourceBox" Grid.Column="1" Header="来源" SelectionChanged="FiltersChanged" />
+            <Button Grid.Column="2" Content="设为壁纸 Apply" Click="ApplyClicked" VerticalAlignment="Bottom" />
+        </Grid>
+        <ListView x:Name="HistoryList" Grid.Row="1" SelectionMode="Single" DoubleTapped="ItemDoubleTapped">
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <Grid ColumnSpacing="12" Margin="0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Image Source="{Binding Thumb}" Height="72" Stretch="UniformToFill" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Meta}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Day}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" FontSize="12" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="删除 Delete" Tag="{Binding}" Click="DeleteClicked" VerticalAlignment="Center" />
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
+</Page>

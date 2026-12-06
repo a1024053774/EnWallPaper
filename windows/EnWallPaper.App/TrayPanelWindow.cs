@@ -1,3 +1,4 @@
+using EnWallPaper.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -9,22 +10,26 @@ using System.Runtime.InteropServices;
 
 namespace EnWallPaper.App;
 
-/// Small borderless panel opened next to the tray icon. H.NotifyIcon's WinUI TrayPopup path creates an
-/// unparented Popup without XamlRoot in unpackaged apps, so the panel is a real borderless window instead.
+/// Borderless tray panel. H.NotifyIcon's WinUI TrayPopup path creates an unparented Popup without
+/// XamlRoot in unpackaged apps, so the panel is a real borderless window instead.
 public sealed class TrayPanelWindow : Window
 {
+    private readonly WallpaperController _controller;
     private readonly Action _apply;
+    private readonly Action _previous;
+    private readonly Action _save;
     private readonly Action _open;
     private readonly Action _quit;
     private readonly TextBlock _status;
+    private bool _loading;
 
-    public TrayPanelWindow(Action apply, Action open, Action quit, string status)
+    public TrayPanelWindow(WallpaperController controller, Action apply, Action previous, Action save, Action open, Action quit, string status)
     {
-        _apply = apply; _open = open; _quit = quit;
+        _controller = controller; _apply = apply; _previous = previous; _save = save; _open = open; _quit = quit;
         Title = "EnWallPaper panel";
         var root = new Border
         {
-            Width = 280,
+            Width = 320,
             Padding = new Thickness(16),
             CornerRadius = new CornerRadius(10),
             Background = (Brush)Application.Current.Resources["ApplicationPageBackgroundThemeBrush"],
@@ -35,10 +40,28 @@ public sealed class TrayPanelWindow : Window
         stack.Children.Add(new TextBlock { Text = "EnWallPaper", FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
         _status = new TextBlock { Text = status, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray) };
         stack.Children.Add(_status);
-        stack.Children.Add(MakeButton("换一幅 / Change", () => _apply()));
+
+        var actions = new Grid { ColumnSpacing = 8 };
+        actions.ColumnDefinitions.Add(new ColumnDefinition());
+        actions.ColumnDefinitions.Add(new ColumnDefinition());
+        actions.ColumnDefinitions.Add(new ColumnDefinition());
+        var next = MakeButton("换一幅", () => _apply()); Grid.SetColumn(next, 0); actions.Children.Add(next);
+        var previousButton = MakeButton("上一张", () => _previous()); Grid.SetColumn(previousButton, 1); actions.Children.Add(previousButton);
+        var saveButton = MakeButton("存原图", () => _save()); Grid.SetColumn(saveButton, 2); actions.Children.Add(saveButton);
+        stack.Children.Add(actions);
+
         stack.Children.Add(MakeButton("打开主窗口 / Open", () => { HidePanel(); _open(); }));
         stack.Children.Add(MakeButton("退出 / Quit", () => _quit()));
-        root.Child = stack;
+
+        _loading = true;
+        stack.Children.Add(MakeEnumCombo("来源", Enum.GetValues<SourceID>(), _controller.Settings.Source, v => Change(s => s with { Source = (SourceID)v }, true)));
+        stack.Children.Add(MakeEnumCombo("展示", Enum.GetValues<FitMode>(), _controller.Settings.Fit, v => Change(s => s with { Fit = (FitMode)v })));
+        stack.Children.Add(MakeWallCombo());
+        stack.Children.Add(MakeEnumCombo("打光", Enum.GetValues<Lighting>(), _controller.Settings.Lighting, v => Change(s => s with { Lighting = (Lighting)v })));
+        stack.Children.Add(MakeEnumCombo("自动", Enum.GetValues<ChangeInterval>(), _controller.Settings.Interval, v => Change(s => s with { Interval = (ChangeInterval)v })));
+        _loading = false;
+
+        root.Child = new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Content = root;
 
         var hwnd = WindowNative.GetWindowHandle(this);
@@ -59,6 +82,41 @@ public sealed class TrayPanelWindow : Window
         };
     }
 
+    private ComboBox MakeEnumCombo(string label, Array values, object selected, Func<object, Task> changed)
+    {
+        var box = new ComboBox { Header = label, HorizontalAlignment = HorizontalAlignment.Stretch };
+        foreach (var value in values) box.Items.Add(new ComboBoxItem { Content = value.ToString(), Tag = value });
+        box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, selected));
+        box.SelectionChanged += async (_, _) =>
+        {
+            if (!_loading && box.SelectedItem is ComboBoxItem { Tag: { } tag }) await changed(tag);
+        };
+        return box;
+    }
+
+    private ComboBox MakeWallCombo()
+    {
+        var box = new ComboBox { Header = "展墙 Wall", HorizontalAlignment = HorizontalAlignment.Stretch };
+        box.Items.Add(new ComboBoxItem { Content = "Auto", Tag = null });
+        foreach (var value in Enum.GetValues<GalleryStyle>()) box.Items.Add(new ComboBoxItem { Content = value.ToString(), Tag = value });
+        box.SelectedItem = _controller.Settings.LightWall is { } selectedWall
+            ? box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, selectedWall))
+            : box.Items[0];
+        box.SelectionChanged += async (_, _) =>
+        {
+            if (_loading) return;
+            GalleryStyle? wall = box.SelectedItem is ComboBoxItem { Tag: GalleryStyle style } ? style : null;
+            await Change(s => s with { LightWall = wall, DarkWall = wall });
+        };
+        return box;
+    }
+
+    private async Task Change(Func<AppSettings, AppSettings> update, bool reloadSource = false)
+    {
+        await _controller.ChangeSettingsAsync(update(_controller.Settings), reloadSource);
+        if ((Application.Current as App)?.Main is { } main) main.SettingsChanged();
+    }
+
     public void SetStatus(string text) => _status.Text = text;
 
     public void ShowNearCursor()
@@ -67,9 +125,12 @@ public sealed class TrayPanelWindow : Window
         var hwnd = WindowNative.GetWindowHandle(this);
         var id = Win32Interop.GetWindowIdFromWindow(hwnd);
         var appWindow = AppWindow.GetFromWindowId(id);
-        const int width = 300, height = 210;
-        var x = Math.Max(0, p.X - width + 24);
-        var y = Math.Max(0, p.Y - height - 16);
+        var dpi = GetDpiForWindow(hwnd);
+        var scale = Math.Max(1.0, dpi / 96.0);
+        var width = (int)Math.Ceiling(340 * scale);
+        var height = (int)Math.Ceiling(620 * scale);
+        var x = Math.Max(0, p.X - width + (int)(24 * scale));
+        var y = Math.Max(0, p.Y - height - (int)(16 * scale));
         appWindow.MoveAndResize(new RectInt32(x, y, width, height));
         Activate();
     }
@@ -89,5 +150,6 @@ public sealed class TrayPanelWindow : Window
 
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT lpPoint);
     [DllImport("user32.dll")] private static extern bool ShowWindow(nint hWnd, int nCmdShow);
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint hWnd);
     private struct POINT { public int X; public int Y; }
 }

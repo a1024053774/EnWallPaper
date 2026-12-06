@@ -2,21 +2,18 @@
     x:Class="EnWallPaper.App.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:tb="using:H.NotifyIcon"
     Title="EnWallPaper">
-    <Grid Padding="32">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <StackPanel Grid.Row="0" Spacing="8">
-            <TextBlock Text="EnWallPaper" FontSize="30" FontWeight="SemiBold" />
-            <TextBlock Text="名画与每日摄影，挂上美术馆展墙。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        </StackPanel>
-        <StackPanel Grid.Row="2" Spacing="10">
-            <TextBlock x:Name="StatusText" Text="就绪" TextWrapping="Wrap" />
-            <Button Content="现在换一幅 / Apply a wallpaper" Click="ApplyClicked" Width="260" HorizontalAlignment="Left" />
-        </StackPanel>
-    </Grid>
+    <NavigationView
+        x:Name="Nav"
+        PaneDisplayMode="Left"
+        IsSettingsVisible="False"
+        SelectionChanged="NavSelectionChanged"
+        OpenPaneLength="180">
+        <NavigationView.MenuItems>
+            <NavigationViewItem Content="浏览 Browse" Tag="browse" IsSelected="True" />
+            <NavigationViewItem Content="历史 History" Tag="history" />
+            <NavigationViewItem Content="设置 Settings" Tag="settings" />
+        </NavigationView.MenuItems>
+        <Frame x:Name="ContentFrame" />
+    </NavigationView>
 </Window>
