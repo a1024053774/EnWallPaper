@@ -6,6 +6,7 @@ namespace EnWallPaper.App;
 public sealed partial class MainWindow : Window
 {
     private bool _applying;
+    private TrayPanelWindow? _panel;
 
     public MainWindow()
     {
@@ -14,9 +15,15 @@ public sealed partial class MainWindow : Window
 
     private async void ApplyClicked(object sender, RoutedEventArgs e)
     {
+        if (sender is Button button) await ApplyAsync(button);
+        else await ApplyAsync(null);
+    }
+
+    private async Task ApplyAsync(Button? button)
+    {
         if (_applying) return;
         _applying = true;
-        if (sender is Button button) button.IsEnabled = false;
+        if (button != null) button.IsEnabled = false;
         SetStatus("正在下载并装裱……");
         try
         {
@@ -30,24 +37,36 @@ public sealed partial class MainWindow : Window
         finally
         {
             _applying = false;
-            if (sender is Button b) b.IsEnabled = true;
+            if (button != null) button.IsEnabled = true;
         }
     }
 
-    private void OpenClicked(object sender, RoutedEventArgs e)
+    private void OpenClicked(object sender, RoutedEventArgs e) => OpenMain();
+
+    private void QuitClicked(object sender, RoutedEventArgs e) => Quit();
+
+    public void ShowTrayPanel()
     {
-        Activate();
+        _panel ??= new TrayPanelWindow(
+            () => _ = ApplyAsync(null),
+            OpenMain,
+            Quit,
+            StatusText.Text);
+        _panel.SetStatus(StatusText.Text);
+        _panel.ShowNearCursor();
     }
 
-    private void QuitClicked(object sender, RoutedEventArgs e)
+    private void OpenMain() => Activate();
+
+    private void Quit()
     {
-        TrayIcon.Dispose();
+        _panel?.Close();
         Close();
     }
 
     private void SetStatus(string text)
     {
         StatusText.Text = text;
-        TrayStatus.Text = text;
+        _panel?.SetStatus(text);
     }
 }
