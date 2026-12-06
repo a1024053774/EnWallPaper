@@ -9,6 +9,7 @@ public partial class App : Application
     private Window? _window;
     private TaskbarIcon? _trayIcon;
     private bool _quitting;
+    private bool _secondInstance;
     private static Mutex? _instanceMutex;
     private static EventWaitHandle? _showSignal;
     internal MainWindow? Main => _window as MainWindow;
@@ -16,12 +17,23 @@ public partial class App : Application
     public App()
     {
         _instanceMutex = new Mutex(true, "Local\\EnWallPaper.App.SingleInstance", out var created);
-        if (!created) Environment.Exit(0);
+        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "EnWallPaper.App.ShowMain");
+        if (!created)
+        {
+            _secondInstance = true;
+            _showSignal.Set();
+            return;
+        }
         InitializeComponent();
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        if (_secondInstance)
+        {
+            Exit();
+            return;
+        }
         _window = new MainWindow();
         var dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
         Task.Run(() =>
