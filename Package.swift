@@ -10,7 +10,7 @@ let settings: [SwiftSetting] = [.swiftLanguageMode(.v5)] + (localSources ? [.def
 
 let package = Package(
     name: "EnWallPaper",
-    platforms: [.macOS("26.4")],
+    platforms: [.macOS(.v14)],
     targets: [
         // Sources, caption rendering, translation: everything that is not UI.
         .target(

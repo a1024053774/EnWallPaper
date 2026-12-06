@@ -36,6 +36,7 @@ enum L {
         "every3h": ("每 3 小时", "Every 3 hours"), "every6h": ("每 6 小时", "Every 6 hours"), "daily": ("每天", "Daily"),
         "dailyNote": ("每日来源会换成当天的新图", "Daily sources switch to the new picture of the day"),
         "translateNote": ("用系统自带的离线翻译", "Uses on-device system translation"),
+        "translateNote14": ("系统离线翻译需要 macOS 15 或更新；名画全集自带的中文标题仍会显示", "On-device translation needs macOS 15 or later; the catalogue’s own Chinese titles still show"),
         "positionOff": ("不显示", "Hidden"), "topLeft": ("左上", "Top Left"), "topRight": ("右上", "Top Right"),
         "bottomLeft": ("左下", "Bottom Left"), "bottomRight": ("右下", "Bottom Right"), "bottomCenter": ("底部居中", "Bottom Center"),
         "original": ("原文", "Original"), "current": ("当前壁纸", "Current"), "works": ("件作品", "works"), "pictures": ("张", "pictures"),

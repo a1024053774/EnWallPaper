@@ -9,13 +9,25 @@ INSTALL=0; PUBLIC=0
 for a in "$@"; do
     case "$a" in --install) INSTALL=1 ;; --public) PUBLIC=1 ;; *) echo "unknown option $a"; exit 2 ;; esac
 done
-BUILD=(swift build -c release)
+# Universal binary: each architecture is compiled on its own --triple (works with only Command Line Tools
+# installed; no Xcode needed), then lipo merges the two slices.
+TRIPLES=(arm64-apple-macosx14.0 x86_64-apple-macosx14.0)
+BASE=.build
 if (( PUBLIC )); then
     export ENWALLPAPER_PUBLIC=1
-    BUILD+=(--build-path .build-public)   # its own build folder, so the local and public builds never share objects
+    BASE=.build-public   # its own build folder, so the local and public builds never share objects
 fi
-"${BUILD[@]}" --product EnWallPaper
-BIN="$("${BUILD[@]}" --show-bin-path)/EnWallPaper"
+for triple in "${TRIPLES[@]}"; do
+    swift build -c release --triple "$triple" --product EnWallPaper --build-path "$BASE-$triple"
+done
+BINS=()
+for triple in "${TRIPLES[@]}"; do
+    BINS+=("$(swift build -c release --triple "$triple" --product EnWallPaper --build-path "$BASE-$triple" --show-bin-path)/EnWallPaper")
+done
+UNIVERSAL="$BASE-universal/EnWallPaper"
+mkdir -p "$(dirname "$UNIVERSAL")"
+lipo -create "${BINS[@]}" -output "$UNIVERSAL"
+BIN="$UNIVERSAL"
 
 APP=build/EnWallPaper.app
 rm -rf "$APP"
@@ -42,7 +54,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1.0</string>
     <key>CFBundleVersion</key><string>1</string>
-    <key>LSMinimumSystemVersion</key><string>26.4</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.lifestyle</string>
     <key>NSHighResolutionCapable</key><true/>
 </dict>

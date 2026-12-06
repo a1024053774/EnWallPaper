@@ -1,7 +1,6 @@
 import AppKit
 import ServiceManagement
 import SwiftUI
-import Translation
 import WallCore
 
 /// Tiny UserDefaults helpers for RawRepresentable settings.
@@ -108,7 +107,9 @@ final class AppModel: ObservableObject {
     @Published var history: [HistoryEntry] = []
     @Published var busy = false
     @Published var toast: String?
-    @Published var translationConfig: TranslationSession.Configuration?
+    @Published var translationConfig: Translator.Request?
+    /// Bumped when a closure-side translation pass finishes, so the browse page recomputes its caption from the cache.
+    @Published var translationGen = 0
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
 
     private var timer: Timer?
@@ -285,8 +286,10 @@ final class AppModel: ObservableObject {
             history.insert(HistoryEntry(art: art, appliedAt: Date()), at: 0)
             if history.count > 2000 { history.removeLast(history.count - 2000) }   // searchable, so keep plenty
             saveHistory()
-            if case .needsDownload(let src) = r.translationNote {
-                translationConfig = .init(source: Locale.Language(identifier: src), target: Locale.Language(identifier: labelLanguage.rawValue))
+            switch r.translationNote {
+            case .needsDownload(let src), .needsSession(let src):
+                translationConfig = Translator.Request(source: src, target: labelLanguage.rawValue)
+            default: break
             }
             show(L.t("applied"))
         } catch {
@@ -415,9 +418,11 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// The `.translationTask` closure finished: packs downloaded, stashed strings translated into the cache.
+    /// Do not clear the cache here — on macOS 15–25 the closure is what fills it.
     func translationReady() async {
         translationConfig = nil
-        await Translator.shared.clear()
+        translationGen += 1
         await reapply()
     }
 

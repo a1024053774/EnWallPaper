@@ -42,8 +42,8 @@ struct SettingsView: View {
                     Self.row(L.t("labelPosition")) {
                         PositionPicker(selection: $model.labelPosition)
                     }
-                    Self.row(L.t("labelLanguage"), note: L.t("translateNote")) {
-                        picker(selection: $model.labelLanguage, options: CaptionLanguage.allCases) { L.language($0) }
+                    Self.row(L.t("labelLanguage"), note: translationNote) {
+                        picker(selection: $model.labelLanguage, options: translationLanguages) { L.language($0) }
                     }
                 }
                 OfflineSection()
@@ -72,6 +72,15 @@ struct SettingsView: View {
             .frame(maxWidth: 760, alignment: .leading)
         }
         .scrollIndicators(.never)
+    }
+
+    /// The Translation framework is macOS 15+: below it the menu keeps only "original" and says why
+    /// (the catalogue's own Chinese titles are data, not translations, and still show).
+    var translationLanguages: [CaptionLanguage] {
+        if #available(macOS 15, *) { return CaptionLanguage.allCases } else { return [.original] }
+    }
+    var translationNote: String {
+        if #available(macOS 15, *) { return L.t("translateNote") } else { return L.t("translateNote14") }
     }
 
     var nextNote: String? {

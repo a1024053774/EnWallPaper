@@ -1,5 +1,4 @@
 import SwiftUI
-import Translation
 import WallCore
 
 struct BrowseView: View {
@@ -150,10 +149,14 @@ struct Detail: View {
             article.frame(width: 430)
         }
         .animation(.easeInOut(duration: 0.3), value: art.id)
-        .task(id: "\(art.hashValue)|\(model.labelLanguage.rawValue)") {   // the whole artwork: a local note edits it in place
+        .task(id: "\(art.hashValue)|\(model.labelLanguage.rawValue)|\(model.translationGen)") {   // the whole artwork: a local note edits it in place
             caption.value = Caption(art); note.value = nil
             let (c, n) = await Wallpaper.caption(for: art, language: model.labelLanguage)
             caption.value = c; note.value = n
+            // macOS 15–25: the pack is installed and only the .translationTask closure can translate; kick it off.
+            if case .needsSession(let src) = n {
+                model.translationConfig = Translator.Request(source: src, target: model.labelLanguage.rawValue)
+            }
         }
     }
 
@@ -302,8 +305,7 @@ struct Detail: View {
             HStack(spacing: 10) {
                 Text(L.t("needsDownload")).font(.system(size: 11)).foregroundStyle(Theme.muted)
                 Button(L.t("download")) {
-                    model.translationConfig = .init(source: Locale.Language(identifier: src),
-                                                    target: Locale.Language(identifier: model.labelLanguage.rawValue))
+                    model.translationConfig = Translator.Request(source: src, target: model.labelLanguage.rawValue)
                 }
                 .buttonStyle(QuietButtonStyle(active: true))
             }

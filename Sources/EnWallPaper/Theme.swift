@@ -46,7 +46,7 @@ struct InkRule: View {
     var body: some View { Rectangle().fill(Theme.ink).frame(height: weight) }
 }
 
-/// Local view state without the @State macro (its plugin ships only with full Xcode).
+/// Local view state without SwiftUI's state macro (its plugin ships only with full Xcode).
 final class Box<T>: ObservableObject {
     @Published var value: T
     init(_ v: T) { value = v }
