@@ -133,6 +133,7 @@ struct Detail: View {
     let art: Artwork
     @StateObject private var caption = Box<Caption?>(nil)
     @StateObject private var note = Box<Translator.Outcome?>(nil)
+    @StateObject private var editing = Box(false)
 
     var body: some View {
         HStack(spacing: 0) {
@@ -149,7 +150,7 @@ struct Detail: View {
             article.frame(width: 430)
         }
         .animation(.easeInOut(duration: 0.3), value: art.id)
-        .task(id: "\(art.id)|\(model.labelLanguage.rawValue)") {
+        .task(id: "\(art.hashValue)|\(model.labelLanguage.rawValue)") {   // the whole artwork: a local note edits it in place
             caption.value = Caption(art); note.value = nil
             let (c, n) = await Wallpaper.caption(for: art, language: model.labelLanguage)
             caption.value = c; note.value = n
@@ -199,12 +200,19 @@ struct Detail: View {
                     Button { Task { await model.step(-1) } } label: { Image(systemName: "arrow.left") }.help(L.t("previous"))
                     Button { Task { await model.step(1) } } label: { Image(systemName: "arrow.right") }.help(L.t("next"))
                     Spacer()
-                    Button(L.t("save")) { Task { await model.save(art) } }
+                    if art.source == .local {
+                        Button(L.lang == .zh ? "编辑信息" : "Edit info") { editing.value = true }
+                    } else {
+                        Button(L.t("save")) { Task { await model.save(art) } }
+                    }
                     if let page = art.pageURL { Button(L.t("openSource")) { NSWorkspace.shared.open(page) } }
                 }
                 .buttonStyle(QuietButtonStyle())
             }
             .padding(.leading, 26).padding(.vertical, 16)
+        }
+        .sheet(isPresented: $editing.value) {
+            NoteEditor(art: art) { n in Task { await model.saveNote(n, for: art) } }
         }
     }
 
@@ -368,5 +376,61 @@ struct SearchField: View {
         }
         .padding(.bottom, 2)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: 1) }
+    }
+}
+
+// MARK: - Local picture info
+
+/// Artist, title, date, collection and wall text for a picture from a local folder, as the label will show them.
+struct NoteEditor: View {
+    let art: Artwork
+    let save: (LocalNote) -> Void
+    @StateObject private var note: Box<LocalNote>
+    @Environment(\.dismiss) private var dismiss
+
+    init(art: Artwork, save: @escaping (LocalNote) -> Void) {
+        self.art = art; self.save = save
+        _note = StateObject(wrappedValue: Box(LocalNotes.note(for: art)))
+    }
+
+    var body: some View {
+        let zh = L.lang == .zh
+        VStack(alignment: .leading, spacing: 14) {
+            Text(zh ? "编辑信息" : "Edit info").font(Theme.serif(22, weight: .bold))
+            Text(art.imageURL.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                .font(.system(size: 11)).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
+            HStack(alignment: .top, spacing: 18) {
+                Thumb(url: art.thumbURL ?? art.imageURL, maxPixel: 480, contentMode: .fit).frame(width: 150, height: 150)
+                VStack(alignment: .leading, spacing: 10) {
+                    field(zh ? "作者" : "Artist", $note.value.artist, zh ? "例如：齐白石" : "e.g. Hokusai")
+                    field(zh ? "名称" : "Title", $note.value.title, "")
+                    field(zh ? "日期" : "Date", $note.value.date, zh ? "例如：1931 或 约 1500" : "e.g. 1931, c. 1500")
+                    field(zh ? "出处" : "Collection", $note.value.credit, zh ? "收藏地或来源" : "Museum or source")
+                }
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                Text(zh ? "描述" : "Description").font(Theme.serif(12, weight: .semibold))
+                TextEditor(text: $note.value.summary)
+                    .font(Theme.serif(13)).scrollContentBackground(.hidden)
+                    .padding(6).frame(height: 120)
+                    .overlay(Rectangle().stroke(Theme.hairline))
+            }
+            HStack {
+                Text(zh ? "只保存在本机，不改动图片文件。" : "Kept on this Mac; the image file is not changed.")
+                    .font(Theme.serif(11, italic: true)).foregroundStyle(Theme.muted)
+                Spacer()
+                Button(zh ? "取消" : "Cancel") { dismiss() }.buttonStyle(QuietButtonStyle()).keyboardShortcut(.cancelAction)
+                Button(zh ? "保存" : "Save") { save(note.value); dismiss() }.buttonStyle(InkButtonStyle()).keyboardShortcut(.defaultAction)
+                    .fixedSize()
+            }
+        }
+        .padding(26).frame(width: 560)
+    }
+
+    func field(_ label: String, _ text: Binding<String>, _ prompt: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(label).font(Theme.serif(12, weight: .semibold)).frame(width: 46, alignment: .leading)
+            TextField("", text: text, prompt: Text(prompt)).textFieldStyle(.roundedBorder).font(.system(size: 12.5))
+        }
     }
 }

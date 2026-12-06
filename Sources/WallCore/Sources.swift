@@ -365,16 +365,64 @@ enum Local {
     static let exts: Set<String> = ["jpg", "jpeg", "png", "heic", "tif", "tiff", "webp"]
     static func load(folders: [URL]) -> [Artwork] {
         var out: [Artwork] = []
+        let notes = LocalNotes.all()
         for folder in folders {
             guard let e = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { continue }
             for case let url as URL in e where exts.contains(url.pathExtension.lowercased()) && !url.path.contains("/Solid Colors/") {
-                out.append(Artwork(id: "local:\(url.path)", source: .local,
-                                   title: url.deletingPathExtension().lastPathComponent,
-                                   credit: folder.lastPathComponent, imageURL: url, thumbURL: url, pageURL: url))
+                var art = Artwork(id: "local:\(url.path)", source: .local,
+                                  title: url.deletingPathExtension().lastPathComponent,
+                                  credit: folder.lastPathComponent, imageURL: url, thumbURL: url, pageURL: url)
+                notes[url.path]?.apply(to: &art)
+                out.append(art)
                 if out.count >= 2000 { return out }
             }
         }
         return out.sorted { $0.title < $1.title }
+    }
+}
+
+/// What the owner wrote about a picture in a local folder: shown on the label and in the browser instead of the
+/// file name. Kept by file path in Application Support (local-notes.json); the image file itself is not touched.
+public struct LocalNote: Codable, Equatable, Sendable {
+    public var title = "", artist = "", date = "", summary = "", credit = ""
+    public init() {}
+
+    public init(_ art: Artwork) {
+        title = art.title; artist = art.artist ?? ""; date = art.date ?? ""; summary = art.summary ?? ""; credit = art.credit ?? ""
+    }
+
+    func apply(to art: inout Artwork) {
+        func v(_ s: String) -> String? { let t = s.trimmingCharacters(in: .whitespacesAndNewlines); return t.isEmpty ? nil : t }
+        if let t = v(title) { art.title = t }
+        art.artist = v(artist); art.date = v(date); art.summary = v(summary)
+        if let c = v(credit) { art.credit = c }
+        // Chinese text is the label's Chinese, not something to translate.
+        if [title, artist, summary].contains(where: { $0.unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) } }) {
+            art.language = "zh-Hans"; art.titleZh = art.title; art.artistZh = art.artist
+        }
+    }
+}
+
+public enum LocalNotes {
+    static var file: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("EnWallPaper/local-notes.json")
+    }
+
+    /// The saved note for a local picture, or one filled from what the browser shows now (file and folder name).
+    public static func note(for art: Artwork) -> LocalNote { all()[art.imageURL.path] ?? LocalNote(art) }
+
+    public static func all() -> [String: LocalNote] {
+        (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: LocalNote].self, from: $0) } ?? [:]
+    }
+
+    /// Saves the note for one file; an empty note removes it. Reload the local source to see it.
+    public static func save(_ note: LocalNote, for art: Artwork) throws {
+        var notes = all()
+        notes[art.imageURL.path] = note == LocalNote() ? nil : note
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try enc.encode(notes).write(to: file, options: .atomic)
     }
 }
 
@@ -522,14 +570,25 @@ public enum Masterpieces {
     }
 
     static var catalogURL: URL? { Bundled.url("masterpieces") }
+    /// The bundled catalogue, plus any the local build adds.
+    static var catalogURLs: [URL] {
+        var urls = [catalogURL].compactMap { $0 }
+        #if LOCAL_SOURCES
+        urls += LocalSource.catalogs
+        #endif
+        return urls
+    }
 
     /// Some works only have a Traditional Chinese label on Wikidata ("吃馬鈴薯的人"); show them in Simplified.
     static func simplified(_ s: String) -> String { s.applyingTransform(StringTransform("Hant-Hans"), reverse: false) ?? s }
 
     static func load() throws -> [Artwork] {
         guard let url = catalogURL else { throw SourceError.badResponse("Masterpieces catalogue missing") }
-        let file = try JSONDecoder().decode(File.self, from: Data(contentsOf: url))
-        return file.works.compactMap { w in
+        var works = try JSONDecoder().decode(File.self, from: Data(contentsOf: url)).works
+        for extra in catalogURLs where extra != url {
+            if let file = try? JSONDecoder().decode(File.self, from: Data(contentsOf: extra)) { works += file.works }
+        }
+        return works.compactMap { w in
             let base = w.image.replacingOccurrences(of: "http://", with: "https://")
             guard let img = URL(string: base + "?width=3840") else { return nil }
             return Artwork(

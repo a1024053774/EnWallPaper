@@ -294,6 +294,16 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Saves what the owner wrote about a local picture, then shows it in the list and, if it is on the wall, on the label.
+    func saveNote(_ note: LocalNote, for art: Artwork) async {
+        do { try LocalNotes.save(note, for: art) } catch { show(error.localizedDescription); return }
+        await reload()
+        guard let fresh = items.first(where: { $0.id == art.id }) else { return }
+        selected = fresh
+        if let i = history.firstIndex(where: { $0.art.id == art.id }) { history[i].art = fresh; saveHistory() }
+        if current?.id == art.id { current = fresh; await apply(fresh) }
+    }
+
     /// The wall and light a work will hang with under the current settings.
     func hanging(for art: Artwork) -> (GalleryStyle, Lighting) {
         if let fixed = wall(for: tone) { return (fixed, lighting) }

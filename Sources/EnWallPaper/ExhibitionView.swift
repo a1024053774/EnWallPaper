@@ -259,6 +259,7 @@ struct HungWork: View {
 struct Plaque: View {
     @EnvironmentObject var model: AppModel
     let art: Artwork
+    @StateObject private var editing = Box(false)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -268,7 +269,11 @@ struct Plaque: View {
             if let s = art.summary { Text(s).font(Theme.serif(11.5)).lineLimit(3).foregroundStyle(Theme.ink.opacity(0.8)) }
             HStack(spacing: 14) {
                 Button(L.t("setWallpaper")) { Task { await model.apply(art) } }.buttonStyle(QuietButtonStyle(active: true))
-                Button(L.t("save")) { Task { await model.save(art) } }.buttonStyle(QuietButtonStyle())
+                if art.source == .local {
+                    Button(L.lang == .zh ? "编辑信息" : "Edit info") { editing.value = true }.buttonStyle(QuietButtonStyle())
+                } else {
+                    Button(L.t("save")) { Task { await model.save(art) } }.buttonStyle(QuietButtonStyle())
+                }
                 Spacer()
                 Button { model.selected = nil } label: { Image(systemName: "xmark") }.buttonStyle(QuietButtonStyle())
             }
@@ -279,5 +284,8 @@ struct Plaque: View {
         .background(Theme.paper)
         .overlay(Rectangle().stroke(Theme.ink, lineWidth: 1))
         .shadow(color: .black.opacity(0.3), radius: 16, y: 6)
+        .sheet(isPresented: $editing.value) {
+            NoteEditor(art: art) { n in Task { await model.saveNote(n, for: art) } }
+        }
     }
 }

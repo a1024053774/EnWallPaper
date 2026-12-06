@@ -5,6 +5,7 @@ The live Wikidata endpoint times out on "all famous paintings", so the catalogue
 a few painters per query, and shipped as JSON with the app (Sources/WallCore/Resources/masterpieces.json).
 
     python3 scripts/build-catalog.py            # rebuild
+    python3 scripts/build-catalog.py --only "Katsushika Hokusai; Utagawa Hiroshige"   # rebuild these painters, keep the rest
 Each painter contributes their best-known paintings (most Wikipedia language links first).
 """
 import json, sys, time, urllib.error, urllib.parse, urllib.request
@@ -144,7 +145,7 @@ def label(var, lang="en"):
 QUERY = """
 SELECT ?item ?creator ?en ?zhs ?zh ?creatorL ?creatorZh ?inception ?image ?movementL ?genreL ?collectionL ?sl WHERE {
   VALUES ?creator { %s }
-  VALUES ?kind { wd:Q3305213 wd:Q11060274 wd:Q18218093 wd:Q93184 }
+  VALUES ?kind { wd:Q3305213 wd:Q11060274 wd:Q18218093 wd:Q93184 wd:Q28913685 }   # last: woodblock print (The Great Wave)
   ?item wdt:P170 ?creator; wdt:P31 ?kind; wdt:P18 ?image; wikibase:sitelinks ?sl.
   FILTER(?sl >= 2)
   OPTIONAL { ?item rdfs:label ?en FILTER(LANG(?en) = "en") }
@@ -159,14 +160,14 @@ SELECT ?item ?creator ?en ?zhs ?zh ?creatorL ?creatorZh ?inception ?image ?movem
 }""" % ("%s", label("movement"), label("genre"), label("collection"))
 
 
-def main():
-    names = [n.strip() for n in PAINTERS.replace("\n", " ").split(";") if n.strip()]
+def main(only=None):
+    names = [n.strip() for n in (only or PAINTERS).replace("\n", " ").split(";") if n.strip()]
     found = qids(names)
     # Painters whose English label is missing from QLever's index or ambiguous there; checked by work count
     # (each has hundreds of works with images, wdt:P170) on 2026-12-06.
-    found.update({"Albrecht Dürer": "Q5580", "Tintoretto": "Q9319", "Canaletto": "Q182664",
+    found.update({k: q for k, q in {"Albrecht Dürer": "Q5580", "Tintoretto": "Q9319", "Canaletto": "Q182664",
                   "Élisabeth Vigée Le Brun": "Q213163", "Camille Corot": "Q148475",
-                  "John Singer Sargent": "Q155626", "Paul Klee": "Q44007", "Ito Jakuchu": "Q1240575"})
+                  "John Singer Sargent": "Q155626", "Paul Klee": "Q44007", "Ito Jakuchu": "Q1240575"}.items() if k in names})
     for n in names: print(f"{n:40s} {found.get(n)}")
     ids = {q: n for n, q in found.items()}
     works = {}
@@ -215,11 +216,14 @@ def main():
         w["image"] = ok[0]; kept[w["id"]] = w; per[w["artist"]] = per.get(w["artist"], 0) + 1
     print(f"   {len(dropped)} works dropped, no scalable image: {dropped[:12]}")
     works = kept
-    out = sorted(works.values(), key=lambda w: -w["sl"])
+    out = list(works.values())
+    if only:   # keep every other painter's works from the current catalogue
+        out += [w for w in json.loads(OUT.read_text())["works"] if w["artist"] not in names]
+    out.sort(key=lambda w: -w["sl"])
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps({"built": time.strftime("%Y-%m-%d"), "works": out}, ensure_ascii=False, indent=0))
     print(f"wrote {len(out)} works → {OUT}")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == "--only" else None)

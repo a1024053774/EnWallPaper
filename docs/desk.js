@@ -131,6 +131,8 @@ document.querySelectorAll('[data-tone]').forEach((b) => b.addEventListener('clic
 }));
 systemDark.addEventListener('change', () => { if (!root.dataset.tone) render(); });
 
+// Open on The Starry Night, the picture the static page loads.
+index = SETS[tone()].findIndex((it) => it.art === 'starry');
 render(false);
 
 // Lighting switcher.

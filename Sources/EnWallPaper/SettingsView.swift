@@ -3,6 +3,9 @@ import WallCore
 
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
+    /// The wall or light under the pointer, previewed beside its row until the pointer leaves.
+    @StateObject private var hoverWall = Box<[WallTone: GalleryStyle]>([:])
+    @StateObject private var hoverLight = Box<Lighting?>(nil)
 
     var body: some View {
         ScrollView {
@@ -22,13 +25,16 @@ struct SettingsView: View {
                             Segmented(selection: $model.toneMode, options: ToneMode.allCases) { L.t("tone.\($0.rawValue)") }
                         }
                         ForEach(WallTone.allCases, id: \.self) { t in
-                            Self.row(L.t("wall.\(t.rawValue)"), note: wallNote(t)) {
-                                StylePicker(tone: t, selection: Binding(get: { model.wall(for: t) }, set: { model.setWall($0, for: t) }))
+                            let shown = hoverWall.value[t] ?? model.wall(for: t) ?? GalleryStyle.styles(t)[0]
+                            Self.row(L.t("wall.\(t.rawValue)"), note: wallNote(t), preview: Preview(name: "wall-\(shown.rawValue)")) {
+                                StylePicker(tone: t, selection: Binding(get: { model.wall(for: t) }, set: { model.setWall($0, for: t) }),
+                                            hovered: Binding(get: { hoverWall.value[t] }, set: { hoverWall.value[t] = $0 }))
                                     .opacity(model.tone == t ? 1 : 0.55)
                             }
                         }
-                        Self.row(L.t("lighting"), note: L.t("lightNote.\(model.lighting.rawValue)")) {
-                            picker(selection: $model.lighting, options: Lighting.allCases) { L.t("light.\($0.rawValue)") }
+                        let light = hoverLight.value ?? model.lighting
+                        Self.row(L.t("lighting"), note: L.t("lightNote.\(light.rawValue)"), preview: lightPreview(light)) {
+                            LightPicker(selection: $model.lighting, hovered: $hoverLight.value)
                         }
                     }
                 }
@@ -82,14 +88,15 @@ struct SettingsView: View {
         }
     }
 
-    static func row<C: View>(_ title: String, note: String? = nil, @ViewBuilder _ control: () -> C) -> some View {
+    static func row<C: View>(_ title: String, note: String? = nil, preview: Preview? = nil, @ViewBuilder _ control: () -> C) -> some View {
         VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 20) {
+            HStack(alignment: preview == nil ? .center : .top, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(Theme.serif(14, weight: .semibold))
                     if let note, !note.isEmpty {
                         Text(note).font(Theme.serif(11.5, italic: true)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
                     }
+                    if let preview { preview.padding(.top, 8) }
                 }
                 Spacer()
                 control()
@@ -97,6 +104,14 @@ struct SettingsView: View {
             .padding(.vertical, 16)
             Hairline()
         }
+    }
+
+    /// "Follow the wall" shows the wall in use (or under the pointer) with its own light; any other light is shown on
+    /// one fixed wall and picture, so the lights compare with each other.
+    func lightPreview(_ l: Lighting) -> Preview {
+        guard l == .auto else { return Preview(name: "light-\(l.rawValue)") }
+        let t = model.tone
+        return Preview(name: "wall-\((hoverWall.value[t] ?? model.wall(for: t) ?? GalleryStyle.styles(t)[0]).rawValue)")
     }
 
     var toneNote: String {
@@ -150,6 +165,7 @@ struct Segmented<T: Hashable>: View {
 struct StylePicker: View {
     let tone: WallTone
     @Binding var selection: GalleryStyle?
+    var hovered: Binding<GalleryStyle?> = .constant(nil)
 
     var body: some View {
         let styles = GalleryStyle.styles(tone)
@@ -161,6 +177,9 @@ struct StylePicker: View {
                 cell(on: s == selection, name: L.t("style.\(s.rawValue)"), help: L.t("styleNote.\(s.rawValue)")) {
                     swatch(s)
                 } action: { selection = s }
+                .onHover { inside in
+                    if inside { hovered.wrappedValue = s } else if hovered.wrappedValue == s { hovered.wrappedValue = nil }
+                }
             }
         }
         .frame(width: 5 * 62 + 4 * 10)
@@ -340,5 +359,53 @@ struct SizeSlider: View {
                 Button(L.t("reset")) { value = 1 }.buttonStyle(QuietButtonStyle(active: true))
             }
         }
+    }
+}
+
+/// A pre-rendered sample (Resources/Previews, made by `wallcheck --styles`): the same picture on each wall, and
+/// The Starry Night on one wall under each light. Nothing is rendered while the pointer moves.
+struct Preview: View, Equatable {
+    let name: String
+
+    static func url(_ name: String) -> URL? {
+        if let u = Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Previews") { return u }
+        let tree = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/Previews/\(name).jpg")
+        return FileManager.default.fileExists(atPath: tree.path) ? tree : nil
+    }
+
+    var body: some View {
+        Group {
+            if let u = Self.url(name), let img = NSImage(contentsOf: u) {
+                Image(nsImage: img).resizable().aspectRatio(contentMode: .fit)
+            } else {
+                Rectangle().fill(Theme.hairline)
+            }
+        }
+        .frame(width: 280, height: 182)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Theme.hairline))
+        .id(name)
+        .transition(.opacity)
+        .animation(.easeOut(duration: 0.15), value: name)
+    }
+}
+
+/// Every light as a word; the one under the pointer is previewed beside the row.
+struct LightPicker: View {
+    @Binding var selection: Lighting
+    @Binding var hovered: Lighting?
+
+    var body: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(108), spacing: 8, alignment: .leading), count: 3), alignment: .leading, spacing: 10) {
+            ForEach(Lighting.allCases) { l in
+                Button(L.t("light.\(l.rawValue)")) { selection = l }
+                    .buttonStyle(QuietButtonStyle(active: l == selection))
+                    .onHover { inside in
+                        if inside { hovered = l } else if hovered == l { hovered = nil }
+                    }
+            }
+        }
+        .frame(width: 3 * 108 + 2 * 8, alignment: .leading)
     }
 }
