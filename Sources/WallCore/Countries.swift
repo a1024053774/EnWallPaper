@@ -84,6 +84,7 @@ public enum Countries {
         "Akseli Gallen-Kallela": ["FI"],
         // East Asia
         "Katsushika Hokusai": ["JP"], "Kitagawa Utamaro": ["JP"], "Ogata Kōrin": ["JP"], "Ito Jakuchu": ["JP"],
+        "Utagawa Hiroshige": ["JP"], "Hasui Kawase": ["JP"],
         "Xu Beihong": ["CN"],
     ]
 
@@ -94,5 +95,10 @@ public enum Countries {
 }
 
 extension Artwork {
-    public var countries: [String] { Countries.of(artist) }
+    /// The painter's countries; works catalogued as Chinese painting (hundreds of painters, too many to list by name)
+    /// are filed under China.
+    public var countries: [String] {
+        let c = Countries.of(artist)
+        return c.isEmpty && movement == "Chinese Painting" ? ["CN"] : c
+    }
 }

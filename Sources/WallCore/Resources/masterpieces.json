@@ -15,6 +15,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Mona%20Lisa%2C%20by%20Leonardo%20da%20Vinci%2C%20from%20C2RMF%20retouched.jpg"
 },
 {
+"id": "Q128910",
+"title": "The Last Supper",
+"titleZh": "最后的晚餐",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1490,
+"sl": 89,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "Santa Maria delle Grazie",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20%281452-1519%29%20-%20The%20Last%20Supper%20%281495-1498%29.jpg"
+},
+{
 "id": "Q45585",
 "title": "The Starry Night",
 "titleZh": "星夜",
@@ -41,19 +54,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/1665%20Girl%20with%20a%20Pearl%20Earring.jpg"
 },
 {
-"id": "Q175036",
-"title": "Guernica",
-"titleZh": "格尔尼卡",
-"artist": "Pablo Picasso",
-"artistZh": "毕加索",
-"year": 1937,
-"sl": 71,
-"movement": "cubism",
-"genre": "history painting",
-"collection": "Museo Nacional Centro de Arte Reina Sofía",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Mural%20del%20%22Guernica%22%20de%20Picasso.jpg"
-},
-{
 "id": "Q215486",
 "title": "Vitruvian Man",
 "titleZh": "维特鲁威人",
@@ -65,6 +65,19 @@
 "genre": null,
 "collection": "Gallerie dell'Accademia",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Da%20Vinci%20Vitruve%20Luc%20Viatour.jpg"
+},
+{
+"id": "Q175036",
+"title": "Guernica",
+"titleZh": "格尔尼卡",
+"artist": "Pablo Picasso",
+"artistZh": "毕加索",
+"year": 1937,
+"sl": 71,
+"movement": "cubism",
+"genre": "history painting",
+"collection": "Museo Nacional Centro de Arte Reina Sofía",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Mural%20del%20%22Guernica%22%20de%20Picasso.jpg"
 },
 {
 "id": "Q29530",
@@ -91,6 +104,19 @@
 "genre": "nishiki-e",
 "collection": "Tokyo Fuji Art Museum",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Katsushika%20Hokusai%20-%20The%20Great%20Wave%20off%20the%20Coast%20of%20Kanagawa%20LCCN2008660568.jpg"
+},
+{
+"id": "Q500242",
+"title": "The Creation of Adam",
+"titleZh": "創造亞當",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1511,
+"sl": 61,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Creation%20of%20Adam%20perspective%20fix.jpg"
 },
 {
 "id": "Q219831",
@@ -171,6 +197,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Death%20of%20Socrates%20MET%20DP-13139-001.jpg"
 },
 {
+"id": "Q567861",
+"title": "The Last Judgment",
+"titleZh": "最后的审判",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1600,
+"sl": 51,
+"movement": "Mannerism",
+"genre": "religious art",
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Last%20Judgement%20%28Michelangelo%29.jpg"
+},
+{
 "id": "Q698487",
 "title": "The Kiss",
 "titleZh": "吻",
@@ -197,6 +236,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Origin-of-the-World.jpg"
 },
 {
+"id": "Q474338",
+"title": "Lady with an Ermine",
+"titleZh": "抱银鼠的女子",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1490,
+"sl": 50,
+"movement": "High Renaissance",
+"genre": "portrait",
+"collection": "Czartoryski Museum",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Lady%20with%20an%20Ermine%20-%20Leonardo%20da%20Vinci%2C%20Czartoryski%20Museum%2C%20Krak%C3%B3w%2C%202024%2C%2003.jpg"
+},
+{
 "id": "Q1892745",
 "title": "Salvator Mundi",
 "titleZh": "救世主",
@@ -221,6 +273,19 @@
 "genre": "religious art",
 "collection": "Museo del Prado",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Garden%20of%20Earthly%20Delights%20by%20Bosch%20High%20Resolution%202.jpg"
+},
+{
+"id": "Q269342",
+"title": "Virgin of the Rocks",
+"titleZh": "岩间圣母",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": null,
+"sl": 48,
+"movement": "Renaissance",
+"genre": "religious painting",
+"collection": null,
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20Da%20Vinci%20-%20Vergine%20delle%20Rocce%20%28Louvre%29.jpg"
 },
 {
 "id": "Q311243",
@@ -418,6 +483,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Le%20Serment%20des%20Horaces%20-%20Jacques-Louis%20David%20-%20Mus%C3%A9e%20du%20Louvre%20Peintures%20INV%203692%20%3B%20MR%201432.jpg"
 },
 {
+"id": "Q1267893",
+"title": "Ginevra de' Benci",
+"titleZh": "吉內薇拉·班琪",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1476,
+"sl": 40,
+"movement": "Early Renaissance",
+"genre": "portrait",
+"collection": null,
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Ginevra%20de%27%20Benci%20-%20National%20Gallery%20of%20Art.jpg"
+},
+{
 "id": "Q1025704",
 "title": "Café Terrace at Night",
 "titleZh": "夜晚露天咖啡座",
@@ -457,19 +535,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Tiziano%27s%20Venere%20di%20Urbino%20%28from%20The%20History%20BLog%29.jpg"
 },
 {
-"id": "Q1267893",
-"title": "Ginevra de' Benci",
-"titleZh": "吉內薇拉·班琪",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1476,
-"sl": 40,
-"movement": "Early Renaissance",
-"genre": "portrait",
-"collection": null,
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Ginevra%20de%27%20Benci%20-%20National%20Gallery%20of%20Art.jpg"
-},
-{
 "id": "Q636537",
 "title": "The Death of Marat",
 "titleZh": "馬拉之死",
@@ -481,6 +546,19 @@
 "genre": "history painting",
 "collection": "Royal Museums of Fine Arts of Belgium",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Jacques-Louis%20David%20-%20Marat%20assassinated%20-%20Google%20Art%20Project%202.jpg"
+},
+{
+"id": "Q563727",
+"title": "The Virgin and Child with Saint Anne",
+"titleZh": "圣母子与圣安妮",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1511,
+"sl": 39,
+"movement": "Florentine Renaissance art",
+"genre": "religious art",
+"collection": "Department of Paintings of the Louvre",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Sainte%20Anne%20Leonard.jpg"
 },
 {
 "id": "Q734834",
@@ -535,17 +613,17 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Pieter%20Bruegel%20the%20Elder%20-%20Hunters%20in%20the%20Snow%20%28Winter%29%20-%20Google%20Art%20Project.jpg"
 },
 {
-"id": "Q563727",
-"title": "The Virgin and Child with Saint Anne",
-"titleZh": "圣母子与圣安妮",
+"id": "Q1142058",
+"title": "Benois Madonna",
+"titleZh": "柏諾瓦的聖母",
 "artist": "Leonardo da Vinci",
 "artistZh": "达·芬奇",
-"year": 1511,
-"sl": 39,
-"movement": "Florentine Renaissance art",
+"year": 1480,
+"sl": 38,
+"movement": "Early Renaissance",
 "genre": "religious art",
-"collection": "Department of Paintings of the Louvre",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Sainte%20Anne%20Leonard.jpg"
+"collection": "Hermitage Museum",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%2C%20Madonna%20Benois.JPG"
 },
 {
 "id": "Q674846",
@@ -624,19 +702,6 @@
 "genre": "religious art",
 "collection": "Staatliche Kunstsammlungen Dresden",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Raphael%20-%20The%20Sistine%20Madonna%20-%20Google%20Arts%20%26%20Culture.jpg"
-},
-{
-"id": "Q1142058",
-"title": "Benois Madonna",
-"titleZh": "柏諾瓦的聖母",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1480,
-"sl": 38,
-"movement": "Early Renaissance",
-"genre": "religious art",
-"collection": "Hermitage Museum",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%2C%20Madonna%20Benois.JPG"
 },
 {
 "id": "Q1231009",
@@ -743,6 +808,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francisco%20de%20Goya%2C%20Saturno%20devorando%20a%20su%20hijo%20%281819-1823%29.jpg"
 },
 {
+"id": "Q656434",
+"title": "La Belle Ferronnière",
+"titleZh": "美麗的費隆妮葉夫人",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1495,
+"sl": 36,
+"movement": "High Renaissance",
+"genre": "portrait",
+"collection": "Department of Paintings of the Louvre",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/La%20Belle%20Ferroni%C3%A8re%20-%20Google%20Arts.jpg"
+},
+{
 "id": "Q175628",
 "title": "Barge Haulers on the Volga",
 "titleZh": "伏尔加河上的纤夫",
@@ -769,17 +847,30 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/A%20Sunday%20on%20La%20Grande%20Jatte%2C%20Georges%20Seurat%2C%201884.jpg"
 },
 {
-"id": "Q656434",
-"title": "La Belle Ferronnière",
-"titleZh": "美麗的費隆妮葉夫人",
+"id": "Q783215",
+"title": "Saint John the Baptist",
+"titleZh": "施洗者圣约翰",
 "artist": "Leonardo da Vinci",
 "artistZh": "达·芬奇",
-"year": 1495,
-"sl": 36,
+"year": 1514,
+"sl": 35,
 "movement": "High Renaissance",
-"genre": "portrait",
+"genre": "religious art",
 "collection": "Department of Paintings of the Louvre",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/La%20Belle%20Ferroni%C3%A8re%20-%20Google%20Arts.jpg"
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20-%20Saint%20John%20the%20Baptist%20C2RMF%20retouched.jpg"
+},
+{
+"id": "Q844675",
+"title": "Sistine Chapel ceiling",
+"titleZh": "创世纪",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1508,
+"sl": 35,
+"movement": "High Renaissance",
+"genre": "religious painting",
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/CAPPELLA%20SISTINA%20Ceiling.jpg"
 },
 {
 "id": "Q354396",
@@ -795,19 +886,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Gustav%20Klimt%2C%201907%2C%20Adele%20Bloch-Bauer%20I%2C%20Neue%20Galerie%20New%20York.jpg"
 },
 {
-"id": "Q783215",
-"title": "Saint John the Baptist",
-"titleZh": "施洗者圣约翰",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1514,
-"sl": 35,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Department of Paintings of the Louvre",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20-%20Saint%20John%20the%20Baptist%20C2RMF%20retouched.jpg"
-},
-{
 "id": "Q930137",
 "title": "The Tempest",
 "titleZh": "暴风雨",
@@ -819,6 +897,19 @@
 "genre": "landscape painting",
 "collection": "Vendramin Collection",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Giorgione%20-%20Das%20Gewitter.jpg"
+},
+{
+"id": "Q1638622",
+"title": "Adoration of the Magi",
+"titleZh": "三博士来朝",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1482,
+"sl": 34,
+"movement": "Early Renaissance",
+"genre": "religious art",
+"collection": "Uffizi Gallery",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%2C%20Adoration%2C%20c1481%2C%20Uffizi.jpg"
 },
 {
 "id": "Q2629559",
@@ -884,19 +975,6 @@
 "genre": "portrait",
 "collection": "National Gallery",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Hans%20Holbein%20the%20Younger%20-%20The%20Ambassadors%20-%20Google%20Art%20Project.jpg"
-},
-{
-"id": "Q1638622",
-"title": "Adoration of the Magi",
-"titleZh": "三博士来朝",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1482,
-"sl": 34,
-"movement": "Early Renaissance",
-"genre": "religious art",
-"collection": "Uffizi Gallery",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%2C%20Adoration%2C%20c1481%2C%20Uffizi.jpg"
 },
 {
 "id": "Q588695",
@@ -1042,6 +1120,32 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Magritte%20treachery.jpg"
 },
 {
+"id": "Q1217213",
+"title": "Annunciation",
+"titleZh": "聖母領報",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1472,
+"sl": 31,
+"movement": "Italian Renaissance",
+"genre": "religious art",
+"collection": "Uffizi Gallery",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Annunciation%20%28Leonardo%29%20%28cropped%29.jpg"
+},
+{
+"id": "Q1473546",
+"title": "Doni Tondo",
+"titleZh": "聖家庭與聖約翰",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1500,
+"sl": 31,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "Uffizi Gallery",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Tondo%20Doni%202015.png"
+},
+{
 "id": "Q14866847",
 "title": "Sunset at Montmajour",
 "titleZh": "蒙馬儒的日落",
@@ -1079,19 +1183,6 @@
 "genre": "mythological painting",
 "collection": "National Gallery",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Diego%20Vel%C3%A1zquez%20-%20Rokeby%20Venus.jpg"
-},
-{
-"id": "Q1473546",
-"title": "Doni Tondo",
-"titleZh": "聖家庭與聖約翰",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1500,
-"sl": 31,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Uffizi Gallery",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Tondo%20Doni%202015.png"
 },
 {
 "id": "Q2666439",
@@ -1159,17 +1250,43 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Raffaello%20Sanzio%20-%20La%20Fornarina%20%28ca.%201519-1520%29.jpg"
 },
 {
-"id": "Q1217213",
-"title": "Annunciation",
-"titleZh": "聖母領報",
+"id": "Q1327676",
+"title": "Madonna Litta",
+"titleZh": "哺乳聖母",
 "artist": "Leonardo da Vinci",
 "artistZh": "达·芬奇",
-"year": 1472,
-"sl": 31,
-"movement": "Italian Renaissance",
+"year": 1490,
+"sl": 30,
+"movement": "Early Renaissance",
+"genre": "religious art",
+"collection": "Hermitage Museum",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20attributed%20-%20Madonna%20Litta.jpg"
+},
+{
+"id": "Q1059211",
+"title": "The Baptism of Christ",
+"titleZh": "基督受洗",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1470,
+"sl": 30,
+"movement": null,
 "genre": "religious art",
 "collection": "Uffizi Gallery",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Annunciation%20%28Leonardo%29%20%28cropped%29.jpg"
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Verrocchio%20and%20Leonardo%2C%20Baptism%20of%20Christ%2C%20c1470-75%2C%20Uffizi.jpg"
+},
+{
+"id": "Q698015",
+"title": "Madonna of the Carnation",
+"titleZh": "聖母的康乃馨",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1475,
+"sl": 30,
+"movement": "Florentine Renaissance art",
+"genre": "portrait",
+"collection": "Bavarian State Painting Collections",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/LEONARDO-DA-VINCI%20-%20MADONNA-MIT-DER-NELKE-7779%20917154%20BSTGS.jpg"
 },
 {
 "id": "Q2366825",
@@ -1300,45 +1417,6 @@
 "genre": "group portrait",
 "collection": "Museo del Prado",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/La%20familia%20de%20Carlos%20IV%2C%20por%20Francisco%20de%20Goya.jpg"
-},
-{
-"id": "Q1327676",
-"title": "Madonna Litta",
-"titleZh": "哺乳聖母",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1490,
-"sl": 30,
-"movement": "Early Renaissance",
-"genre": "religious art",
-"collection": "Hermitage Museum",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20attributed%20-%20Madonna%20Litta.jpg"
-},
-{
-"id": "Q1059211",
-"title": "The Baptism of Christ",
-"titleZh": "基督受洗",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1470,
-"sl": 30,
-"movement": null,
-"genre": "religious art",
-"collection": "Uffizi Gallery",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Verrocchio%20and%20Leonardo%2C%20Baptism%20of%20Christ%2C%20c1470-75%2C%20Uffizi.jpg"
-},
-{
-"id": "Q698015",
-"title": "Madonna of the Carnation",
-"titleZh": "聖母的康乃馨",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1475,
-"sl": 30,
-"movement": "Early Renaissance",
-"genre": "religious art",
-"collection": "Bavarian State Painting Collections",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/LEONARDO-DA-VINCI%20-%20MADONNA-MIT-DER-NELKE-7779%20917154%20BSTGS.jpg"
 },
 {
 "id": "Q500554",
@@ -1484,6 +1562,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/D%C3%BCrer%20Alte%20Pinakothek.jpg"
 },
 {
+"id": "Q2338404",
+"title": "Portrait of a Musician",
+"titleZh": "音樂家肖像",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1485,
+"sl": 28,
+"movement": "Florentine Renaissance art",
+"genre": "portrait",
+"collection": "Pinacoteca Ambrosiana",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20-%20Portrait%20of%20a%20Musician%20-%20Pinacoteca%20Ambrosiana.jpg"
+},
+{
 "id": "Q334360",
 "title": "The Abbey in the Oakwood",
 "titleZh": "橡樹林中的修道院",
@@ -1599,19 +1690,6 @@
 "genre": "religious art",
 "collection": "Pinacoteca di Brera",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Raffaello%20-%20Spozalizio%20-%20Web%20Gallery%20of%20Art.jpg"
-},
-{
-"id": "Q2338404",
-"title": "Portrait of a Musician",
-"titleZh": "音樂家肖像",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1485,
-"sl": 28,
-"movement": "Early Renaissance",
-"genre": "portrait",
-"collection": "Pinacoteca Ambrosiana",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20-%20Portrait%20of%20a%20Musician%20-%20Pinacoteca%20Ambrosiana.jpg"
 },
 {
 "id": "Q877191",
@@ -1770,6 +1848,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Sargent%20MadameX.jpeg"
 },
 {
+"id": "Q2045726",
+"title": "The Battle of Anghiari",
+"titleZh": "安吉亞里戰役",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1503,
+"sl": 26,
+"movement": "High Renaissance",
+"genre": "battle painting",
+"collection": "Palazzo Vecchio",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Peter%20Paul%20Ruben%27s%20copy%20of%20the%20lost%20Battle%20of%20Anghiari.jpg"
+},
+{
 "id": "Q1516449",
 "title": "Madonna of Chancellor Rolin",
 "titleZh": "圣母与罗林大臣",
@@ -1885,19 +1976,6 @@
 "genre": "mythological painting",
 "collection": "Uffizi Gallery",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Bacchus%20by%20Caravaggio%201.jpg"
-},
-{
-"id": "Q2045726",
-"title": "The Battle of Anghiari",
-"titleZh": "安吉亞里戰役",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1503,
-"sl": 26,
-"movement": "High Renaissance",
-"genre": "history painting",
-"collection": "Palazzo Vecchio",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Peter%20Paul%20Ruben%27s%20copy%20of%20the%20lost%20Battle%20of%20Anghiari.jpg"
 },
 {
 "id": "Q5930190",
@@ -2119,6 +2197,19 @@
 "genre": "religious art",
 "collection": "Uffizi Gallery",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Zanobi-Altar.jpg"
+},
+{
+"id": "Q972196",
+"title": "Saint Jerome in the Wilderness",
+"titleZh": "聖葉理諾在野外",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1480,
+"sl": 24,
+"movement": "Early Renaissance",
+"genre": "religious art",
+"collection": "Pinacoteca Vaticana",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20%E2%80%94%20Jerome.jpg"
 },
 {
 "id": "Q1171740",
@@ -2381,17 +2472,17 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Peter%20Paul%20Rubens%20-%20Raising%20of%20the%20Cross%20%28Cathedral%20of%20Antwerp%29.jpg"
 },
 {
-"id": "Q972196",
-"title": "Saint Jerome in the Wilderness",
-"titleZh": "聖葉理諾在野外",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1480,
-"sl": 24,
-"movement": "Florentine Renaissance art",
+"id": "Q2327759",
+"title": "The Torment of Saint Anthony",
+"titleZh": null,
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1487,
+"sl": 23,
+"movement": "Italian Renaissance",
 "genre": "religious art",
-"collection": "Pinacoteca Vaticana",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20%E2%80%94%20Jerome.jpg"
+"collection": "Kimbell Art Museum",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%20Buonarroti%20-%20The%20Torment%20of%20Saint%20Anthony%20-%20Google%20Art%20Project.jpg"
 },
 {
 "id": "Q386453",
@@ -2457,19 +2548,6 @@
 "genre": "still life",
 "collection": "National Galleries Scotland",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Diego%20Velazquez%20-%20An%20Old%20Woman%20Cooking%20Eggs%20-%20Google%20Art%20Project.jpg"
-},
-{
-"id": "Q2327759",
-"title": "The Torment of Saint Anthony",
-"titleZh": null,
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1487,
-"sl": 23,
-"movement": "Italian Renaissance",
-"genre": "religious art",
-"collection": "Kimbell Art Museum",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%20Buonarroti%20-%20The%20Torment%20of%20Saint%20Anthony%20-%20Google%20Art%20Project.jpg"
 },
 {
 "id": "Q2404992",
@@ -2732,6 +2810,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Intervention%20of%20the%20Sabine%20Women%20-%20David%20%28Louvre%20INV%203691%29.jpg"
 },
 {
+"id": "Q993743",
+"title": "Portrait of a Man in Red Chalk",
+"titleZh": "自畫像",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1512,
+"sl": 22,
+"movement": "High Renaissance",
+"genre": "self-portrait",
+"collection": "Royal Library of Turin",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20-%20presumed%20self-portrait%20-%20WGA12798.jpg"
+},
+{
 "id": "Q2278818",
 "title": "Agostina Segatori Sitting in the Café du Tambourin",
 "titleZh": "铃鼓咖啡馆中的阿格斯蒂娜·塞加托里",
@@ -2940,19 +3031,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Portrait%20of%20Pope%20Leo%20X%20and%20his%20cousins%2C%20cardinals%20Giulio%20de%27%20Medici%20and%20Luigi%20de%27%20Rossi%20%28by%20Raphael%29.jpg"
 },
 {
-"id": "Q993743",
-"title": "Portrait of a Man in Red Chalk",
-"titleZh": "自畫像",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1512,
-"sl": 22,
-"movement": "High Renaissance",
-"genre": "self-portrait",
-"collection": "Royal Library of Turin",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20-%20presumed%20self-portrait%20-%20WGA12798.jpg"
-},
-{
 "id": "Q2472983",
 "title": "Last Supper",
 "titleZh": "最後晚餐 (丁托列多)",
@@ -2977,6 +3055,19 @@
 "genre": "genre art",
 "collection": "National Gallery",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/John%20Singer%20Sargent%20-%20Carnation%2C%20Lily%2C%20Lily%2C%20Rose%20-%20Google%20Art%20Project.jpg"
+},
+{
+"id": "Q1213160",
+"title": "The Entombment",
+"titleZh": "埋葬 (绘画)",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1500,
+"sl": 21,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "National Gallery",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Entombment%20Michelangelo.jpg"
 },
 {
 "id": "Q1432536",
@@ -3055,19 +3146,6 @@
 "genre": "mythological painting",
 "collection": "Museo del Prado",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Vel%C3%A1zquez%20-%20La%20Fragua%20de%20Vulcano%20%28Museo%20del%20Prado%2C%201630%29.jpg"
-},
-{
-"id": "Q1213160",
-"title": "The Entombment",
-"titleZh": "埋葬 (绘画)",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1500,
-"sl": 21,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "National Gallery",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Entombment%20Michelangelo.jpg"
 },
 {
 "id": "Q2571560",
@@ -3408,6 +3486,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Albrecht%20D%C3%BCrer%20-%20Adorazione%20dei%20Magi%20-%20Google%20Art%20Project.jpg"
 },
 {
+"id": "Q2072801",
+"title": "Portrait of a Young Fiancée",
+"titleZh": "文艺复兴服装少女侧画像",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1495,
+"sl": 20,
+"movement": "High Renaissance",
+"genre": "portrait",
+"collection": null,
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Profile%20of%20a%20Young%20Fiancee%20-%20da%20Vinci.jpg"
+},
+{
 "id": "Q782639",
 "title": "The Glass of Wine",
 "titleZh": "一杯酒",
@@ -3733,19 +3824,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Sandro%20Botticelli%20-%20Madonna%20del%20Magnificat%20C.jpg"
 },
 {
-"id": "Q2072801",
-"title": "Portrait of a Young Fiancée",
-"titleZh": "文艺复兴服装少女侧画像",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1495,
-"sl": 20,
-"movement": "High Renaissance",
-"genre": "portrait",
-"collection": null,
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Profile%20of%20a%20Young%20Fiancee%20-%20da%20Vinci.jpg"
-},
-{
 "id": "Q1755464",
 "title": "Knight, Death, and the Devil",
 "titleZh": "騎士、死亡和魔鬼",
@@ -3757,6 +3835,19 @@
 "genre": "allegory",
 "collection": "Cooper Hewitt, Smithsonian Design Museum",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Albrecht%20D%C3%BCrer%2C%20Knight%2C%20Death%20and%20Devil%2C%201513%2C%20NGA%206637.jpg"
+},
+{
+"id": "Q1477693",
+"title": "Madonna of the Yarnwinder",
+"titleZh": "圣母像",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1501,
+"sl": 19,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": null,
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Several%20versions%20of%20Madonna%20with%20Yarnwinder%20after%20Leonardo%20da%20Vinci.jpg"
 },
 {
 "id": "Q1118295",
@@ -4212,6 +4303,19 @@
 "genre": "self-portrait",
 "collection": "Museo del Prado",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Selbstportr%C3%A4t%2C%20by%20Albrecht%20D%C3%BCrer%2C%20from%20Prado%20in%20Google%20Earth.jpg"
+},
+{
+"id": "Q2236899",
+"title": "Battle of Cascina",
+"titleZh": "卡希纳之战 (米开朗基罗)",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1542,
+"sl": 18,
+"movement": "Italian Renaissance",
+"genre": null,
+"collection": "Holkham Hall",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/La%20batalla%20de%20Cascina%20-%20Sangallo.jpg"
 },
 {
 "id": "Q22329831",
@@ -5475,6 +5579,45 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/John%20Singer%20Sargent%20001.jpg"
 },
 {
+"id": "Q2471531",
+"title": "The Virgin and Child with Saint Anne and Saint John the Baptist",
+"titleZh": "圣母子与圣安妮、施洗者圣约翰",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1500,
+"sl": 16,
+"movement": "Italian Renaissance",
+"genre": "religious art",
+"collection": "National Gallery",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20-%20Virgin%20and%20Child%20with%20Ss%20Anne%20and%20John%20the%20Baptist.jpg"
+},
+{
+"id": "Q797902",
+"title": "Head of a Woman",
+"titleZh": "女子頭像 (達芬奇)",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1500,
+"sl": 16,
+"movement": "High Renaissance",
+"genre": "portrait",
+"collection": "Galleria nazionale di Parma",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Lascapigliata.jpg"
+},
+{
+"id": "Q1886263",
+"title": "The Crucifixion of Saint Peter",
+"titleZh": "伯多禄被倒钉十字架上 (米开朗基罗)",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1600,
+"sl": 16,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20crocifissione%20di%20san%20pietro%2C%201546-50%2C%2002.jpg"
+},
+{
 "id": "Q4126322",
 "title": "Memory of the Garden at Etten",
 "titleZh": "埃滕花園的記憶",
@@ -6045,32 +6188,6 @@
 "genre": "religious art",
 "collection": "National Gallery",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Mystic%20Nativity%2C%20Sandro%20Botticelli.jpg"
-},
-{
-"id": "Q2471531",
-"title": "The Virgin and Child with Saint Anne and Saint John the Baptist",
-"titleZh": "圣母子与圣安妮、施洗者圣约翰",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1500,
-"sl": 16,
-"movement": "Italian Renaissance",
-"genre": "religious art",
-"collection": "National Gallery",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20-%20Virgin%20and%20Child%20with%20Ss%20Anne%20and%20John%20the%20Baptist.jpg"
-},
-{
-"id": "Q797902",
-"title": "Head of a Woman",
-"titleZh": "女子頭像 (達芬奇)",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1500,
-"sl": 16,
-"movement": "High Renaissance",
-"genre": "portrait",
-"collection": "Galleria nazionale di Parma",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Lascapigliata.jpg"
 },
 {
 "id": "Q2619037",
@@ -6736,6 +6853,32 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/HMF%20Duerer%20Gruenewald%20Harrich%20Heller-Altar%20DSC%206312.jpg"
 },
 {
+"id": "Q2432043",
+"title": "The Conversion of Saul",
+"titleZh": "保禄的皈依 (米开朗基罗)",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1542,
+"sl": 14,
+"movement": "Italian Renaissance",
+"genre": "religious art",
+"collection": "Cappella Paolina",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20paolina%2C%20conversione%20di%20saulo%2001.jpg"
+},
+{
+"id": "Q1684762",
+"title": "Manchester Madonna",
+"titleZh": null,
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1494,
+"sl": 14,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "National Gallery",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/MICHELANGELO%20-%20Manchester%20Madonna%20adjusted.JPG"
+},
+{
 "id": "Q3553389",
 "title": "Portrait of a Man with a Blue Chaperon",
 "titleZh": null,
@@ -6773,19 +6916,6 @@
 "genre": "inverted still-life",
 "collection": "National Gallery",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Cristo%20en%20casa%20de%20Marta%20y%20Mar%C3%ADa%2C%20by%20Diego%20Vel%C3%A1zquez.jpg"
-},
-{
-"id": "Q1684762",
-"title": "Manchester Madonna",
-"titleZh": null,
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1494,
-"sl": 14,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "National Gallery",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/MICHELANGELO%20-%20Manchester%20Madonna%20adjusted.JPG"
 },
 {
 "id": "Q10749451",
@@ -7568,6 +7698,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Angelus%20Novus%2C%201920%20-%20Paul%20Klee.jpg"
 },
 {
+"id": "Q3829347",
+"title": "Leda and the Swan",
+"titleZh": "勒达和天鹅",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1530,
+"sl": 13,
+"movement": "Italian Renaissance",
+"genre": "mythological painting",
+"collection": "Francis I of France",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20studio%20per%20la%20leda%2C%20casa%20buonarroti.jpg"
+},
+{
 "id": "Q3399498",
 "title": "Portrait of Cardinal Niccolò Albergati",
 "titleZh": null,
@@ -7631,19 +7774,6 @@
 "genre": "portrait",
 "collection": "Museum of Fine Arts Boston",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Prince%20Baltasar%20and%20dwarf.jpg"
-},
-{
-"id": "Q3829347",
-"title": "Leda and the Swan",
-"titleZh": "勒达和天鹅",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1530,
-"sl": 13,
-"movement": "Italian Renaissance",
-"genre": "mythological painting",
-"collection": "Francis I of France",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20studio%20per%20la%20leda%2C%20casa%20buonarroti.jpg"
 },
 {
 "id": "Q7712851",
@@ -8478,6 +8608,45 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Canaletto%20-%20The%20Stonemason%27s%20Yard.jpg"
 },
 {
+"id": "Q4390923",
+"title": "Isleworth Mona Lisa",
+"titleZh": "艾尔沃斯蒙娜丽莎",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1502,
+"sl": 12,
+"movement": "Italian Renaissance",
+"genre": "portrait",
+"collection": null,
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Isleworth%20Mona%20Lisa.jpg"
+},
+{
+"id": "Q3696827",
+"title": "The Creation of the Sun, Moon and Planets",
+"titleZh": "创造日月星辰和植物",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1511,
+"sl": 12,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "Sistine Chapel",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20Creation%20of%20the%20Sun%2C%20Moon%2C%20and%20Plants%2001.jpg"
+},
+{
+"id": "Q2709726",
+"title": "Epifania",
+"titleZh": null,
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1550,
+"sl": 12,
+"movement": "Italian Renaissance",
+"genre": "religious painting",
+"collection": "British Museum",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%20Epifania.jpg"
+},
+{
 "id": "Q3399452",
 "title": "Portrait of Margareta van Eyck",
 "titleZh": null,
@@ -8632,32 +8801,6 @@
 "genre": "nude",
 "collection": "Department of Paintings of the Louvre",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/L%27Odalisque%20-%20Fran%C3%A7ois%20Boucher%20-%20Mus%C3%A9e%20du%20Louvre%20Peintures%20RF%202140%20-%20version%202.jpg"
-},
-{
-"id": "Q3696827",
-"title": "The Creation of the Sun, Moon and Planets",
-"titleZh": "创造日月星辰和植物",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1511,
-"sl": 12,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Sistine Chapel",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20Creation%20of%20the%20Sun%2C%20Moon%2C%20and%20Plants%2001.jpg"
-},
-{
-"id": "Q2709726",
-"title": "Epifania",
-"titleZh": null,
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1550,
-"sl": 12,
-"movement": "Italian Renaissance",
-"genre": "religious painting",
-"collection": "British Museum",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%20Epifania.jpg"
 },
 {
 "id": "Q1523506",
@@ -9594,19 +9737,6 @@
 "genre": "religious art",
 "collection": "National Gallery",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Piero%20della%20Francesca%20041.jpg"
-},
-{
-"id": "Q4390923",
-"title": "Isleworth Mona Lisa",
-"titleZh": "艾尔沃斯蒙娜丽莎",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1502,
-"sl": 12,
-"movement": "Italian Renaissance",
-"genre": "portrait",
-"collection": null,
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Isleworth%20Mona%20Lisa.jpg"
 },
 {
 "id": "Q3207608",
@@ -11026,6 +11156,84 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Albrecht%20D%C3%BCrer%20-%20Portrait%20of%20Maximilian%20I%20-%20Google%20Art%20Project.jpg"
 },
 {
+"id": "Q591128",
+"title": "Portrait of Isabella d'Este",
+"titleZh": "埃斯特的伊莎贝拉肖像",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1500,
+"sl": 10,
+"movement": "High Renaissance",
+"genre": "portrait",
+"collection": "Department of Prints and Drawings of the Louvre",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%2C%20Portrait%20of%20Isabella%20d%27Este.jpg"
+},
+{
+"id": "Q3800774",
+"title": "Sala delle Asse",
+"titleZh": "木板廳",
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1498,
+"sl": 10,
+"movement": "Italian Renaissance",
+"genre": null,
+"collection": "Pinacoteca del Castello Sforzesco",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/6.2%201980-1990%20Saporetti%20angolo%20sud.jpg"
+},
+{
+"id": "Q3492887",
+"title": "Medusa",
+"titleZh": null,
+"artist": "Leonardo da Vinci",
+"artistZh": "达·芬奇",
+"year": 1597,
+"sl": 10,
+"movement": "Early Renaissance",
+"genre": "mythological painting",
+"collection": null,
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Medusa%20uffizi.jpg"
+},
+{
+"id": "Q3482971",
+"title": "Delphic Sibyl",
+"titleZh": "德尔菲卡 (米开朗基罗)",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1508,
+"sl": 10,
+"movement": "High Renaissance",
+"genre": "mythological painting",
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%20-%20Delphic%20Sibyl.jpg"
+},
+{
+"id": "Q3898510",
+"title": "The Fall and Expulsion from Paradise",
+"titleZh": "原罪和被赶出伊甸园",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1510,
+"sl": 10,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20Fall%20and%20Expulsion%20from%20Garden%20of%20Eden%2000.jpg"
+},
+{
+"id": "Q3955636",
+"title": "Separation of Light from Darkness",
+"titleZh": "造物主划分光明与黑暗",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1512,
+"sl": 10,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Dividing%20Light%20from%20Darkness.jpg"
+},
+{
 "id": "Q18173384",
 "title": "Lightnings below the summit",
 "titleZh": "山下白雨",
@@ -11154,19 +11362,6 @@
 "genre": "mythological painting",
 "collection": "Wallace Collection",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Fran%C3%A7ois%20Boucher%20011.jpg"
-},
-{
-"id": "Q3955636",
-"title": "Separation of Light from Darkness",
-"titleZh": "造物主划分光明与黑暗",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1512,
-"sl": 10,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Vatican Museums",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Dividing%20Light%20from%20Darkness.jpg"
 },
 {
 "id": "Q3823264",
@@ -12274,32 +12469,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/1863%20-%20bierstadt%20landers%20peak.jpg"
 },
 {
-"id": "Q591128",
-"title": "Portrait of Isabella d'Este",
-"titleZh": "埃斯特的伊莎贝拉肖像",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1500,
-"sl": 10,
-"movement": "High Renaissance",
-"genre": "portrait",
-"collection": "Department of Prints and Drawings of the Louvre",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%2C%20Portrait%20of%20Isabella%20d%27Este.jpg"
-},
-{
-"id": "Q3800774",
-"title": "Sala delle Asse",
-"titleZh": "木板廳",
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1498,
-"sl": 10,
-"movement": "Italian Renaissance",
-"genre": null,
-"collection": "Pinacoteca del Castello Sforzesco",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/6.2%201980-1990%20Saporetti%20angolo%20sud.jpg"
-},
-{
 "id": "Q2749266",
 "title": "Portrait of Count Stanislas Potocki",
 "titleZh": null,
@@ -12482,6 +12651,97 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Le%20pont%20de%20Narni%20-%20Jean-Baptiste%20Camille%20Corot%20-%20Mus%C3%A9e%20du%20Louvre%20Peintures%20RF%201613%20-%20photo%202.jpg"
 },
 {
+"id": "Q3701849",
+"title": "Prophet Daniel",
+"titleZh": "达尼尔 (米开朗基罗)",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1508,
+"sl": 9,
+"movement": "High Renaissance",
+"genre": null,
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/%D0%94%D0%B0%D0%BD%D0%B8%D0%B8%D0%BB.jpg"
+},
+{
+"id": "Q3760996",
+"title": "Prophet Jeremiah",
+"titleZh": "耶肋米亚先知 (米开朗基罗)",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1508,
+"sl": 9,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%20Buonarroti%20027.jpg"
+},
+{
+"id": "Q3765046",
+"title": "Prophet Joel",
+"titleZh": "岳厄尔 (米开朗基罗)",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1508,
+"sl": 9,
+"movement": "High Renaissance",
+"genre": null,
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Joel%20%28Michelangelo%29.jpg"
+},
+{
+"id": "Q3802366",
+"title": "Prophet Isaiah",
+"titleZh": "依撒意亚 (米开朗基罗)",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1508,
+"sl": 9,
+"movement": "High Renaissance",
+"genre": null,
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Jesaja%20%28Michelangelo%29.jpg"
+},
+{
+"id": "Q3707697",
+"title": "The Deluge",
+"titleZh": "洪水灭世",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1508,
+"sl": 9,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "Sistine Chapel",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/El%20Diluvio.jpg"
+},
+{
+"id": "Q3944655",
+"title": "The Sacrifice of Noah",
+"titleZh": "诺厄的献祭",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1508,
+"sl": 9,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "Sistine Chapel",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20Sacrifice%20of%20Noah%2001.jpg"
+},
+{
+"id": "Q3955632",
+"title": "The Separation of the Earth and Waters",
+"titleZh": "划分水陆",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1511,
+"sl": 9,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "Sistine Chapel",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Sistine%20Chapel%20ceiling%2C%20Creation%20of%20Adam.jpg"
+},
+{
 "id": "Q3399413",
 "title": "Portrait of Baudouin de Lannoy",
 "titleZh": null,
@@ -12636,45 +12896,6 @@
 "genre": "mythological painting",
 "collection": "Nationalmuseum",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Fran%C3%A7ois%20Boucher%20-%20The%20Triumph%20of%20Venus%20-%20Google%20Art%20Project.jpg"
-},
-{
-"id": "Q3707697",
-"title": "The Deluge",
-"titleZh": "洪水灭世",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1508,
-"sl": 9,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Sistine Chapel",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/El%20Diluvio.jpg"
-},
-{
-"id": "Q3944655",
-"title": "The Sacrifice of Noah",
-"titleZh": "诺厄的献祭",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1508,
-"sl": 9,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Sistine Chapel",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20Sacrifice%20of%20Noah%2001.jpg"
-},
-{
-"id": "Q3955632",
-"title": "The Separation of the Earth and Waters",
-"titleZh": "划分水陆",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1511,
-"sl": 9,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Sistine Chapel",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Sistine%20Chapel%20ceiling%2C%20Creation%20of%20Adam.jpg"
 },
 {
 "id": "Q5036652",
@@ -13951,32 +14172,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Looking%20Down%20Yosemite-Valley.jpg"
 },
 {
-"id": "Q6696013",
-"title": "Lucan portrait of Leonardo da Vinci",
-"titleZh": null,
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1505,
-"sl": 9,
-"movement": null,
-"genre": "self-portrait",
-"collection": "Museum of the Ancient People of Lucania",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/%E9%81%94%E6%96%87%E8%A5%BF%E8%87%AA%E7%95%AB%E5%83%8F.jpg"
-},
-{
-"id": "Q3829345",
-"title": "Leda and the Swan",
-"titleZh": null,
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1505,
-"sl": 9,
-"movement": null,
-"genre": "mythological painting",
-"collection": "Uffizi Gallery",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leda%20Melzi%20Uffizi.jpg"
-},
-{
 "id": "Q17429571",
 "title": "La Blanchisseuse",
 "titleZh": null,
@@ -14224,6 +14419,71 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Jean-Baptiste-Camille%20Corot%20051.jpg"
 },
 {
+"id": "Q17025697",
+"title": "The Punishment of Tityus",
+"titleZh": "提提俄斯的處罰",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1532,
+"sl": 8,
+"movement": null,
+"genre": null,
+"collection": "Royal Collection",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%20Buonarroti%20-%20Tityus%20-%20WGA15503.jpg"
+},
+{
+"id": "Q3696835",
+"title": "The Creation of Eve",
+"titleZh": "造厄娃",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1511,
+"sl": 8,
+"movement": "High Renaissance",
+"genre": "religious art",
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20Creation%20of%20Eve%2001.jpg"
+},
+{
+"id": "Q3765109",
+"title": "Prophet Jonah",
+"titleZh": "约纳 (米开朗基罗)",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1508,
+"sl": 8,
+"movement": "High Renaissance",
+"genre": null,
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Prophet%20Jonah.jpg"
+},
+{
+"id": "Q3960006",
+"title": "Erythraean Sibyl",
+"titleZh": "厄立特里亚 (米开朗基罗)",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1508,
+"sl": 8,
+"movement": "High Renaissance",
+"genre": "mythological painting",
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Erythraean.jpg"
+},
+{
+"id": "Q3960008",
+"title": "Libyan Sibyl",
+"titleZh": "利比卡 (米开朗基罗)",
+"artist": "Michelangelo",
+"artistZh": "米开朗基罗",
+"year": 1512,
+"sl": 8,
+"movement": "High Renaissance",
+"genre": "mythological painting",
+"collection": "Vatican Museums",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Sibila%20L%C3%ADbica.jpg"
+},
+{
 "id": "Q4292427",
 "title": "Ruins of the Oybin",
 "titleZh": null,
@@ -14339,84 +14599,6 @@
 "genre": "mythological painting",
 "collection": "Pushkin Museum of Fine Arts",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francois%20Boucher%20Heracles%20and%20Omphale.jpg"
-},
-{
-"id": "Q17025697",
-"title": "The Punishment of Tityus",
-"titleZh": "提提俄斯的處罰",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1532,
-"sl": 8,
-"movement": null,
-"genre": null,
-"collection": "Royal Collection",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%20Buonarroti%20-%20Tityus%20-%20WGA15503.jpg"
-},
-{
-"id": "Q3696835",
-"title": "The Creation of Eve",
-"titleZh": "造厄娃",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1511,
-"sl": 8,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Vatican Museums",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20Creation%20of%20Eve%2001.jpg"
-},
-{
-"id": "Q3960006",
-"title": "Erythraean Sibyl",
-"titleZh": "厄立特里亚 (米开朗基罗)",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1508,
-"sl": 8,
-"movement": "High Renaissance",
-"genre": "mythological painting",
-"collection": "Vatican Museums",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Erythraean.jpg"
-},
-{
-"id": "Q3960008",
-"title": "Libyan Sibyl",
-"titleZh": "利比卡 (米开朗基罗)",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1512,
-"sl": 8,
-"movement": "High Renaissance",
-"genre": "mythological painting",
-"collection": "Vatican Museums",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Sibila%20L%C3%ADbica.jpg"
-},
-{
-"id": "Q3960012",
-"title": "Sistine Chapel ceiling - Persian Sibyl",
-"titleZh": "波斯女预言家 (米开朗基罗)",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1511,
-"sl": 8,
-"movement": "High Renaissance",
-"genre": "mythological painting",
-"collection": "Vatican Museums",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Perzsa.jpg"
-},
-{
-"id": "Q4023582",
-"title": "Prophet Zechariah",
-"titleZh": "匝加利亚 (米开朗基罗)",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1508,
-"sl": 8,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Vatican Museums",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20profeti%2C%20Zechariah%2001.jpg"
 },
 {
 "id": "Q6470123",
@@ -16057,45 +16239,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Last%20of%20the%20Buffalo%20by%20Albert%20Bierstadt%2C%201888%20-%20Corcoran%20Gallery%20of%20Art%20-%20DSC01114.JPG"
 },
 {
-"id": "Q3618186",
-"title": "Annunciation",
-"titleZh": null,
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1478,
-"sl": 8,
-"movement": "Italian Renaissance",
-"genre": "religious art",
-"collection": "Campana collection",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/L%27Annonciation%2C%20by%20Leonardo%20da%20Vinci%2C%20from%20C2RMF%20retouched.jpg"
-},
-{
-"id": "Q3373694",
-"title": "Arno Landscape",
-"titleZh": null,
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1473,
-"sl": 8,
-"movement": "Early Renaissance",
-"genre": "landscape painting",
-"collection": "Gabinetto dei disegni e delle stampe",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Paisagem%20do%20Arno%20-%20Leonardo%20da%20Vinci.jpg"
-},
-{
-"id": "Q11765908",
-"title": "Study for the Madonna of the Cat",
-"titleZh": null,
-"artist": "Leonardo da Vinci",
-"artistZh": "达·芬奇",
-"year": 1480,
-"sl": 8,
-"movement": null,
-"genre": null,
-"collection": "British Museum",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Leonardo%20da%20Vinci%20-%201856%2C0621.1%2C%20The%20Virgin%20and%20Christ%20Child%20with%20a%20cat%20%28cropped%29.jpg"
-},
-{
 "id": "Q3607561",
 "title": "Equestrienne (At the Cirque Fernando)",
 "titleZh": null,
@@ -16666,32 +16809,6 @@
 "genre": null,
 "collection": "Wallace Collection",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Fran%C3%A7ois%20Boucher%20-%20An%20Autumn%20Pastoral%20-%20WGA02894.jpg"
-},
-{
-"id": "Q3960003",
-"title": "Cumaean Sibyl",
-"titleZh": "库玛娜 (米开朗基罗)",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1511,
-"sl": 7,
-"movement": "High Renaissance",
-"genre": "mythological painting",
-"collection": "Vatican Museums",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/CumaeanSibylByMichelangelo.jpg"
-},
-{
-"id": "Q3736323",
-"title": "Prophet Ezekiel",
-"titleZh": "厄则克尔 (米开朗基罗)",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1511,
-"sl": 7,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Sistine Chapel",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20profeti%2C%20Ezekiel%2001.jpg"
 },
 {
 "id": "Q18162181",
@@ -21634,32 +21751,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Fran%C3%A7ois%20Boucher%20-%20Jeanne-Antoinette%20Poisson%2C%20Marquise%20de%20Pompadour%20-%201966.47%20-%20Fogg%20Museum.jpg"
 },
 {
-"id": "Q3769181",
-"title": "Judith and Holofernes",
-"titleZh": null,
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1508,
-"sl": 5,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Vatican Museums",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Judith%20and%20Holofernes%20%28Michelangelo%29.jpg"
-},
-{
-"id": "Q7628419",
-"title": "Study of a Kneeling Nude Girl for The Entombment",
-"titleZh": null,
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 2000,
-"sl": 5,
-"movement": "Italian Renaissance",
-"genre": "nude",
-"collection": "Department of Prints and Drawings of the Louvre",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Study%20of%20a%20Kneeling%20Nude%20Girl%20for%20The%20Entombment.jpg"
-},
-{
 "id": "Q119013874",
 "title": "Cupid and Psyche",
 "titleZh": null,
@@ -24674,32 +24765,6 @@
 "genre": "pastoral",
 "collection": "Timken Museum of Art",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Fran%C3%A7ois%20Boucher%20-%20Amantes%20em%20um%20parque.jpg"
-},
-{
-"id": "Q21151813",
-"title": "Male Back With a Flag",
-"titleZh": "举旗的男子背影",
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1504,
-"sl": 4,
-"movement": null,
-"genre": "nude",
-"collection": "Albertina",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Male%20Back%20With%20a%20Flag%20-%20Michelangelo.jpg"
-},
-{
-"id": "Q3649506",
-"title": "The Fall of Phaeton",
-"titleZh": null,
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1533,
-"sl": 4,
-"movement": "Italian Renaissance",
-"genre": "mythological painting",
-"collection": "British Museum",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20caduta%20di%20fetonte.jpg"
 },
 {
 "id": "Q28016080",
@@ -28249,71 +28314,6 @@
 "genre": null,
 "collection": "Thyssen-Bornemisza Museum",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Boucher%20toilette%201742.jpg"
-},
-{
-"id": "Q3614330",
-"title": "Aminadab",
-"titleZh": null,
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1511,
-"sl": 3,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Vatican Museums",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20lunetta%2C%20Amminadab%2001.jpg"
-},
-{
-"id": "Q3792087",
-"title": "Jesse, David and Solomon",
-"titleZh": null,
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1511,
-"sl": 3,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Vatican Museums",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20lunetta%2C%20Jesse%20-%20David%20-%20Solomon%2001.jpg"
-},
-{
-"id": "Q3869770",
-"title": "Nahshon",
-"titleZh": null,
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1511,
-"sl": 3,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Vatican Museums",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%20Sistine%20Chapel%20ceiling%20-%20Naason%20restored.jpg"
-},
-{
-"id": "Q3887821",
-"title": "Uzziah, Jotham and Ahaz",
-"titleZh": null,
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1508,
-"sl": 3,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Vatican Museums",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20lunetta%2C%20Uzziah%20-%20Jotham%20-%20Ahaz%2001.jpg"
-},
-{
-"id": "Q3939302",
-"title": "Sistine Chapel lunettes - Rehoboam, Abijah",
-"titleZh": null,
-"artist": "Michelangelo",
-"artistZh": "米开朗基罗",
-"year": 1511,
-"sl": 3,
-"movement": "High Renaissance",
-"genre": "religious art",
-"collection": "Vatican Museums",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Michelangelo%2C%20lunetta%2C%20Rehoboam%20-%20Abijah%2001.jpg"
 },
 {
 "id": "Q134704203",

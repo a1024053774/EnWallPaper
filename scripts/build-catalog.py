@@ -14,6 +14,8 @@ from pathlib import Path
 UA = "EnWallPaper/0.1 (personal macOS wallpaper app)"
 OUT = Path(__file__).resolve().parent.parent / "Sources/WallCore/Resources/masterpieces.json"
 PER_ARTIST = 28
+# A painter's signature works are kept beyond PER_ARTIST: anything this widely known (Wikipedia language links).
+MUST_SL = 15
 PREFIXES = """PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
@@ -110,6 +112,9 @@ def sizes(images):
                 if e.code != 429 or t == 5: raise
                 wait = int(e.headers.get("Retry-After", "0") or 0) or 30 * (t + 1)
                 print(f"   commons 429, waiting {wait}s", file=sys.stderr); time.sleep(wait)
+            except (urllib.error.URLError, OSError) as e:   # dropped TLS connection: try again
+                if t == 5: raise
+                print(f"   commons: {e}, retrying", file=sys.stderr); time.sleep(10 * (t + 1))
         norm = {n["to"]: n["from"] for n in data["query"].get("normalized", [])}
         for page in data["query"]["pages"].values():
             ii = (page.get("imageinfo") or [{}])[0]
@@ -142,10 +147,47 @@ def label(var, lang="en"):
     return 'OPTIONAL { ?%s rdfs:label ?%sL FILTER(LANG(?%sL) = "%s") }' % (var, var, var, lang)
 
 
+# Paintings in the broad sense: Wikidata files frescoes, murals, series and altarpieces apart from "painting", and
+# without them The Last Supper and The Creation of Adam were missing. Prints and drawings stay; sculpture does not.
+KINDS = ["Q3305213",   # painting
+         "Q11060274",  # print
+         "Q18218093",  # (print) — kept from the first catalogue
+         "Q93184",     # drawing
+         "Q28913685",  # woodblock print (The Great Wave)
+         "Q22669139", "Q134194", "Q99516640", "Q16905550",   # fresco, fresco painting, wall painting, cycle of frescoes
+         "Q15727816", "Q18573970",                           # painting series, group of paintings (Virgin of the Rocks)
+         "Q79218", "Q475476", "Q144496",                     # triptych, diptych, altarpiece
+         "Q18761202", "Q18887969"]                           # watercolour painting, copper engraving
+
+
+def smaller_copy(category):
+    """The largest image Commons can still scale in a work's own category: for works whose Wikidata image is a
+    gigapixel Google Art Project scan (Lady with an Ermine, 1.28 GP)."""
+    q = urllib.parse.urlencode({"action": "query", "format": "json", "generator": "categorymembers", "gcmtype": "file",
+                                "gcmtitle": "Category:" + category, "gcmlimit": 100, "prop": "imageinfo", "iiprop": "size|url"})
+    req = urllib.request.Request("https://commons.wikimedia.org/w/api.php?" + q, headers={"User-Agent": UA})
+    for t in range(6):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r: data = json.load(r)
+            break
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or t == 5: return None
+            time.sleep(int(e.headers.get("Retry-After", "0") or 0) or 30 * (t + 1))
+    time.sleep(2)
+    best = None
+    for page in data.get("query", {}).get("pages", {}).values():
+        ii = (page.get("imageinfo") or [{}])[0]
+        px = ii.get("width", 0) * ii.get("height", 0)
+        if 2_000_000 <= px <= MAX_PIXELS and page["title"].lower().endswith((".jpg", ".jpeg", ".png", ".tif", ".tiff")) \
+                and (best is None or px > best[0]):
+            best = (px, "http://commons.wikimedia.org/wiki/Special:FilePath/" + urllib.parse.quote(page["title"][5:]))
+    return best and best[1]
+
+
 QUERY = """
-SELECT ?item ?creator ?en ?zhs ?zh ?creatorL ?creatorZh ?inception ?image ?movementL ?genreL ?collectionL ?sl WHERE {
+SELECT ?item ?creator ?en ?zhs ?zh ?creatorL ?creatorZh ?inception ?image ?cat ?movementL ?genreL ?collectionL ?sl WHERE {
   VALUES ?creator { %s }
-  VALUES ?kind { wd:Q3305213 wd:Q11060274 wd:Q18218093 wd:Q93184 wd:Q28913685 }   # last: woodblock print (The Great Wave)
+  VALUES ?kind { %s }
   ?item wdt:P170 ?creator; wdt:P31 ?kind; wdt:P18 ?image; wikibase:sitelinks ?sl.
   FILTER(?sl >= 2)
   OPTIONAL { ?item rdfs:label ?en FILTER(LANG(?en) = "en") }
@@ -154,10 +196,11 @@ SELECT ?item ?creator ?en ?zhs ?zh ?creatorL ?creatorZh ?inception ?image ?movem
   OPTIONAL { ?creator rdfs:label ?creatorL FILTER(LANG(?creatorL) = "en") }
   OPTIONAL { ?creator rdfs:label ?creatorZh FILTER(LANG(?creatorZh) = "zh-hans") }
   OPTIONAL { ?item wdt:P571 ?inception. }
+  OPTIONAL { ?item wdt:P373 ?cat. }
   OPTIONAL { ?item wdt:P135 ?movement. %s }
   OPTIONAL { ?item wdt:P136 ?genre. %s }
   OPTIONAL { ?item wdt:P195 ?collection. %s }
-}""" % ("%s", label("movement"), label("genre"), label("collection"))
+}""" % ("%s", " ".join("wd:" + k for k in KINDS), label("movement"), label("genre"), label("collection"))
 
 
 def main(only=None):
@@ -187,6 +230,7 @@ def main(only=None):
                                       "year": None, "images": [], "sl": int(v("sl")),
                                       "movement": None, "genre": None, "collection": None})
             if v("image") not in w["images"]: w["images"].append(v("image"))
+            if v("cat"): w["cat"] = v("cat")
             if v("inception") and not w["year"]:
                 try: w["year"] = int(v("inception")[:5].lstrip("+").split("-")[0] if v("inception")[0] != "-" else "0")
                 except ValueError: pass
@@ -200,7 +244,8 @@ def main(only=None):
             # Retry-After 600; evidence/catalog/build-commons-429.log). The rare original too large to scale
             # (HTTP 422) fails in the app like any other download.
             # A few spare candidates per painter replace works whose only image is too large to scale (see sizes()).
-            for w in sorted(lst, key=lambda w: -w["sl"])[:PER_ARTIST + 6]:
+            ranked = sorted(lst, key=lambda w: -w["sl"])
+            for w in ranked[:PER_ARTIST + 6] + [w for w in ranked[PER_ARTIST + 6:] if w["sl"] >= MUST_SL]:
                 works[w["id"]] = w
         print(f"   batch {i // 4 + 1}: {len(per)} found, total {len(works)}")
         time.sleep(1)
@@ -211,8 +256,10 @@ def main(only=None):
     dropped, kept, per = [], {}, {}
     for w in sorted(works.values(), key=lambda w: -w["sl"]):
         ok = [im for im in w.pop("images") if 0 < info.get(im, 0) <= MAX_PIXELS]
+        cat = w.pop("cat", None)
+        if per.get(w["artist"], 0) >= PER_ARTIST and w["sl"] < MUST_SL: continue
+        if not ok and cat and w["sl"] >= 8: ok = [im for im in [smaller_copy(cat)] if im]
         if not ok: dropped.append(f'{w["artist"]}: {w["title"]}'); continue
-        if per.get(w["artist"], 0) >= PER_ARTIST: continue
         w["image"] = ok[0]; kept[w["id"]] = w; per[w["artist"]] = per.get(w["artist"], 0) + 1
     print(f"   {len(dropped)} works dropped, no scalable image: {dropped[:12]}")
     works = kept

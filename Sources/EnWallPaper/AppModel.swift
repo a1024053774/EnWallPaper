@@ -88,7 +88,7 @@ final class AppModel: ObservableObject {
     /// ISO country code; a painter filed under two countries shows under both.
     @Published var countryFilter: String? {
         didSet {
-            if let c = countryFilter, let a = artistFilter, !Countries.of(a).contains(c) { artistFilter = nil }   // painter of another country
+            if let c = countryFilter, let a = artistFilter, !items.contains(where: { $0.artist == a && $0.countries.contains(c) }) { artistFilter = nil }   // painter of another country
             refilter()
         }
     }

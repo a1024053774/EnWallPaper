@@ -595,7 +595,10 @@ public enum Masterpieces {
                 id: "wd:\(w.id)", source: .masterpieces, title: w.title, artist: w.artist,
                 date: w.year.map(String.init), summary: nil, credit: w.collection,
                 imageURL: img, thumbURL: URL(string: base + "?width=480"),
-                pageURL: URL(string: "https://www.wikidata.org/wiki/\(w.id)"),
+                // Entries from a Commons category carry the file name as id; the rest are Wikidata items.
+                pageURL: w.id.hasPrefix("File:")
+                    ? URL(string: "https://commons.wikimedia.org/wiki/" + (w.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? w.id))
+                    : URL(string: "https://www.wikidata.org/wiki/\(w.id)"),
                 genre: Genre.normalize(w.genre), movement: Movement.normalize(w.movement),
                 titleZh: w.titleZh.map(simplified), artistZh: w.artistZh.map(simplified))
         }

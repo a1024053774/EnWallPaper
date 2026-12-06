@@ -23,8 +23,8 @@ if args.count > 1 && args[1] == "--countries" { Task {
     // Every painter in the catalogue must be on the map, and every country code must be one the map knows.
     let items = try! await SourceCatalog.load(.masterpieces, options: SourceOptions())
     let artists = Set(items.compactMap(\.artist))
-    let missing = artists.filter { Countries.of($0).isEmpty }.sorted()
-    let unknown = Set(artists.flatMap { Countries.of($0) }).filter { Countries.country($0) == nil }
+    let missing = Set(items.filter { $0.countries.isEmpty }.compactMap(\.artist)).sorted()
+    let unknown = Set(items.flatMap(\.countries)).filter { Countries.country($0) == nil }
     let byCountry = Dictionary(grouping: items.flatMap { a in a.countries.map { ($0, a) } }, by: \.0).mapValues(\.count)
     print("countries: \(byCountry.count), painters: \(artists.count), without country: \(missing.count), unknown codes: \(unknown.count)")
     for (c, n) in byCountry.sorted(by: { $0.value > $1.value }) { print("   \(c) \(Countries.country(c)?.zh ?? "?") \(n)") }
