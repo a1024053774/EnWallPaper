@@ -11,12 +11,13 @@ public sealed partial class MainWindow : Window
     private TrayPanelWindow? _panel;
     internal readonly WallpaperController Controller = new();
     private readonly DispatcherTimer _autoTimer = new() { Interval = TimeSpan.FromMinutes(1) };
-    private DateTimeOffset _lastAutomatic = DateTimeOffset.Now;
+    private DateTimeOffset _lastAutomatic = DateTimeOffset.MinValue;
     private string _status = "就绪 Ready";
 
     public MainWindow()
     {
         InitializeComponent();
+        _lastAutomatic = Controller.History.Count == 0 ? DateTimeOffset.MinValue : Controller.History.Max(h => h.AppliedAt);
         ContentFrame.Navigate(typeof(BrowsePage), Controller);
         _autoTimer.Tick += async (_, _) => await AutomaticTick();
         _autoTimer.Start();
@@ -27,6 +28,7 @@ public sealed partial class MainWindow : Window
         if (args.SelectedItem is not NavigationViewItem item) return;
         var type = (item.Tag as string) switch
         {
+            "exhibition" => typeof(ExhibitionPage),
             "history" => typeof(HistoryPage),
             "settings" => typeof(SettingsPage),
             _ => typeof(BrowsePage),
@@ -34,14 +36,14 @@ public sealed partial class MainWindow : Window
         ContentFrame.Navigate(type, Controller);
     }
 
-    public async Task ApplyArtworkAsync(Artwork? artwork = null)
+    public async Task ApplyArtworkAsync(Artwork? artwork = null, bool recordHistory = true)
     {
         if (_applying) return;
         _applying = true;
         SetStatus("正在下载并装裱…… Applying");
         try
         {
-            var files = await Controller.ApplyAsync(artwork);
+            var files = await Controller.ApplyAsync(artwork, recordHistory);
             _lastAutomatic = DateTimeOffset.Now;
             SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
         }
@@ -50,6 +52,12 @@ public sealed partial class MainWindow : Window
             SetStatus("失败 Failed：" + ex.Message);
         }
         finally { _applying = false; }
+    }
+
+    public async Task ApplyCurrentAsync()
+    {
+        if (Controller.Current == null || _applying) return;
+        await ApplyArtworkAsync(Controller.Current, recordHistory: false);
     }
 
     public async Task PreviousAsync()

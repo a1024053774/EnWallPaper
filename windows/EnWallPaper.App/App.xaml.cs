@@ -34,6 +34,10 @@ public partial class App : Application
         };
         _trayIcon.LeftClickCommand = new ActionCommand(() => ((MainWindow)_window).ShowTrayPanel());
         _trayIcon.ForceCreate();
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, _) =>
+        {
+            if (Main != null) _ = Main.ApplyCurrentAsync();
+        };
         _window.Closed += (_, args) =>
         {
             if (!_quitting)

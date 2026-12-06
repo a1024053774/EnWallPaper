@@ -14,6 +14,7 @@ public sealed class WallpaperController
     private bool _refreshingArtworks;
 
     public IReadOnlyList<HistoryEntry> History => _history;
+    public event Action? ArtworksChanged;
 
     public async Task<IReadOnlyList<Artwork>> EnsureArtworksAsync(bool refresh = false)
     {
@@ -30,6 +31,7 @@ public sealed class WallpaperController
         {
             Artworks = await SourceRuntime.LoadCachedThenRefreshAsync(Settings);
             _artworksLoadedDate = DateTime.Now;
+            ArtworksChanged?.Invoke();
         }
         return Artworks;
     }
@@ -38,10 +40,16 @@ public sealed class WallpaperController
     {
         if (_refreshingArtworks) return;
         _refreshingArtworks = true;
+        var settings = Settings;
         try
         {
-            Artworks = await SourceRuntime.LoadCachedThenRefreshAsync(Settings);
-            _artworksLoadedDate = DateTime.Now;
+            var fresh = await SourceRuntime.LoadCachedThenRefreshAsync(settings);
+            if (Settings.Source == settings.Source)
+            {
+                Artworks = fresh;
+                _artworksLoadedDate = DateTime.Now;
+                ArtworksChanged?.Invoke();
+            }
         }
         catch
         {
@@ -52,7 +60,7 @@ public sealed class WallpaperController
 
     public async Task<IReadOnlyList<string>> ApplyAsync(Artwork? artwork = null, bool recordHistory = true)
     {
-        var art = artwork ?? ArtworkPicker.Pick(await EnsureArtworksAsync(), _history, Settings.Source.IsDaily());
+        var art = artwork ?? ArtworkPicker.Pick(await EnsureArtworksAsync(refresh: Settings.Source.IsDaily()), _history, Settings.Source.IsDaily());
         using var bitmap = await ImageStore.BitmapAsync(art);
         var pick = Curator.Recommend(art);
         var tone = WindowsIntegration.IsLightTheme() ? WallTone.Light : WallTone.Dark;
@@ -106,6 +114,8 @@ public sealed class WallpaperController
         _history.Clear();
         _history.AddRange(disk);
     }
+
+    public Task<IReadOnlyList<string>> ApplyCurrentAsync() => ApplyAsync(Current, recordHistory: false);
 
     public async Task<IReadOnlyList<string>> PreviousAsync()
     {

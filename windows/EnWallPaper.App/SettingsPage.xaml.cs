@@ -80,14 +80,22 @@ public sealed partial class SettingsPage : Page
         else if (box == IntervalCombo) next = old with { Interval = EnumValue(IntervalCombo, old.Interval) };
         else return;
         await _controller.ChangeSettingsAsync(next, reloadSource: next.Source != old.Source);
-        (Application.Current as App)?.Main?.SettingsChanged();
+        if ((Application.Current as App)?.Main is { } main)
+        {
+            main.SettingsChanged();
+            if (box != SourceCombo && box != IntervalCombo) _ = main.ApplyCurrentAsync();
+        }
     }
 
     private async void ScaleChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         if (_loading || _controller == null) return;
         await _controller.ChangeSettingsAsync(_controller.Settings with { Scale = Math.Round(ScaleSlider.Value, 2) });
-        (Application.Current as App)?.Main?.SettingsChanged();
+        if ((Application.Current as App)?.Main is { } main)
+        {
+            main.SettingsChanged();
+            _ = main.ApplyCurrentAsync();
+        }
     }
 
     private void StartupToggled(object sender, RoutedEventArgs e)

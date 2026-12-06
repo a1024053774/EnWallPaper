@@ -23,6 +23,7 @@ public sealed partial class BrowsePage : Page
     {
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
+        _controller.ArtworksChanged += ControllerArtworksChanged;
         LoadStatus.Text = "正在读取目录…… Loading";
         try
         {
@@ -37,6 +38,17 @@ public sealed partial class BrowsePage : Page
         _ready = true;
         ApplyFilters();
         LoadStatus.Text = $"{_all.Count} 幅 / works";
+    }
+
+    private void ControllerArtworksChanged()
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_controller == null || !_ready) return;
+            _all = _controller.Artworks;
+            FillFilters();
+            ApplyFilters();
+        });
     }
 
     private void FillFilters()

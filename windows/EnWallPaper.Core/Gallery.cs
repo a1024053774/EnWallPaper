@@ -1,4 +1,4 @@
-﻿using SkiaSharp;
+using SkiaSharp;
 
 namespace EnWallPaper.Core;
 
@@ -7,51 +7,76 @@ internal static class SkiaGeometry
     public static SKRect ToTop(this RectD r, double height) => new((float)r.MinX, (float)(height - r.MaxY), (float)r.MaxX, (float)(height - r.MinY));
 }
 
+internal enum LabelMaterial { Print, Rule, IvoryCard, Acrylic }
+
 internal sealed class WallLabelBox : IDisposable
 {
-    private readonly TextFont _title, _body, _credit;
-    private readonly LaidOutText _titleLines, _bodyLines, _creditLines;
+    private readonly TextFont _artistFont, _titleFont, _bodyFont, _creditFont;
+    private readonly LaidOutText _artist, _title, _body, _credit;
+    private readonly LabelMaterial _material;
+    private readonly SKColor _ink;
+    private readonly double _padding;
     public SizeD Size { get; }
     public double CompactHeight { get; }
 
-    public WallLabelBox(Caption caption, double width)
+    public WallLabelBox(Caption caption, double width, LabelMaterial material, bool darkWall)
     {
-        var cjk = string.Join(" ", caption.Artist, caption.Title, caption.Date, caption.Credit).Any(c => c >= '\u4e00' && c <= '\u9fff');
-        _title = new TextFont(17, serif: !cjk, color: new SKColor(34, 32, 30), cjk: cjk);
-        _body = new TextFont(12.5, color: new SKColor(80, 76, 72), lineSpacing: 1, cjk: cjk);
-        _credit = new TextFont(10, color: new SKColor(105, 101, 96), lineSpacing: 1, cjk: cjk);
-        var textWidth = width - 48;
-        _titleLines = WallText.Layout(caption.Title, _title, textWidth, 2);
-        var body = (caption.Artist ?? "") + (caption.Date is { Length: > 0 } d ? ", " + d : "");
-        _bodyLines = WallText.Layout(body, _body, textWidth, 2);
-        _creditLines = caption.Credit is { Length: > 0 } c ? WallText.Layout(c, _credit, textWidth, 1) : WallText.Layout("", _credit, 1, 1);
-        var contentHeight = 18 + _titleLines.Height + 8 + _bodyLines.Height + (caption.Credit == null ? 0 : 6 + _creditLines.Height) + 16;
-        Size = new SizeD(width, Math.Max(64, contentHeight));
-        CompactHeight = 18 + Math.Min(2, _titleLines.Lines.Count) * _title.LineHeight + 8 + _body.LineHeight + 14;
+        _material = material;
+        _ink = material switch
+        {
+            LabelMaterial.IvoryCard => new SKColor(35, 30, 23),
+            LabelMaterial.Acrylic => new SKColor(233, 230, 224),
+            _ => darkWall ? new SKColor(236, 231, 221) : new SKColor(30, 29, 27),
+        };
+        var cjk = string.Join(" ", caption.Artist, caption.Title, caption.Date, caption.Summary, caption.Credit).Any(c => c >= '\u4e00' && c <= '\u9fff');
+        _padding = material is LabelMaterial.IvoryCard or LabelMaterial.Acrylic ? 18 : 0;
+        var ruleInset = material == LabelMaterial.Rule ? 13 : 0;
+        var textWidth = width - _padding * 2 - ruleInset;
+        var secondary = _ink.WithAlpha(215);
+        _artistFont = new TextFont(11.5, semiBold: true, color: _ink, cjk: cjk);
+        _titleFont = new TextFont(15.5, serif: !cjk, italic: true, color: _ink, cjk: cjk);
+        _bodyFont = new TextFont(10.5, color: secondary, lineSpacing: 2.5, cjk: cjk);
+        _creditFont = new TextFont(8.5, semiBold: true, color: _ink.WithAlpha(153), letterSpacing: .8, cjk: cjk);
+        _artist = WallText.Layout(caption.Artist ?? "", _artistFont, textWidth, 2);
+        var title = caption.Title + (caption.Date is { Length: > 0 } d ? ", " + d : "");
+        _title = WallText.Layout(title, _titleFont, textWidth, 3);
+        _body = WallText.Layout(caption.Summary ?? "", _bodyFont, textWidth, 8);
+        _credit = WallText.Layout((caption.Credit ?? "").ToUpperInvariant(), _creditFont, textWidth, 2);
+        var content = (_artist.Lines.Count > 0 ? _artist.Height + 3 : 0) + _title.Height +
+            (_body.Lines.Count > 0 ? 10 + _body.Height : 0) + (_credit.Lines.Count > 0 ? 10 + _credit.Height : 0);
+        Size = new SizeD(width, content + _padding * 2);
+        CompactHeight = (_artist.Lines.Count > 0 ? _artist.Height + 3 : 0) + Math.Min(2, _title.Lines.Count) * _titleFont.LineHeight + _padding * 2;
     }
 
     public void Draw(SKCanvas canvas, RectD rect, double canvasHeight)
     {
         var r = rect.ToTop(canvasHeight);
-        using var paint = new SKPaint { Color = new SKColor(244, 240, 234, 245), IsAntialias = true };
-        canvas.DrawRoundRect(r, 3, 3, paint);
-        using var border = new SKPaint { Color = new SKColor(210, 203, 192), Style = SKPaintStyle.Stroke, StrokeWidth = 1, IsAntialias = true };
-        canvas.DrawRoundRect(r, 3, 3, border);
-        var x = r.Left + 24;
-        var y = r.Top + 18;
-        _titleLines.Draw(canvas, x, y);
-        y += (float)(_titleLines.Height + 8);
-        _bodyLines.Draw(canvas, x, y);
-        if (_creditLines.Lines.Count > 0 && _creditLines.Lines[0].Length > 0)
+        if (_material == LabelMaterial.IvoryCard)
         {
-            y += (float)(_bodyLines.Height + 6);
-            _creditLines.Draw(canvas, x, y);
+            using var card = new SKPaint { Color = new SKColor(237, 227, 204), IsAntialias = true, ImageFilter = SKImageFilter.CreateDropShadow(0, 2, 4, 4, new SKColor(0, 0, 0, 90)) };
+            canvas.DrawRect(r, card);
         }
+        else if (_material == LabelMaterial.Acrylic)
+        {
+            using var card = new SKPaint { Color = new SKColor(42, 43, 46, 235), IsAntialias = true, ImageFilter = SKImageFilter.CreateDropShadow(0, 3, 5, 5, new SKColor(0, 0, 0, 128)) };
+            canvas.DrawRect(r, card);
+        }
+        else if (_material == LabelMaterial.Rule)
+        {
+            using var rule = new SKPaint { Color = _ink.WithAlpha(66) };
+            canvas.DrawRect(r.Left, r.Top, 1.5f, r.Height, rule);
+        }
+        var x = r.Left + (float)_padding + (_material == LabelMaterial.Rule ? 13 : 0);
+        var y = r.Top + (float)_padding;
+        if (_artist.Lines.Count > 0) { _artist.Draw(canvas, x, y); y += (float)(_artist.Height + 3); }
+        _title.Draw(canvas, x, y); y += (float)_title.Height;
+        if (_body.Lines.Count > 0) { y += 10; _body.Draw(canvas, x, y); y += (float)_body.Height; }
+        if (_credit.Lines.Count > 0 && _credit.Lines[0].Length > 0) { y += 10; _credit.Draw(canvas, x, y); }
     }
 
     public void Dispose()
     {
-        _title.Dispose(); _body.Dispose(); _credit.Dispose();
+        _artistFont.Dispose(); _titleFont.Dispose(); _bodyFont.Dispose(); _creditFont.Dispose();
     }
 }
 
@@ -63,7 +88,7 @@ public static class GalleryRenderer
         var look = style.Look();
         DrawWall(canvas, wall, look, scale);
 
-        using var label = position == CaptionPosition.Off ? null : new WallLabelBox(caption, 320 * scale);
+        using var label = position == CaptionPosition.Off ? null : new WallLabelBox(caption, 320 * scale, LabelMaterialFor(style), Rgb.Hex(look.Wall).Luminance < .18);
         var labelMetrics = label == null ? null : new Hanger.LabelMetrics(label.Size.Width, label.Size.Height, label.CompactHeight);
         var hasMat = look.Mat != null;
         // Hanger takes surround widths as fractions of the picture's short side. These are the same visual proportions
@@ -79,23 +104,17 @@ public static class GalleryRenderer
         if (lighting is not Lighting.Off) LightingRenderer.Draw(canvas, wall, hanging.Outer, lighting, scale);
     }
 
+    private static LabelMaterial LabelMaterialFor(GalleryStyle style) => style switch
+    {
+        GalleryStyle.Floater => LabelMaterial.Rule,
+        GalleryStyle.Salon or GalleryStyle.Slats or GalleryStyle.Linen or GalleryStyle.Brinjal or GalleryStyle.Oxblood or GalleryStyle.Forest or GalleryStyle.Walnut => LabelMaterial.IvoryCard,
+        GalleryStyle.Darkroom or GalleryStyle.Brick => LabelMaterial.Acrylic,
+        _ => LabelMaterial.Print,
+    };
+
     private static void DrawWall(SKCanvas canvas, RectD wallRect, StyleLook look, double scale)
     {
-        var height = wallRect.Height;
-        var width = wallRect.Width;
-        var floorHeight = height * .18;
-        var wallPart = new RectD(0, floorHeight, width, height - floorHeight);
-        canvas.DrawRect(wallPart.ToTop(height), new SKPaint { Color = Rgb.Hex(look.Wall).Color() });
-        var floorTop = Rgb.Hex(look.Floor.Top); var floorBottom = Rgb.Hex(look.Floor.Bottom);
-        var floorRect = new RectD(0, 0, width, floorHeight).ToTop(height);
-        using var floorPaint = new SKPaint
-        {
-            Shader = SKShader.CreateLinearGradient(new SKPoint(0, floorRect.Top), new SKPoint(0, floorRect.Bottom), [floorTop.Color(), floorBottom.Color()], SKShaderTileMode.Clamp)
-        };
-        canvas.DrawRect(floorRect, floorPaint);
-        using var seam = new SKPaint { Color = new SKColor(0, 0, 0, 28), StrokeWidth = (float)(2 * scale) };
-        var seamY = floorRect.Top;
-        canvas.DrawLine(0, seamY, (float)width, seamY, seam);
+        canvas.DrawRect(wallRect.ToTop(wallRect.Height), new SKPaint { Color = Rgb.Hex(look.Wall).Color() });
     }
 
     private static void DrawShadow(SKCanvas canvas, RectD outer, double pictureWidth, double height)

@@ -98,6 +98,26 @@ public static class Masterpieces
         throw new SourceException("Masterpieces catalogue missing");
     }
 
+    private static IEnumerable<string> EnumerateFiles(string root)
+    {
+        var pending = new Stack<string>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var dir = pending.Pop();
+            IEnumerable<string> files;
+            IEnumerable<string> dirs;
+            try
+            {
+                files = Directory.EnumerateFiles(dir).ToArray();
+                dirs = Directory.EnumerateDirectories(dir).ToArray();
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { continue; }
+            foreach (var file in files) yield return file;
+            foreach (var child in dirs) pending.Push(child);
+        }
+    }
+
     public static IReadOnlyList<Artwork> Load()
     {
         var json = File.ReadAllText(CatalogPath());
@@ -516,6 +536,26 @@ public static class Local
 {
     private static readonly HashSet<string> Exts = new(StringComparer.OrdinalIgnoreCase) { "jpg", "jpeg", "png", "heic", "tif", "tiff", "webp" };
 
+    private static IEnumerable<string> EnumerateFiles(string root)
+    {
+        var pending = new Stack<string>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var dir = pending.Pop();
+            IEnumerable<string> files;
+            IEnumerable<string> dirs;
+            try
+            {
+                files = Directory.EnumerateFiles(dir).ToArray();
+                dirs = Directory.EnumerateDirectories(dir).ToArray();
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { continue; }
+            foreach (var file in files) yield return file;
+            foreach (var child in dirs) pending.Push(child);
+        }
+    }
+
     public static IReadOnlyList<Artwork> Load(IEnumerable<string> configuredFolders)
     {
         var folders = configuredFolders.ToArray();
@@ -531,9 +571,7 @@ public static class Local
         var notes = LocalNotes.All();
         foreach (var folder in folders)
         {
-            IEnumerable<string> files;
-            try { files = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories); }
-            catch { continue; }
+            var files = EnumerateFiles(folder);
             foreach (var file in files)
             {
                 if (!Exts.Contains(Path.GetExtension(file).TrimStart('.')) || file.Contains($"{Path.DirectorySeparatorChar}Solid Colors{Path.DirectorySeparatorChar}")) continue;

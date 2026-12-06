@@ -114,7 +114,11 @@ public sealed class TrayPanelWindow : Window
     private async Task Change(Func<AppSettings, AppSettings> update, bool reloadSource = false)
     {
         await _controller.ChangeSettingsAsync(update(_controller.Settings), reloadSource);
-        if ((Application.Current as App)?.Main is { } main) main.SettingsChanged();
+        if ((Application.Current as App)?.Main is { } main)
+        {
+            main.SettingsChanged();
+            if (!reloadSource) _ = main.ApplyCurrentAsync();
+        }
     }
 
     public void SetStatus(string text) => _status.Text = text;

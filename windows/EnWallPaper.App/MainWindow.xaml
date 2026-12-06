@@ -11,6 +11,7 @@
         OpenPaneLength="180">
         <NavigationView.MenuItems>
             <NavigationViewItem Content="浏览 Browse" Tag="browse" IsSelected="True" />
+            <NavigationViewItem Content="展厅 Exhibition" Tag="exhibition" />
             <NavigationViewItem Content="历史 History" Tag="history" />
             <NavigationViewItem Content="设置 Settings" Tag="settings" />
         </NavigationView.MenuItems>

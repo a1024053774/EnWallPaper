@@ -43,6 +43,34 @@ static string Save(SKBitmap bitmap, string directory, string name)
     return path;
 }
 
+static void CompareSheets(string windowsDir, string referenceDir, string outFile, string prefix, IEnumerable<string> names)
+{
+    const int w = 756, h = 491, pad = 18, label = 24;
+    var rows = names.Count();
+    using var sheet = new SKBitmap(w * 2 + pad * 3, (h + label + pad) * rows + pad, SKColorType.Rgba8888, SKAlphaType.Premul);
+    using var canvas = new SKCanvas(sheet);
+    canvas.Clear(new SKColor(28, 28, 28));
+    using var font = new SKFont { Size = 15 };
+    using var textPaint = new SKPaint { Color = SKColors.White, IsAntialias = true };
+    var y = pad;
+    foreach (var name in names)
+    {
+        var refPath = Path.Combine(referenceDir, $"{prefix}-{name.ToLowerInvariant()}.jpg");
+        var winPath = Path.Combine(windowsDir, $"{prefix}-{name}.jpg");
+        using var reference = File.Exists(refPath) ? SKBitmap.Decode(refPath) : null;
+        using var windows = File.Exists(winPath) ? SKBitmap.Decode(winPath) : null;
+        if (reference != null) canvas.DrawBitmap(reference, new SKRect(pad, y + label, pad + w, y + label + h), new SKSamplingOptions(SKCubicResampler.Mitchell));
+        if (windows != null) canvas.DrawBitmap(windows, new SKRect(pad * 2 + w, y + label, pad * 2 + w * 2, y + label + h), new SKSamplingOptions(SKCubicResampler.Mitchell));
+        canvas.DrawText($"{name}: macOS reference | Windows", pad, y + 17, font, textPaint);
+        y += h + label + pad;
+    }
+    Directory.CreateDirectory(Path.GetDirectoryName(outFile)!);
+    using var image = SKImage.FromBitmap(sheet);
+    using var data = image.Encode(SKEncodedImageFormat.Jpeg, 90);
+    using var stream = File.Create(outFile);
+    data.SaveTo(stream);
+}
+
 var command = args.Length > 0 ? args[0] : "once";
 var outDir = args.Length > 1 ? args[1] : Path.Combine(Environment.CurrentDirectory, "artifacts");
 var canvas = new CanvasSpec(new SizeD(1512, 982), 1, 33, 70);
@@ -91,6 +119,15 @@ switch (command)
         }
         break;
     }
+    case "compare":
+    {
+        var refs = Path.Combine(Environment.CurrentDirectory, "..", "Resources", "Previews");
+        CompareSheets(outDir, refs, Path.Combine(outDir, "compare-walls.jpg"), "wall", Enum.GetNames<GalleryStyle>());
+        CompareSheets(outDir, refs, Path.Combine(outDir, "compare-lights.jpg"), "light", Enum.GetNames<Lighting>().Where(n => n != "Auto"));
+        Console.WriteLine(Path.Combine(outDir, "compare-walls.jpg"));
+        Console.WriteLine(Path.Combine(outDir, "compare-lights.jpg"));
+        break;
+    }
     case "sources":
     {
         foreach (var source in Enum.GetValues<SourceID>().Where(s => s != SourceID.Local))
@@ -105,7 +142,7 @@ switch (command)
         break;
     }
     default:
-        Console.Error.WriteLine("usage: EnWallPaper.Check [once|walls|lights|sources] [outDir] [artwork id/title]");
+        Console.Error.WriteLine("usage: EnWallPaper.Check [once|walls|lights|compare|sources] [outDir] [artwork id/title]");
         return 2;
 }
 return 0;
