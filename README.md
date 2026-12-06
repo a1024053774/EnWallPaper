@@ -104,7 +104,7 @@ swift build --product wallcheck && .build/debug/wallcheck evidence/wallcheck
 
 ## 名画全集
 
-百余位画家的约 2,600 幅代表作（每位最多 28 幅，按维基百科语言版本数排序；很有名的作品不受上限），元数据来自 Wikidata（CC0），图片来自维基共享资源。
+百余位画家的约 2,700 幅代表作（每位最多 28 幅，按维基百科语言版本数排序；很有名的作品不受上限），元数据来自 Wikidata（CC0），图片来自维基共享资源。
 线上查询 Wikidata 会超时，所以目录离线生成、随 App 打包；查询走 QLever 的 Wikidata 镜像（官方查询服务当时限流），
 生成一次约 3 分钟。不逐张下载检查图片（几千次请求会触发维基共享资源的限流，HTTP 429），而是用维基共享资源接口每次查 50 张图的尺寸：
 超过 10 亿像素的扫描件（如 Google Art Project 版《星夜》，44567×35291）任何尺寸的缩略图都取不到，就换用同一作品的其他图片。
@@ -115,13 +115,17 @@ python3 scripts/build-catalog.py   # 生成 Sources/WallCore/Resources/masterpie
 
 浏览时可按年代（世纪）、画家、流派、题材筛选；有中文名的作品直接用 Wikidata 的中文标题。
 
-**待办：用新规则全量重建目录。** `build-catalog.py` 已改成：除油画、版画、素描外也收湿壁画、壁画、组画、三联画、祭坛画、水彩；
+目录已按新规则全量重建：除油画、版画、素描外也收湿壁画、壁画、组画、三联画、祭坛画、水彩；
 维基百科语言版本 ≥ 15 的作品不受每位 28 幅的上限；只有超大扫描件的作品改用它自己维基共享资源分类里最大的可缩放图片。
-目前只有达·芬奇和米开朗基罗按新规则重建过（补上了《最后的晚餐》《抱银鼠的女子》《创造亚当》《最后的审判》），
-其余画家仍是旧目录，缺各自的湿壁画、组画等代表作（例如丢勒《四使徒》、博斯《干草车》）。
-2026-12-06 的全量重建跑完了 31 批查询（3159 件候选），在查图片尺寸时被中止，没有写入。
-补救：运行 `python3 scripts/build-catalog.py`（会被限流，耗时不定），跑完用 `wallcheck --countries` 检查后提交 `masterpieces.json`。
 
+## 让 AI 帮你加名画
+
+名画不全时，不用重新编译 App，也不用克隆这个仓库。把下面这句直接贴给你的 AI 编码助手（Claude Code、Codex、Devin 等）：
+
+> 请用 `/Applications/EnWallPaper.app/Contents/Helpers/wallart` 把我说的名画加入 EnWallPaper：先 `search --json` 找 Wikidata 候选，核对画家和年份后 `add <QID> --json`；失败时把退出码和原因告诉我。我要加：……
+
+如果 App 放在别的位置，`wallart` 也在 `EnWallPaper.app/Contents/Helpers/wallart`。运行中的 App 会在几秒内发现新作品；它会带「用户添加」标记，可以筛选，也可以在作品页或 `wallart remove <QID>` 删除。
+`wallart --help` 打印完整用法；加 `--json` 的输出适合助手读取。查询只用 Wikidata 和维基共享资源的公开接口，不需要密钥。
 
 ## 国家地理往期
 
