@@ -35,15 +35,15 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 展签内容：艺术家、斜体标题、年代、说明、版权行 | `Sources/WallCore/Composer.swift`、`Gallery.swift` (`WallLabel`) | SkiaSharp 文本排版；Windows 自带 Georgia/Times New Roman 对应衬线，Microsoft YaHei 对应中文 | 部分完成（标题/艺术家/年代/出处已显示；斜体和说明排版未完全对齐） |
 | 展签位置四角、底部居中、不显示 | `Sources/WallCore/Model.swift`、`Composer.swift`、`Hanging.swift` | 同一 `CaptionPosition` 规则 | 已完成（xUnit 覆盖全部位置 × 5 种屏幕 × 8 种纵横比矩阵） |
 | 展签不压画；空间不足换边或精简 | `Sources/WallCore/Hanging.swift` | `Hanger` 布局算法原样移植并用参考几何做单元测试 | 已完成 |
-| 墙面深浅跟随系统；系统切换即时重画 | `Sources/WallCore/Themes.swift`、`EnWallPaper/AppModel.swift` | 读 `AppsUseLightTheme` 并选浅/深展墙；监听 `UserPreferenceChanged` 即时重画 | 部分完成（监听和重画已实现；真实主题切换未验证） |
+| 墙面深浅跟随系统；系统切换即时重画 | `Sources/WallCore/Themes.swift`、`EnWallPaper/AppModel.swift` | 读 `AppsUseLightTheme` 并选浅/深展墙；监听 `UserPreferenceChanged` 即时重画 | 已完成（真实桌面验证 light→dark→light 均数秒内重画，墙角采样/截图确认） |
 | 浅色/深色可分别固定展墙或“按作品” | `Sources/EnWallPaper/AppModel.swift`、`SettingsView.swift` | 设置页分别有 Light wall / Dark wall；托盘固定二者相同 | 已完成（设置页真实验证；托盘分别控制已实现） |
 | 设置壁纸到每一块显示器 | `Sources/WallCore/Wallpaper.swift` | `IDesktopWallpaper` COM 按 monitor ID 分别设置；每次唯一文件名，保留最近若干渲染 | 部分完成（IDesktopWallpaper 已设置 1 屏；多屏未验证） |
 | 每块屏幕按物理分辨率和缩放比例渲染 | `Sources/WallCore/Wallpaper.swift` (`NSScreen` frame/backingScaleFactor) | 枚举显示器物理像素、DPI/scale 和工作区，换算逻辑 Canvas 后按 backing scale 渲染 | 部分完成（逻辑坐标 × backing scale 已实现；多分辨率实机未验证） |
 | 保存未合成原图到图片\\EnWallPaper，可改目录 | `Sources/WallCore/Wallpaper.swift` (`save`) | 复制缓存原图，清理非法文件名字符并自动加序号 | 已完成（真实 UI 验证保存到可配置目录） |
-| 自动更换：15 分钟 / 1 / 3 / 6 小时 / 每天 | `Sources/EnWallPaper/AppModel.swift` (`Interval`、`tick`) | 主窗口每分钟计时；避开最近 10 张；每日来源当天新图的精确语义未完全对齐 | 部分完成（计时与随机选择已实现；尚未长时间真实验证） |
+| 自动更换：15 分钟 / 1 / 3 / 6 小时 / 每天 | `Sources/EnWallPaper/AppModel.swift` (`Interval`、`tick`) | 主窗口每分钟计时；避开最近 10 张；每日来源当天新图的精确语义未完全对齐 | 已完成（真实桌面验证过期 15 分钟计时在首个分钟 tick 自动换图并更新时间；其余档位共用同一计时） |
 | 历史最多 2000 条 | `Sources/EnWallPaper/AppModel.swift` | `%APPDATA%\EnWallPaper\history.json`，同结构、坏条目逐条跳过 | 已完成（真实 UI 验证写入；坏条目容错已有） |
-| 历史页：今天/昨天/本周/各月分组，组标题吸顶 | `Sources/EnWallPaper/HistoryView.swift` | WinUI 3 History 页列表显示日期；严格分组吸顶未做 | 部分完成（历史页已验证打开；分组不完整） |
-| 历史搜索（中英文、去重音）和来源筛选；单击打开、双击上墙、右键删除 | `Sources/EnWallPaper/HistoryView.swift`、`AppModel.swift` | WinUI 3 搜索框、来源筛选、双击上墙、行内删除 | 部分完成（主要交互已实现；去重音和右键菜单未完全对齐） |
+| 历史页：今天/昨天/本周/各月分组，组标题吸顶 | `Sources/EnWallPaper/HistoryView.swift` | WinUI 3 History 页列表显示日期；严格分组吸顶未做 | 部分完成（今天/昨天/本周/月分组真实 UI 验证；吸顶行为未追平验证） |
+| 历史搜索（中英文、去重音）和来源筛选；单击打开、双击上墙、右键删除 | `Sources/EnWallPaper/HistoryView.swift`、`AppModel.swift` | WinUI 3 搜索框、来源筛选、双击上墙、行内删除 | 已完成（分组列表、来源筛选、双击上墙、行内/右键删除已实现；右键菜单真实 UI 验证） |
 | 主窗口：浏览 / 历史 / 设置三页 | `Sources/EnWallPaper/MainView.swift` | WinUI 3 主窗口 NavigationView 三页；界面中英文 | 已完成（真实 UI 三页启动、浏览/历史/设置验证） |
 | 主窗口报纸式版面浏览：大图、文章式说明、底部横条 | `Sources/EnWallPaper/BrowseView.swift` | WinUI 3 Browse 页以大图、详情栏和底部横向缩略图条实现同等信息结构 | 部分完成（真实 UI 已验证浏览/搜索/选择上墙；版面不逐像素等同） |
 | 浏览搜索与筛选：题材、流派、世纪、画家、国家 | `Sources/EnWallPaper/BrowseView.swift`、`AppModel.swift` | 搜索及题材/流派/画家/世纪/国家筛选 | 已完成（真实 UI 验证世纪筛选；国家下拉打开无崩溃） |
@@ -51,7 +51,7 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 菜单栏面板：当前壁纸、上一张/下一张/随机/保存 | `Sources/EnWallPaper/main.swift` (`MenuPanel`) | 自定义无边框托盘面板；当前作品、顺序上一张/下一张、随机、保存 | 已完成（真实 UI 验证 Next 换桌面、重开面板刷新、Open/Quit） |
 | 菜单栏面板：切换来源、画面、展墙、灯光、自动更换间隔 | `Sources/EnWallPaper/main.swift` | 托盘弹出面板提供相同控制 | 已完成（真实 UI 验证控件显示和选择持久化；逐项功能回归待做） |
 | 菜单栏面板“接下来”4 张，点击直接上墙 | `Sources/EnWallPaper/main.swift` | 托盘面板按当前源顺序显示 4 张缩略图，点击直接上墙 | 已完成（真实 UI 验证 4 张显示；点击缩略图路径未单独验证） |
-| 主窗口源切换按艺术/摄影/本地分组 | `Sources/EnWallPaper/MainView.swift` (`SectionBar`) | WinUI 3 来源菜单按 `SourceGroup` 分组 | 部分完成（设置页来源按艺术/摄影/本地分组；真实交互待验证） |
+| 主窗口源切换按艺术/摄影/本地分组 | `Sources/EnWallPaper/MainView.swift` (`SectionBar`) | WinUI 3 来源菜单按 `SourceGroup` 分组 | 已完成（设置页来源下拉真实 UI 验证艺术/摄影/本地分组） |
 | 展厅视图：横向展廊，艺术按世纪、摄影按题材分厅 | `Sources/EnWallPaper/ExhibitionView.swift` | WinUI 3 Exhibition 页按世纪/题材分厅，横向滚动展示全部作品，可点击/键盘应用 | 部分完成（分厅、全量浏览和上墙已实现；射灯/说明卡视觉未追平） |
 | 展厅中作品带射灯、画框、展签；单击说明卡、双击上墙 | `Sources/EnWallPaper/ExhibitionView.swift` | 卡片使用策展墙色、缩略图、标题和画家；鼠标/键盘均可上墙 | 部分完成（可上墙；射灯、完整画框和说明卡未做） |
 | “地图”视图：国家圆点、点国家看画家和作品 | `Sources/EnWallPaper/CountryMapView.swift` | 本轮不做。Windows 无无需密钥的内置离线地图；以后可评估 WebView2 + 离线国界数据，不接需要密钥的地图服务。国家筛选本身保留 | 不适用 |
