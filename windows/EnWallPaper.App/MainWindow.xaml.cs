@@ -8,6 +8,7 @@ namespace EnWallPaper.App;
 public sealed partial class MainWindow : Window
 {
     private bool _applying;
+    private bool _rerenderCurrent;
     private TrayPanelWindow? _panel;
     internal readonly WallpaperController Controller = new();
     private readonly DispatcherTimer _autoTimer = new() { Interval = TimeSpan.FromMinutes(1) };
@@ -58,12 +59,25 @@ public sealed partial class MainWindow : Window
         {
             SetStatus("失败 Failed：" + ex.Message);
         }
-        finally { _applying = false; }
+        finally
+        {
+            _applying = false;
+            if (_rerenderCurrent && Controller.Current != null)
+            {
+                _rerenderCurrent = false;
+                await ApplyArtworkAsync(Controller.Current, recordHistory: false);
+            }
+        }
     }
 
     public async Task ApplyCurrentAsync()
     {
-        if (Controller.Current == null || _applying) return;
+        if (Controller.Current == null) return;
+        if (_applying)
+        {
+            _rerenderCurrent = true;
+            return;
+        }
         await ApplyArtworkAsync(Controller.Current, recordHistory: false);
     }
 
