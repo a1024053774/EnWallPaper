@@ -99,7 +99,7 @@ public sealed partial class BrowsePage : Page
         else Show(null);
     }
 
-    private static string? Century(Artwork a) => a.Year == null ? null : $"{a.Year.Value / 100 + 1} 世纪 Century";
+    private static string? Century(Artwork a) => a.Year == null ? null : $"{(a.Year.Value - 1) / 100 + 1} 世纪 Century";
 
     private void SelectionChanged(object sender, SelectionChangedEventArgs e) => Show(ItemsList.SelectedItem as ArtworkItem);
 

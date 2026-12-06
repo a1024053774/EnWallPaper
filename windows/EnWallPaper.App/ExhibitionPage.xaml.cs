@@ -39,7 +39,7 @@ public sealed partial class ExhibitionPage : Page
         }
     }
 
-    private static string CenturyName(int? year) => year == null ? "未分年代 Unknown" : $"{year.Value / 100 + 1} 世纪 Century";
+    private static string CenturyName(int? year) => year == null ? "未分年代 Unknown" : $"{(year.Value - 1) / 100 + 1} 世纪 Century";
 
     private void CardClick(object sender, RoutedEventArgs e) => Apply((ArtworkItem)((FrameworkElement)sender).DataContext);
 

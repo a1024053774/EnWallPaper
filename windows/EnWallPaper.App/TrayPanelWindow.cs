@@ -24,6 +24,8 @@ public sealed class TrayPanelWindow : Window
     private readonly Action _quit;
     private readonly TextBlock _status;
     private bool _loading;
+    private StackPanel? _upNextPanel;
+    private int _upNextRun;
 
     public TrayPanelWindow(WallpaperController controller, Action apply, Action previous, Action next, Action save, Action open, Action quit, string status)
     {
@@ -78,6 +80,7 @@ public sealed class TrayPanelWindow : Window
         _loading = false;
 
         var upNextPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        _upNextPanel = upNextPanel;
         stack.Children.Add(new TextBlock { Text = "接下来 Up next", FontSize = 11, Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray) });
         stack.Children.Add(upNextPanel);
         _ = FillUpNext(upNextPanel);
@@ -105,7 +108,11 @@ public sealed class TrayPanelWindow : Window
 
     private async Task FillUpNext(StackPanel panel)
     {
+        var run = ++_upNextRun;
+        var source = _controller.Settings.Source;
         try { await _controller.EnsureArtworksAsync(); } catch { return; }
+        if (run != _upNextRun || source != _controller.Settings.Source) return;
+        panel.Children.Clear();
         foreach (var art in _controller.UpNext(4))
         {
             var button = new Button { Width = 68, Height = 48, Padding = new Thickness(0), Background = null, BorderThickness = new Thickness(0) };
@@ -152,6 +159,11 @@ public sealed class TrayPanelWindow : Window
     private async Task Change(Func<AppSettings, AppSettings> update, bool reloadSource = false)
     {
         await _controller.ChangeSettingsAsync(update(_controller.Settings), reloadSource);
+        if (reloadSource && _upNextPanel != null)
+        {
+            _upNextPanel.Children.Clear();
+            _ = FillUpNext(_upNextPanel);
+        }
         if ((Application.Current as App)?.Main is { } main)
         {
             main.SettingsChanged();
