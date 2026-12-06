@@ -11,7 +11,7 @@ public sealed partial class MainWindow : Window
     private TrayPanelWindow? _panel;
     internal readonly WallpaperController Controller = new();
     private readonly DispatcherTimer _autoTimer = new() { Interval = TimeSpan.FromMinutes(1) };
-    private DateTimeOffset _lastAutomatic = DateTimeOffset.MinValue;
+    private DateTimeOffset _lastAutomatic = DateTimeOffset.Now;
     private string _status = "就绪 Ready";
 
     public MainWindow()
@@ -42,6 +42,7 @@ public sealed partial class MainWindow : Window
         try
         {
             var files = await Controller.ApplyAsync(artwork);
+            _lastAutomatic = DateTimeOffset.Now;
             SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
         }
         catch (Exception ex)
@@ -74,7 +75,6 @@ public sealed partial class MainWindow : Window
 
     public void SettingsChanged()
     {
-        _lastAutomatic = DateTimeOffset.MinValue;
     }
 
     private async Task AutomaticTick()

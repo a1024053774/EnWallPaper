@@ -24,7 +24,15 @@ public sealed partial class BrowsePage : Page
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
         LoadStatus.Text = "正在读取目录…… Loading";
-        _all = await _controller.EnsureArtworksAsync();
+        try
+        {
+            _all = await _controller.EnsureArtworksAsync();
+        }
+        catch (Exception ex)
+        {
+            LoadStatus.Text = "来源加载失败 Source failed：" + ex.Message;
+            return;
+        }
         FillFilters();
         _ready = true;
         ApplyFilters();

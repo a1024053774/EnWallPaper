@@ -69,7 +69,8 @@ public static class GalleryRenderer
         // Hanger takes surround widths as fractions of the picture's short side. These are the same visual proportions
         // as the macOS recipes: thin frames around 3â€“5%, matted museum frames around 12â€“20%.
         var surroundFraction = hasMat ? 0.14 : look.FrameW > 8 ? 0.055 : 0.032;
-        var hanging = Hanger.Hang(wall, (double)art.Width / art.Height, Surround.Uniform(surroundFraction), .66, .55, labelMetrics, position);
+        var sizeScale = Math.Clamp(scale, 0.5, 1.3);
+        var hanging = Hanger.Hang(wall, (double)art.Width / art.Height, Surround.Uniform(surroundFraction), Math.Min(.66 * sizeScale, .96), Math.Min(.55 * sizeScale, .96), labelMetrics, position);
 
         if (true) DrawShadow(canvas, hanging.Outer, hanging.Picture.Width, wall.Height);
         DrawFrameAndArt(canvas, art, hanging, look, scale, canvasSize.Height);

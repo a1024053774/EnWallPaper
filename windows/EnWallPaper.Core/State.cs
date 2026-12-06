@@ -102,8 +102,16 @@ public static class SourceRuntime
     public static async Task<IReadOnlyList<Artwork>> LoadCachedThenRefreshAsync(AppSettings settings, CancellationToken cancellationToken = default)
     {
         var key = ListCache.Key(settings.Source, Options(settings));
-        var fresh = await SourceCatalog.LoadAsync(settings.Source, Options(settings), cancellationToken);
-        ListCache.Save(fresh, key);
-        return fresh;
+        var cached = key == null ? [] : ListCache.Load(key);
+        try
+        {
+            var fresh = await SourceCatalog.LoadAsync(settings.Source, Options(settings), cancellationToken);
+            if (key != null) ListCache.Save(fresh, key);
+            return fresh;
+        }
+        catch when (cached.Count > 0)
+        {
+            return cached;
+        }
     }
 }

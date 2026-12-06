@@ -3,6 +3,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Navigation;
+using Windows.Storage.Pickers;
+using WinRT.Interop;
 
 namespace EnWallPaper.App;
 
@@ -35,10 +37,12 @@ public sealed partial class SettingsPage : Page
         SelectTag(DarkWallCombo, s.DarkWall);
         SelectTag(LightingCombo, s.Lighting);
         SelectTag(CaptionCombo, s.CaptionPosition);
-        ScaleSlider.Value = Math.Clamp(s.Scale, .7, 1.4);
+        ScaleSlider.Value = Math.Clamp(s.Scale, .6, 1.25);
         SelectTag(IntervalCombo, s.Interval);
         StartupToggle.IsOn = WindowsIntegration.LaunchAtLogin();
         SaveFolderBox.Text = s.SaveFolder;
+        UpdateLocalFoldersText();
+        FillCachePanel();
         _loading = false;
     }
 
@@ -60,27 +64,29 @@ public sealed partial class SettingsPage : Page
         foreach (var style in Enum.GetValues<GalleryStyle>()) box.Items.Add(new ComboBoxItem { Content = style.ToString(), Tag = style });
     }
 
-    private async void SettingChanged(object sender, SelectionChangedEventArgs e) => await Save();
-    private async void ScaleChanged(object sender, RangeBaseValueChangedEventArgs e) => await Save();
+    private async void SettingChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || _controller == null || sender is not ComboBox box) return;
+        static T EnumValue<T>(ComboBox combo, T fallback) where T : struct => combo.SelectedItem is ComboBoxItem { Tag: T v } ? v : fallback;
+        static GalleryStyle? WallValue(ComboBox combo) => combo.SelectedItem is ComboBoxItem { Tag: GalleryStyle v } ? v : null;
+        var old = _controller.Settings;
+        var next = old;
+        if (box == SourceCombo) next = old with { Source = EnumValue(SourceCombo, old.Source) };
+        else if (box == FitCombo) next = old with { Fit = EnumValue(FitCombo, old.Fit) };
+        else if (box == LightWallCombo) next = old with { LightWall = WallValue(LightWallCombo) };
+        else if (box == DarkWallCombo) next = old with { DarkWall = WallValue(DarkWallCombo) };
+        else if (box == LightingCombo) next = old with { Lighting = EnumValue(LightingCombo, old.Lighting) };
+        else if (box == CaptionCombo) next = old with { CaptionPosition = EnumValue(CaptionCombo, old.CaptionPosition) };
+        else if (box == IntervalCombo) next = old with { Interval = EnumValue(IntervalCombo, old.Interval) };
+        else return;
+        await _controller.ChangeSettingsAsync(next, reloadSource: next.Source != old.Source);
+        (Application.Current as App)?.Main?.SettingsChanged();
+    }
 
-    private async Task Save()
+    private async void ScaleChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         if (_loading || _controller == null) return;
-        static T EnumValue<T>(ComboBox box, T fallback) where T : struct => box.SelectedItem is ComboBoxItem { Tag: T v } ? v : fallback;
-        static GalleryStyle? WallValue(ComboBox box) => box.SelectedItem is ComboBoxItem { Tag: GalleryStyle v } ? v : null;
-        var old = _controller.Settings;
-        var next = old with
-        {
-            Source = EnumValue(SourceCombo, old.Source),
-            Fit = EnumValue(FitCombo, old.Fit),
-            LightWall = WallValue(LightWallCombo),
-            DarkWall = WallValue(DarkWallCombo),
-            Lighting = EnumValue(LightingCombo, old.Lighting),
-            CaptionPosition = EnumValue(CaptionCombo, old.CaptionPosition),
-            Scale = Math.Round(ScaleSlider.Value, 2),
-            Interval = EnumValue(IntervalCombo, old.Interval),
-        };
-        await _controller.ChangeSettingsAsync(next, reloadSource: next.Source != old.Source);
+        await _controller.ChangeSettingsAsync(_controller.Settings with { Scale = Math.Round(ScaleSlider.Value, 2) });
         (Application.Current as App)?.Main?.SettingsChanged();
     }
 
@@ -94,6 +100,48 @@ public sealed partial class SettingsPage : Page
     {
         if (_loading || _controller == null || string.IsNullOrWhiteSpace(SaveFolderBox.Text)) return;
         await _controller.ChangeSettingsAsync(_controller.Settings with { SaveFolder = SaveFolderBox.Text.Trim() });
+    }
+
+    private async void AddLocalFolderClicked(object sender, RoutedEventArgs e)
+    {
+        if (_controller == null || (Application.Current as App)?.Main is not { } main) return;
+        var picker = new FolderPicker();
+        picker.FileTypeFilter.Add("*");
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(main));
+        var folder = await picker.PickSingleFolderAsync();
+        if (folder == null) return;
+        var folders = _controller.Settings.LocalFolders.Concat([folder.Path]).Distinct().ToArray();
+        await _controller.ChangeSettingsAsync(_controller.Settings with { LocalFolders = folders }, reloadSource: true);
+        UpdateLocalFoldersText();
+        FillCachePanel();
+    }
+
+    private void UpdateLocalFoldersText()
+    {
+        if (_controller == null) return;
+        var folders = _controller.Settings.LocalFolders;
+        LocalFoldersText.Text = folders.Count == 0
+            ? "本地文件夹：未添加。No local folders."
+            : "本地文件夹 Local folders：" + Environment.NewLine + string.Join(Environment.NewLine, folders);
+    }
+
+    private void FillCachePanel()
+    {
+        CachePanel.Children.Clear();
+        CachePanel.Children.Add(new TextBlock { Text = "缓存管理 Cache", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+        foreach (var usage in CacheManager.Usage())
+        {
+            var row = new Grid { ColumnSpacing = 10 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var text = new TextBlock { Text = usage.Display, VerticalAlignment = VerticalAlignment.Center };
+            var button = new Button { Content = "清理 Clear", Tag = usage.Name };
+            Grid.SetColumn(button, 1);
+            button.Click += (_, _) => { CacheManager.Clear((string)button.Tag); FillCachePanel(); };
+            row.Children.Add(text);
+            row.Children.Add(button);
+            CachePanel.Children.Add(row);
+        }
     }
 
     private async void ApplyClicked(object sender, RoutedEventArgs e)

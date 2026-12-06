@@ -516,8 +516,17 @@ public static class Local
 {
     private static readonly HashSet<string> Exts = new(StringComparer.OrdinalIgnoreCase) { "jpg", "jpeg", "png", "heic", "tif", "tiff", "webp" };
 
-    public static IReadOnlyList<Artwork> Load(IEnumerable<string> folders)
+    public static IReadOnlyList<Artwork> Load(IEnumerable<string> configuredFolders)
     {
+        var folders = configuredFolders.ToArray();
+        if (folders.Length == 0)
+        {
+            folders = new[]
+            {
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Web", "Wallpaper"),
+            }.Where(Directory.Exists).ToArray();
+        }
         var output = new List<Artwork>();
         var notes = LocalNotes.All();
         foreach (var folder in folders)

@@ -1,6 +1,22 @@
 using EnWallPaper.Core;
 using SkiaSharp;
 
+static Artwork Sample(string id, SourceID source, string title, string artist, string date, string summary, string credit, string imageUrl) =>
+    new() { Id = id, Source = source, Title = title, Artist = artist, Date = date, Summary = summary, Credit = credit, ImageUrl = new Uri(imageUrl) };
+
+var monet = Sample("s1", SourceID.Masterpieces, "Impression, Sunrise", "Claude Monet", "1872",
+    "The port of Le Havre in morning mist; the critic who mocked its title gave Impressionism its name.",
+    "Musée Marmottan Monet, Paris", "https://commons.wikimedia.org/wiki/Special:FilePath/Monet%20-%20Impression%2C%20Sunrise.jpg?width=2560");
+var cranach = Sample("s2", SourceID.Met, "The Judgment of Paris", "Lucas Cranach the Elder", "ca. 1528",
+    "Oil on beech · 101.9 × 71.1 cm", "The Metropolitan Museum of Art, New York", "https://images.metmuseum.org/CRDImages/ep/original/DP280358.jpg");
+var starry = Sample("s3", SourceID.Masterpieces, "The Starry Night", "Vincent van Gogh", "1889",
+    "Painted from the window of his room at Saint-Rémy, just before sunrise, with a village added from memory.",
+    "Museum of Modern Art, New York", "https://commons.wikimedia.org/wiki/Special:FilePath/VanGogh-starry_night_ballance1.jpg?width=2560");
+var wave = Sample("s4", SourceID.Masterpieces, "The Great Wave off Kanagawa", "Katsushika Hokusai", "c. 1831",
+    "Woodblock print, from Thirty-six Views of Mount Fuji.", "Public domain", "https://commons.wikimedia.org/wiki/Special:FilePath/Tsunami_by_hokusai_19th_century.jpg?width=2560");
+
+static async Task<SKBitmap> BitmapForAsync(Artwork art) => await ImageStore.BitmapAsync(art);
+
 static Caption CaptionFor(Artwork a)
 {
     var zh = a.TitleZh != null;
@@ -44,20 +60,33 @@ switch (command)
     }
     case "walls":
     {
-        var (art, bitmap) = await PickAsync(args.Length > 2 ? args[2] : "Starry");
-        foreach (var style in Enum.GetValues<GalleryStyle>())
+        var byStyle = new Dictionary<GalleryStyle, Artwork>
         {
-            var rendered = Composer.Render(bitmap, canvas, new ApplyOptions { Fit = FitMode.Matte, Style = style, Lighting = style.DefaultLighting(), Position = CaptionPosition.BottomRight }, CaptionFor(art));
+            [GalleryStyle.Floater] = monet, [GalleryStyle.WhiteCube] = wave, [GalleryStyle.Salon] = cranach,
+            [GalleryStyle.Darkroom] = monet, [GalleryStyle.Concrete] = wave, [GalleryStyle.Washi] = wave,
+            [GalleryStyle.Brick] = starry, [GalleryStyle.Slats] = cranach, [GalleryStyle.Midnight] = starry,
+            [GalleryStyle.Gallery] = wave, [GalleryStyle.Linen] = cranach, [GalleryStyle.Sage] = monet,
+            [GalleryStyle.Stone] = starry, [GalleryStyle.Slate] = cranach, [GalleryStyle.Oxblood] = cranach,
+            [GalleryStyle.Forest] = monet, [GalleryStyle.Dove] = cranach, [GalleryStyle.Oak] = wave,
+            [GalleryStyle.Brinjal] = starry, [GalleryStyle.Rijks] = cranach, [GalleryStyle.Walnut] = cranach,
+        };
+        foreach (var tone in Enum.GetValues<WallTone>())
+        foreach (var style in GalleryStyles.Styles(tone))
+        {
+            var art = byStyle[style];
+            using var bitmap = await BitmapForAsync(art);
+            var rendered = Composer.Render(bitmap, canvas, new ApplyOptions { Fit = FitMode.Matte, Style = style, Lighting = Lighting.Auto, Position = CaptionPosition.BottomRight }, CaptionFor(art));
             Console.WriteLine(Save(rendered, outDir, $"wall-{style}.jpg"));
         }
         break;
     }
     case "lights":
     {
-        var (art, bitmap) = await PickAsync(args.Length > 2 ? args[2] : "Starry");
+        using var bitmap = await BitmapForAsync(starry);
+        var art = starry;
         foreach (var light in Enum.GetValues<Lighting>().Where(l => l != Lighting.Auto))
         {
-            var rendered = Composer.Render(bitmap, canvas, new ApplyOptions { Fit = FitMode.Matte, Style = GalleryStyle.Floater, Lighting = light, Position = CaptionPosition.BottomRight }, CaptionFor(art));
+            var rendered = Composer.Render(bitmap, canvas, new ApplyOptions { Fit = FitMode.Matte, Style = GalleryStyle.Slate, Lighting = light, Position = CaptionPosition.BottomRight }, CaptionFor(art));
             Console.WriteLine(Save(rendered, outDir, $"light-{light}.jpg"));
         }
         break;

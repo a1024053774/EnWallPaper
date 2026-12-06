@@ -13,11 +13,14 @@
             <ComboBox x:Name="CaptionCombo" Header="展签 Caption" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <StackPanel>
                 <TextBlock Text="画面缩放 Scale" />
-                <Slider x:Name="ScaleSlider" Minimum="0.7" Maximum="1.4" StepFrequency="0.1" ValueChanged="ScaleChanged" />
+                <Slider x:Name="ScaleSlider" Minimum="0.6" Maximum="1.25" StepFrequency="0.1" ValueChanged="ScaleChanged" />
             </StackPanel>
             <ComboBox x:Name="IntervalCombo" Header="自动更换 Interval" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ToggleSwitch x:Name="StartupToggle" Header="开机启动 Launch at login" Toggled="StartupToggled" />
             <TextBox x:Name="SaveFolderBox" Header="原图保存目录 Save folder" TextChanged="SaveFolderChanged" />
+            <Button Content="添加本地图片文件夹 Add local folder" Click="AddLocalFolderClicked" />
+            <TextBlock x:Name="LocalFoldersText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            <StackPanel x:Name="CachePanel" Spacing="6" />
             <Button Content="现在换一幅 Apply now" Click="ApplyClicked" />
             <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
                 Text="展签使用作品原文；名画目录中已有中文标题时显示中文。Caption translation is unavailable on Windows and is not included in this round." />

@@ -10,20 +10,49 @@ public sealed class WallpaperController
     public IReadOnlyList<Artwork> Artworks { get; private set; } = [];
     public Artwork? Current { get; private set; }
     private readonly List<HistoryEntry> _history = HistoryStore.Load();
+    private DateTime _artworksLoadedDate = DateTime.MinValue;
+    private bool _refreshingArtworks;
 
     public IReadOnlyList<HistoryEntry> History => _history;
 
     public async Task<IReadOnlyList<Artwork>> EnsureArtworksAsync(bool refresh = false)
     {
-        if (Artworks.Count == 0 || refresh)
+        var dailyExpired = Settings.Source.IsDaily() && _artworksLoadedDate.Date != DateTime.Today;
+        var key = ListCache.Key(Settings.Source, SourceRuntime.Options(Settings));
+        if (!refresh && Artworks.Count == 0 && key != null && ListCache.Load(key) is { Count: > 0 } cached)
+        {
+            Artworks = cached;
+            _artworksLoadedDate = DateTime.Now;
+            _ = RefreshArtworksInBackgroundAsync();
+            return Artworks;
+        }
+        if (Artworks.Count == 0 || refresh || dailyExpired)
+        {
             Artworks = await SourceRuntime.LoadCachedThenRefreshAsync(Settings);
+            _artworksLoadedDate = DateTime.Now;
+        }
         return Artworks;
+    }
+
+    private async Task RefreshArtworksInBackgroundAsync()
+    {
+        if (_refreshingArtworks) return;
+        _refreshingArtworks = true;
+        try
+        {
+            Artworks = await SourceRuntime.LoadCachedThenRefreshAsync(Settings);
+            _artworksLoadedDate = DateTime.Now;
+        }
+        catch
+        {
+            // The cached list remains usable when the network or a source is unavailable.
+        }
+        finally { _refreshingArtworks = false; }
     }
 
     public async Task<IReadOnlyList<string>> ApplyAsync(Artwork? artwork = null, bool recordHistory = true)
     {
-        var list = await EnsureArtworksAsync();
-        var art = artwork ?? ArtworkPicker.Pick(list, _history, Settings.Source.IsDaily());
+        var art = artwork ?? ArtworkPicker.Pick(await EnsureArtworksAsync(), _history, Settings.Source.IsDaily());
         using var bitmap = await ImageStore.BitmapAsync(art);
         var pick = Curator.Recommend(art);
         var tone = WindowsIntegration.IsLightTheme() ? WallTone.Light : WallTone.Dark;
@@ -37,7 +66,9 @@ public sealed class WallpaperController
         for (uint i = 0; i < count; i++)
         {
             var monitor = wallpaper.GetMonitorDevicePathAt(i);
-            var rect = wallpaper.GetMonitorRect(monitor);
+            RECT rect;
+            try { rect = wallpaper.GetMonitorRect(monitor); }
+            catch (COMException) { continue; }
             if (rect.Right <= rect.Left || rect.Bottom <= rect.Top) continue;
             var width = rect.Right - rect.Left;
             var height = rect.Bottom - rect.Top;
@@ -69,8 +100,11 @@ public sealed class WallpaperController
 
     public async Task DeleteHistoryAsync(HistoryEntry entry)
     {
-        _history.Remove(entry);
-        HistoryStore.Save(_history);
+        var disk = HistoryStore.Load();
+        disk.RemoveAll(h => h.Art.Id == entry.Art.Id && h.AppliedAt == entry.AppliedAt);
+        HistoryStore.Save(disk);
+        _history.Clear();
+        _history.AddRange(disk);
     }
 
     public async Task<IReadOnlyList<string>> PreviousAsync()
