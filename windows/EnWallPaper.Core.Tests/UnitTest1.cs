@@ -84,6 +84,57 @@ public class PortedRuleTests
         Assert.Equal("other", PhotoKinds.Classify("untitled"));
     }
 
+    [Fact]
+    public void HangerLayoutMatrixMatchesMacInvariants()
+    {
+        var screens = new[]
+        {
+            new SizeD(1512, 982), new SizeD(1920, 1080), new SizeD(3440, 1440), new SizeD(1080, 1920), new SizeD(1024, 768),
+        };
+        var aspects = new[] { .5, .62, .75, 1.0, 1.33, 1.6, 2.0, 3.0 };
+        var surrounds = new[] { Surround.Uniform(0), Surround.Uniform(.06), new Surround(.16, .16, .2, .16) };
+        var label = new Hanger.LabelMetrics(250, 230, 64);
+        var failures = new List<string>();
+        var cases = 0;
+        foreach (var screen in screens)
+        {
+            var wall = new RectD(0, 70, screen.Width, screen.Height - 70 - 33);
+            foreach (var aspect in aspects)
+            foreach (var surround in surrounds)
+            foreach (var (mw, mh) in new[] { (.86, .84), (.96, .96), (.5, .5) })
+            foreach (var position in Enum.GetValues<CaptionPosition>())
+            {
+                cases++;
+                var h = Hanger.Hang(wall, aspect, surround, mw, mh, label, position);
+                static bool Contains(RectD outer, RectD inner) => inner.MinX >= outer.MinX - .5 && inner.MaxX <= outer.MaxX + .5 && inner.MinY >= outer.MinY - .5 && inner.MaxY <= outer.MaxY + .5;
+                if (h.Label is { } l && l.Inset(.5, .5).Intersects(h.Outer)) failures.Add("label overlaps frame");
+                if (!Contains(wall, h.Outer)) failures.Add($"frame off wall {screen.Width}x{screen.Height} aspect {aspect} pos {position}");
+                if (h.Label is { } lr && !Contains(wall, lr)) failures.Add("label off wall");
+                var floor = .35 * Math.Min(1, mh / .84);
+                if (h.Picture.Height < wall.Height * floor && h.Picture.Width < wall.Width * floor) failures.Add($"picture too small {screen.Width}x{screen.Height} aspect {aspect} max {mw} pos {position}");
+                if ((position == CaptionPosition.Off) != (h.Label == null)) failures.Add("label presence wrong");
+            }
+        }
+        Assert.Equal(5 * 8 * 3 * 3 * Enum.GetValues<CaptionPosition>().Length, cases);
+        Assert.True(failures.Count == 0, string.Join("\n", failures.Take(12)));
+    }
+
+    [Fact]
+    public void CuratorCheckMatchesMacWallcheckCases()
+    {
+        Assert.Equal((GalleryStyle.Midnight, Lighting.Spot), Pair(Curator.Recommend(Art(artist: "Vincent van Gogh", date: "1889"))));
+        Assert.Equal((GalleryStyle.Salon, Lighting.PictureLight), Pair(Curator.Recommend(Art(artist: "Rembrandt", date: "1642"))));
+        Assert.Equal((GalleryStyle.Washi, Lighting.Wash), Pair(Curator.Recommend(Art(artist: "Katsushika Hokusai", date: "c. 1831"))));
+        Assert.Equal((GalleryStyle.WhiteCube, Lighting.Wash), Pair(Curator.Recommend(Art(artist: "Piet Mondrian", date: "1930"))));
+        Assert.Equal((GalleryStyle.Floater, Lighting.Wash), Pair(Curator.Recommend(Art(artist: "Claude Monet", date: "1899"))));
+        Assert.Equal((GalleryStyle.Salon, Lighting.PictureLight), Pair(Curator.Recommend(Art(artist: "Anonymous", date: "1650", movement: "Baroque"))));
+        Assert.Equal((GalleryStyle.Salon, Lighting.PictureLight), Pair(Curator.Recommend(Art(date: "16th century"))));
+        Assert.Equal((GalleryStyle.WhiteCube, Lighting.Wash), Pair(Curator.Recommend(Art(date: "ca. 1925"))));
+        Assert.Equal((GalleryStyle.Darkroom, Lighting.Spot), Pair(Curator.Recommend(Art(date: "2026-12-01", source: SourceID.Bing))));
+        Assert.Equal(1650, Era.YearFrom("17 世纪"));
+        Assert.Null(Era.YearFrom("十七世纪"));
+    }
+
     private static (GalleryStyle, Lighting) Pair(Curator.Pick pick) => (pick.Style, pick.Lighting);
     [Fact]
     public void CountryTableMatchesMacRules()
