@@ -29,6 +29,37 @@ public sealed class ExhibitPiece
     public required SolidColorBrush MatBrush { get; init; }
     public required SolidColorBrush LabelBrush { get; init; }
     public required SolidColorBrush LabelInkBrush { get; init; }
+    public double FrameW { get; init; }
+    public double MatW { get; init; }
+
+    public double FloorHeight => Height * .13;
+    public double WallHeight => Height - FloorHeight - 3;
+    public double FloorRectangleHeight => Math.Max(0, FloorHeight - 3);
+    public double DoorTop => Height * .16;
+    public double DoorHeight => (Height - FloorHeight) * .8;
+    public double SignTop => Height * .26;
+    public double BoxHeight => Height * .44;
+    public double BoxWidth => Height * .62;
+    public double Surround => FrameW + MatW;
+    public double SlotWidth => BoxWidth + Surround * 2;
+    public double CenterX => 60 + SlotWidth / 2;
+    public double CenterY => Height * .87 * .5;
+    public double FrameWidth => SlotWidth;
+    public double FrameHeight => BoxHeight + Surround * 2;
+    public double FrameLeft => CenterX - FrameWidth / 2;
+    public double FrameTop => CenterY - FrameHeight / 2;
+    public double TrackWidth => FrameWidth + 120;
+    public double TrackLeft => CenterX - TrackWidth / 2;
+    public double FixtureLeft => CenterX - 6;
+    public double GlowWidth => FrameWidth * 1.9;
+    public double GlowHeight => FrameHeight * 1.7;
+    public double GlowLeft => CenterX - GlowWidth / 2;
+    public double GlowTop => CenterY - FrameHeight * .08 - GlowHeight / 2;
+    public double LabelLeft => CenterX + FrameWidth / 2 + 34;
+    public double LabelTop => CenterY + FrameHeight / 2 - 30;
+    public Thickness FramePadding => new(FrameW);
+    public Thickness MatPadding => new(MatW);
+    public double Width => Kind == ExhibitPieceKind.Sign ? 360 : Kind == ExhibitPieceKind.Door ? 70 : 60 + SlotWidth + 34 + 128 + 50;
 
     public static SolidColorBrush Brush(uint rgb) => new(Windows.UI.Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
 }
@@ -51,8 +82,15 @@ public sealed partial class ExhibitionPage : Page
 {
     private WallpaperController? _controller;
     private Artwork? _selected;
+    private IReadOnlyList<Artwork>? _works;
+    private int _resizeVersion;
+    private double _lastHeight;
 
-    public ExhibitionPage() => InitializeComponent();
+    public ExhibitionPage()
+    {
+        InitializeComponent();
+        SizeChanged += ExhibitionSizeChanged;
+    }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -62,15 +100,75 @@ public sealed partial class ExhibitionPage : Page
         try { works = await _controller.EnsureArtworksAsync(); }
         catch { return; }
 
+        _works = works;
+        _lastHeight = ActualHeight;
+        var pieces = BuildPieces(works, PieceHeight());
+        Corridor.ItemsSource = pieces;
+        await Task.Delay(250);
+        if (_controller.Current is { } current && pieces.FirstOrDefault(p => p.Art?.Id == current.Id) is { } piece)
+            await CenterOn(pieces, piece);
+    }
+
+    private double PieceHeight()
+    {
+        var height = ActualHeight > 100 ? ActualHeight - 16 : 0;
+        if (height <= 0 && (Application.Current as App)?.Main is { AppWindow: { } appWindow }) height = appWindow.Size.Height - 118;
+        return Math.Max(520, height);
+    }
+
+    private static List<ExhibitPiece> BuildPieces(IReadOnlyList<Artwork> works, double height)
+    {
         var rooms = BuildRooms(works);
         var pieces = new List<ExhibitPiece>();
         for (var i = 0; i < rooms.Count; i++)
         {
-            if (i > 0) pieces.Add(MakePiece(ExhibitPieceKind.Door, rooms[i].Style));
-            pieces.Add(MakePiece(ExhibitPieceKind.Sign, rooms[i].Style, room: rooms[i], number: i + 1));
-            foreach (var art in rooms[i].Works) pieces.Add(MakePiece(ExhibitPieceKind.Work, rooms[i].Style, art));
+            if (i > 0) pieces.Add(MakePiece(ExhibitPieceKind.Door, rooms[i].Style, height));
+            pieces.Add(MakePiece(ExhibitPieceKind.Sign, rooms[i].Style, height, room: rooms[i], number: i + 1));
+            foreach (var art in rooms[i].Works) pieces.Add(MakePiece(ExhibitPieceKind.Work, rooms[i].Style, height, art));
         }
+        return pieces;
+    }
+
+    private void ExhibitionSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_works == null || Math.Abs(e.NewSize.Height - _lastHeight) < 1) return;
+        _lastHeight = e.NewSize.Height;
+        var version = ++_resizeVersion;
+        _ = RebuildAfterResizeAsync(version);
+    }
+
+    private async Task RebuildAfterResizeAsync(int version)
+    {
+        await Task.Delay(300);
+        if (version != _resizeVersion || _works == null) return;
+        var pieces = BuildPieces(_works, PieceHeight());
         Corridor.ItemsSource = pieces;
+        await Task.Delay(150);
+        if (version != _resizeVersion) return;
+        var wanted = _selected ?? _controller?.Current;
+        if (wanted != null && pieces.FirstOrDefault(p => p.Art?.Id == wanted.Id) is { } piece) await CenterOn(pieces, piece);
+    }
+
+    private async Task CenterOn(List<ExhibitPiece> pieces, ExhibitPiece piece)
+    {
+        Corridor.ScrollIntoView(piece);
+        await Task.Delay(150);
+        if (Corridor.ContainerFromItem(piece) is not FrameworkElement container) return;
+        if (FindScrollViewer(Corridor) is not { } viewer || viewer.ViewportWidth <= 0) return;
+        var x = container.TransformToVisual(viewer).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
+        var delta = x + container.ActualWidth / 2 - viewer.ViewportWidth / 2;
+        viewer.ChangeView(Math.Max(0, viewer.HorizontalOffset + delta), null, null);
+    }
+
+    private static ScrollViewer? FindScrollViewer(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is ScrollViewer viewer) return viewer;
+            if (FindScrollViewer(child) is { } found) return found;
+        }
+        return null;
     }
 
     private sealed record Room(string Title, string Subtitle, GalleryStyle Style, List<Artwork> Works);
@@ -97,14 +195,11 @@ public sealed partial class ExhibitionPage : Page
         }).ToList();
     }
 
-    private static ExhibitPiece MakePiece(ExhibitPieceKind kind, GalleryStyle style, Artwork? art = null, Room? room = null, int number = 0)
+    private static ExhibitPiece MakePiece(ExhibitPieceKind kind, GalleryStyle style, double height, Artwork? art = null, Room? room = null, int number = 0)
     {
         var look = style.Look();
         var dark = IsDark(look.Wall);
         var item = art == null ? null : new ArtworkItem(art);
-        var height = 620.0;
-        if ((Application.Current as App)?.Main is { AppWindow: { } appWindow })
-            height = Math.Max(520, appWindow.Size.Height - 118);
         return new ExhibitPiece
         {
             Kind = kind,
@@ -124,6 +219,8 @@ public sealed partial class ExhibitionPage : Page
             MatBrush = ExhibitPiece.Brush(look.Mat ?? look.Wall),
             LabelBrush = ExhibitPiece.Brush(0xF4EFE5u),
             LabelInkBrush = ExhibitPiece.Brush(0x25221Eu),
+            FrameW = look.FrameW,
+            MatW = look.MatW,
         };
     }
 
