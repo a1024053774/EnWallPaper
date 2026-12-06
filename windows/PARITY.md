@@ -6,9 +6,9 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 
 | macOS 功能 | macOS 对应文件 | Windows 做法 | 状态 |
 | --- | --- | --- | --- |
-| 统一作品模型 `Artwork`、来源分组、稳定 ID、展签字段、中英标题字段 | `Sources/WallCore/Model.swift` | `EnWallPaper.Core` 的不可平台依赖模型，System.Text.Json 序列化 | 计划中 |
-| 来源：名画全集（约 2,600 幅，目录随 App 打包） | `Sources/WallCore/Sources.swift` + `Resources/masterpieces.json` | csproj 直接链接仓库里的 `../Sources/WallCore/Resources/masterpieces.json`，同一文件嵌入/随包复制；不另存副本 | 计划中 |
-| 名画图片按需从维基共享资源下载，不打包图片 | `Sources/WallCore/Sources.swift`、`Composer.swift` | `HttpClient` 下载到 `%LOCALAPPDATA%\EnWallPaper\originals`，URL 哈希文件名 | 计划中 |
+| 统一作品模型 `Artwork`、来源分组、稳定 ID、展签字段、中英标题字段 | `Sources/WallCore/Model.swift` | `EnWallPaper.Core` 的不可平台依赖模型，System.Text.Json 序列化 | 已完成 |
+| 来源：名画全集（约 2,600 幅，目录随 App 打包） | `Sources/WallCore/Sources.swift` + `Resources/masterpieces.json` | csproj 直接链接仓库里的 `../Sources/WallCore/Resources/masterpieces.json`，同一文件嵌入/随包复制；不另存副本 | 已完成 |
+| 名画图片按需从维基共享资源下载，不打包图片 | `Sources/WallCore/Sources.swift`、`Composer.swift` | `HttpClient` 下载到 `%LOCALAPPDATA%\EnWallPaper\originals`，URL 哈希文件名 | 已完成 |
 | 来源：大都会博物馆欧洲绘画精选 | `Sources/WallCore/Sources.swift` (`Met`) | 同一公开 API；搜索 highlight 后随机 24 件、6 并发取对象 | 计划中 |
 | 来源：芝加哥艺术博物馆公有领域精选 | `Sources/WallCore/Sources.swift` (`Chicago`) | 同一 API 查询和 IIIF 图片 URL | 计划中 |
 | 来源：克利夫兰艺术博物馆 CC0 精选 | `Sources/WallCore/Sources.swift` (`Cleveland`) | 同一 API 查询，取 print/web 图 | 计划中 |
@@ -18,37 +18,37 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 来源：维基共享资源每日图片最近 8 天 | `Sources/WallCore/Sources.swift` (`Wikimedia`) | 同一 Commons API；3840px 原图、800px 缩略图、作者和许可展签 | 计划中 |
 | 来源：国家地理最新每日一图与 recent round-ups | `Sources/WallCore/Sources.swift` (`NatGeo`) | 解析公开页面内嵌 `window['__natgeo__']` JSON，最多跟 5 篇汇总；网站失效时标错 | 计划中 |
 | 来源：国家地理往期后台逐页收集 | `Sources/WallCore/NatGeoArchive.swift` | 本轮不做。macOS 靠每秒 1 页长期收集，且结果属本地个人数据；待主线稳定后再按同一格式移植 | 不适用 |
-| 摄影题材分类（ wildlife / ocean / landscape / sky / culture / places ） | `Sources/WallCore/Sources.swift` (`PhotoKind`) | 同一关键词打分规则 | 计划中 |
-| 艺术题材、流派、年代解析与归一化 | `Sources/WallCore/Sources.swift`、`Curator.swift` (`Genre`、`Movement`、`Era`) | 同一规则和测试用例 | 计划中 |
+| 摄影题材分类（ wildlife / ocean / landscape / sky / culture / places ） | `Sources/WallCore/Sources.swift` (`PhotoKind`) | 同一关键词打分规则 | 已完成 |
+| 艺术题材、流派、年代解析与归一化 | `Sources/WallCore/Sources.swift`、`Curator.swift` (`Genre`、`Movement`、`Era`) | 同一规则和测试用例 | 已完成 |
 | 本地文件夹来源，递归读取图片 | `Sources/WallCore/Sources.swift` (`Local`) | 默认 `%USERPROFILE%\Pictures` / Windows 壁纸目录的可配置文件夹，支持 jpg/jpeg/png/tif/tiff/webp（HEIC 视解码支持另列） | 计划中 |
 | 本地图片可编辑作者、名称、日期、出处、描述，本机保存不改图片 | `Sources/WallCore/Sources.swift` (`LocalNote(s)`) | `%APPDATA%\EnWallPaper\local-notes.json`，同 JSON 结构 | 计划中 |
 | 各来源列表磁盘缓存，打开先显示、后台刷新 | `Sources/WallCore/Sources.swift` (`ListCache`)、`EnWallPaper/AppModel.swift` | `%LOCALAPPDATA%\EnWallPaper\lists\<key>.json` | 计划中 |
-| HTTP User-Agent、缓存、超时、429 按 Retry-After | `Sources/WallCore/Sources.swift` (`HTTP`)、`EnWallPaper/Offline.swift` | 统一 `HttpClient`：`EnWallPaper/0.1 (personal Windows wallpaper app)`；429 读取 Retry-After | 计划中 |
-| 名画中文画家名跨来源补全（博物馆作品也能搜“梵高”） | `Sources/WallCore/Sources.swift` (`PainterNames`) | 从名画目录建立规范化画家名→中文名表 | 计划中 |
+| HTTP User-Agent、缓存、超时、429 按 Retry-After | `Sources/WallCore/Sources.swift` (`HTTP`)、`EnWallPaper/Offline.swift` | 统一 `HttpClient`：`EnWallPaper/0.1 (personal Windows wallpaper app)`；429 读取 Retry-After | 部分完成（已实现请求头与 Retry-After；缓存管理未做） |
+| 名画中文画家名跨来源补全（博物馆作品也能搜“梵高”） | `Sources/WallCore/Sources.swift` (`PainterNames`) | 从名画目录建立规范化画家名→中文名表 | 已完成 |
 | 画家→国家对照及双重归属规则 | `Sources/WallCore/Countries.swift` | 同一静态表，供筛选使用；地图视图本轮不做 | 计划中 |
-| 策展规则：画家→流派→年代→来源挑展墙和灯 | `Sources/WallCore/Curator.swift` | `Curator` 原样移植；单元测试预期取自 macOS 规则 | 计划中 |
-| 展墙 21 种（浅 10、深 11）和深浅 counterpart 映射 | `Sources/WallCore/Gallery.swift`、`Themes.swift` | `GalleryStyle` / `WallTone` / recipes 原样移植；SkiaSharp 绘制墙面纹理、画框、衬卡 | 计划中 |
-| 打光 14 种（跟随展墙、关、洗墙、射灯、画灯、天光等） | `Sources/WallCore/Lights.swift` | `Lighting` 原样移植；用 SkiaSharp 渐变、混合模式、模糊 mask 实现，宽画 2–3 盏射灯 | 计划中 |
-| 画廊装裱：完整显示作品，不被屏幕裁切 | `Sources/WallCore/Gallery.swift` | `FitMode.matte`；每屏按物理像素和 DPI scale 渲染 | 计划中 |
-| 画面铺满屏幕（cover，裁切边缘） | `Sources/WallCore/Composer.swift` | `FitMode.fill`，与 macOS 相同居中 cover | 计划中 |
+| 策展规则：画家→流派→年代→来源挑展墙和灯 | `Sources/WallCore/Curator.swift` | `Curator` 原样移植；单元测试预期取自 macOS 规则 | 已完成 |
+| 展墙 21 种（浅 10、深 11）和深浅 counterpart 映射 | `Sources/WallCore/Gallery.swift`、`Themes.swift` | `GalleryStyle` / `WallTone` / recipes 原样移植；SkiaSharp 绘制墙面纹理、画框、衬卡 | 部分完成（21 种枚举/色调/默认灯已移植；纹理和画框细节仍近似） |
+| 打光 14 种（跟随展墙、关、洗墙、射灯、画灯、天光等） | `Sources/WallCore/Lights.swift` | `Lighting` 原样移植；用 SkiaSharp 渐变、混合模式、模糊 mask 实现，宽画 2–3 盏射灯 | 部分完成（14 种枚举和基础光效已实现；宽画多灯、精确 mask 未完成） |
+| 画廊装裱：完整显示作品，不被屏幕裁切 | `Sources/WallCore/Gallery.swift` | `FitMode.matte`；每屏按物理像素和 DPI scale 渲染 | 部分完成（已完整挂画；DPI scale 未逐屏处理） |
+| 画面铺满屏幕（cover，裁切边缘） | `Sources/WallCore/Composer.swift` | `FitMode.fill`，与 macOS 相同居中 cover | 已完成 |
 | 画作大小 60%–125%，松手重画 | `Sources/WallCore/Gallery.swift`、`EnWallPaper/SettingsView.swift` | 设置与托盘滑块映射 0.6–1.25；改变后重新渲染当前作品 | 计划中 |
-| 展签内容：艺术家、斜体标题、年代、说明、版权行 | `Sources/WallCore/Composer.swift`、`Gallery.swift` (`WallLabel`) | SkiaSharp 文本排版；Windows 自带 Georgia/Times New Roman 对应衬线，Microsoft YaHei 对应中文 | 计划中 |
-| 展签位置四角、底部居中、不显示 | `Sources/WallCore/Model.swift`、`Composer.swift`、`Hanging.swift` | 同一 `CaptionPosition` 规则 | 计划中 |
-| 展签不压画；空间不足换边或精简 | `Sources/WallCore/Hanging.swift` | `Hanger` 布局算法原样移植并用参考几何做单元测试 | 计划中 |
+| 展签内容：艺术家、斜体标题、年代、说明、版权行 | `Sources/WallCore/Composer.swift`、`Gallery.swift` (`WallLabel`) | SkiaSharp 文本排版；Windows 自带 Georgia/Times New Roman 对应衬线，Microsoft YaHei 对应中文 | 部分完成（标题/艺术家/年代/出处已显示；斜体和说明排版未完全对齐） |
+| 展签位置四角、底部居中、不显示 | `Sources/WallCore/Model.swift`、`Composer.swift`、`Hanging.swift` | 同一 `CaptionPosition` 规则 | 部分完成（已接 BottomRight；其余位置尚未全部验证） |
+| 展签不压画；空间不足换边或精简 | `Sources/WallCore/Hanging.swift` | `Hanger` 布局算法原样移植并用参考几何做单元测试 | 已完成 |
 | 墙面深浅跟随系统；系统切换即时重画 | `Sources/WallCore/Themes.swift`、`EnWallPaper/AppModel.swift` | 读 `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme`；监听 `WM_SETTINGCHANGE`/注册表通知后重画 | 计划中 |
 | 浅色/深色可分别固定展墙或“按作品” | `Sources/EnWallPaper/AppModel.swift`、`SettingsView.swift` | 设置模型保留 `lightWall` / `darkWall`，null 表示策展 | 计划中 |
-| 设置壁纸到每一块显示器 | `Sources/WallCore/Wallpaper.swift` | `IDesktopWallpaper` COM 按 monitor ID 分别设置；每次唯一文件名，保留最近若干渲染 | 计划中 |
-| 每块屏幕按物理分辨率和缩放比例渲染 | `Sources/WallCore/Wallpaper.swift` (`NSScreen` frame/backingScaleFactor) | 枚举显示器物理像素、DPI/scale 和工作区，换算 Canvas；多分辨率分别渲染 | 计划中 |
+| 设置壁纸到每一块显示器 | `Sources/WallCore/Wallpaper.swift` | `IDesktopWallpaper` COM 按 monitor ID 分别设置；每次唯一文件名，保留最近若干渲染 | 部分完成（IDesktopWallpaper 已设置 1 屏；多屏未验证） |
+| 每块屏幕按物理分辨率和缩放比例渲染 | `Sources/WallCore/Wallpaper.swift` (`NSScreen` frame/backingScaleFactor) | 枚举显示器物理像素、DPI/scale 和工作区，换算 Canvas；多分辨率分别渲染 | 部分完成（按 COM 返回像素渲染；逐屏 DPI scale 未完成） |
 | 保存未合成原图到图片\\EnWallPaper，可改目录 | `Sources/WallCore/Wallpaper.swift` (`save`) | 复制缓存原图，清理非法文件名字符并自动加序号 | 计划中 |
 | 自动更换：15 分钟 / 1 / 3 / 6 小时 / 每天 | `Sources/EnWallPaper/AppModel.swift` (`Interval`、`tick`) | 后台计时器；每日来源“每天”刷新并选当天新图，其它随机避开最近 10 张 | 计划中 |
 | 历史最多 2000 条 | `Sources/EnWallPaper/AppModel.swift` | `%APPDATA%\EnWallPaper\history.json`，同结构、坏条目逐条跳过 | 计划中 |
 | 历史页：今天/昨天/本周/各月分组，组标题吸顶 | `Sources/EnWallPaper/HistoryView.swift` | WinUI 3 History 页分组列表/网格 | 计划中 |
 | 历史搜索（中英文、去重音）和来源筛选；单击打开、双击上墙、右键删除 | `Sources/EnWallPaper/HistoryView.swift`、`AppModel.swift` | WinUI 3 搜索框、筛选菜单、上下文菜单 | 计划中 |
-| 主窗口：浏览 / 历史 / 设置三页 | `Sources/EnWallPaper/MainView.swift` | WinUI 3 主窗口 NavigationView 三页；界面中英文 | 计划中 |
+| 主窗口：浏览 / 历史 / 设置三页 | `Sources/EnWallPaper/MainView.swift` | WinUI 3 主窗口 NavigationView 三页；界面中英文 | 部分完成（主窗口已启动；三页浏览/历史/设置未做） |
 | 主窗口报纸式版面浏览：大图、文章式说明、底部横条 | `Sources/EnWallPaper/BrowseView.swift` | WinUI 3 Browse 页以响应式两栏和缩略图条实现同等信息结构，不逐像素复制 macOS 报纸排版 | 计划中 |
 | 浏览搜索与筛选：题材、流派、世纪、画家、国家 | `Sources/EnWallPaper/BrowseView.swift`、`AppModel.swift` | 同一过滤模型和大小写/变音符号不敏感搜索 | 计划中 |
 | 键盘 ←/→ 翻阅、↩ 设为壁纸，输入框内不触发 | `Sources/EnWallPaper/MainView.swift` | WinUI 3 键盘加速键/PreviewKeyDown，焦点在文本框时跳过 | 计划中 |
-| 菜单栏面板：当前壁纸、上一张/下一张/随机/保存 | `Sources/EnWallPaper/main.swift` (`MenuPanel`) | `H.NotifyIcon.WinUI` 托盘图标 + 弹出面板 | 计划中 |
+| 菜单栏面板：当前壁纸、上一张/下一张/随机/保存 | `Sources/EnWallPaper/main.swift` (`MenuPanel`) | `H.NotifyIcon.WinUI` 托盘图标 + 弹出面板 | 部分完成（托盘和中英面板已验证；上一张/下一张/保存未做） |
 | 菜单栏面板：切换来源、画面、展墙、灯光、自动更换间隔 | `Sources/EnWallPaper/main.swift` | 托盘弹出面板提供相同控制 | 计划中 |
 | 菜单栏面板“接下来”4 张，点击直接上墙 | `Sources/EnWallPaper/main.swift` | 托盘面板缩略图行 | 计划中 |
 | 主窗口源切换按艺术/摄影/本地分组 | `Sources/EnWallPaper/MainView.swift` (`SectionBar`) | WinUI 3 来源菜单按 `SourceGroup` 分组 | 计划中 |
@@ -56,14 +56,14 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 展厅中作品带射灯、画框、展签；单击说明卡、双击上墙 | `Sources/EnWallPaper/ExhibitionView.swift` | 同上，复用 Core 策展结果和缩略图 | 计划中 |
 | “地图”视图：国家圆点、点国家看画家和作品 | `Sources/EnWallPaper/CountryMapView.swift` | 本轮不做。Windows 无无需密钥的内置离线地图；以后可评估 WebView2 + 离线国界数据，不接需要密钥的地图服务。国家筛选本身保留 | 不适用 |
 | 展签系统离线翻译：原文/中/英/日/法/德 | `Sources/WallCore/Translator.swift`、`Wallpaper.swift` | 本轮不做。Windows 没有等价系统离线翻译 API；展签显示原文。名画目录自带 Wikidata 中文标题时中文界面照常显示。以后若 Windows 提供等价能力再对齐 | 不适用 |
-| 界面语言中文 / English | `Sources/EnWallPaper/L10n.swift` | WinUI 资源字典/代码内双语字符串，设置即时切换 | 计划中 |
+| 界面语言中文 / English | `Sources/EnWallPaper/L10n.swift` | WinUI 资源字典/代码内双语字符串，设置即时切换 | 部分完成（当前界面双语并列显示；即时切换设置未做） |
 | 登录时启动 | `Sources/EnWallPaper/AppModel.swift` (`SMAppService`) | 写/删 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\EnWallPaper` | 计划中 |
 | 离线包：名画全集和国家地理往期缩略图，并发 3、429 暂停、可暂停/续下 | `Sources/EnWallPaper/Offline.swift` | 先实现名画缩略图离线包；国家地理往期因往期收集本轮不做而为空。以后接往期后复用同一机制 | 计划中 |
 | 缓存管理：缩略图/原图/来源列表占用显示和单独清理 | `Sources/EnWallPaper/Offline.swift` | `%LOCALAPPDATA%\EnWallPaper\thumbs/originals/lists` 分项统计和清理 | 计划中 |
 | 设置页悬停展墙/灯光时显示预渲染预览 | `Sources/EnWallPaper/SettingsView.swift`、`Resources/Previews/` | 可引用仓库同一预览图（打包引用，不复制到 `windows/`）；后续验证样式后再接 hover 预览 | 计划中 |
-| wallcheck：检查所有来源、布局、国家覆盖、样式样张 | `Sources/wallcheck/*.swift` | `EnWallPaper.Check` 控制台：拉来源、渲染样张、跑布局/策展/国家检查 | 计划中 |
-| 样张参数：1512×982、scale 1、topInset 33、bottomInset 70；同画同墙/灯 | `Sources/wallcheck/StyleSamples.swift` | `EnWallPaper.Check --styles` 按同名同参数生成，并生成对照用拼图 | 计划中 |
-| 布局检查：展签不压画、不出墙、特殊纵横比 | `Sources/wallcheck/LayoutCheck.swift` | xUnit + Check 共用核心几何检查 | 计划中 |
+| wallcheck：检查所有来源、布局、国家覆盖、样式样张 | `Sources/wallcheck/*.swift` | `EnWallPaper.Check` 控制台：拉来源、渲染样张、跑布局/策展/国家检查 | 部分完成（Check 可渲染样张并列来源；完整检查未做） |
+| 样张参数：1512×982、scale 1、topInset 33、bottomInset 70；同画同墙/灯 | `Sources/wallcheck/StyleSamples.swift` | `EnWallPaper.Check --styles` 按同名同参数生成，并生成对照用拼图 | 部分完成（Check 使用 1512×982；与 macOS 参考图对照未做） |
+| 布局检查：展签不压画、不出墙、特殊纵横比 | `Sources/wallcheck/LayoutCheck.swift` | xUnit + Check 共用核心几何检查 | 部分完成（已有几何单元测试；特殊纵横比矩阵未做） |
 | 国家覆盖检查：名画全集每位画家都有国家 | `Sources/wallcheck` (`--countries`)、`Countries.swift` | `EnWallPaper.Check --countries`；失败输出缺漏画家 | 计划中 |
 | 中文繁简转换用于 Wikidata 中文标题 | `Sources/WallCore/Sources.swift` (`simplified`) | Windows 无 `StringTransform`；先做直接显示，若目录含繁体标题则列差距；以后可用内置映射表，不引入未批准依赖 | 部分完成（计划中） |
 | 产品页、App 图标生成、macOS 打包脚本 | `docs/`、`scripts/` | Windows 本轮不动这些共享文件；托盘/应用图标在 `windows/` 内生成或简单矢量绘制 | 不适用 |
