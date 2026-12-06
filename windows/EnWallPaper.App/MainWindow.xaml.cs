@@ -13,11 +13,13 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherTimer _autoTimer = new() { Interval = TimeSpan.FromMinutes(1) };
     private DateTimeOffset _lastAutomatic = DateTimeOffset.MinValue;
     private string _status = "就绪 Ready";
+    private ChangeInterval _lastInterval = ChangeInterval.Off;
 
     public MainWindow()
     {
         InitializeComponent();
         _lastAutomatic = Controller.History.Count == 0 ? DateTimeOffset.MinValue : Controller.History.Max(h => h.AppliedAt);
+        _lastInterval = Controller.Settings.Interval;
         ContentFrame.Navigate(typeof(BrowsePage), Controller);
         if (Controller.Settings.OfflinePackWanted) OfflinePack.Shared.Start();
         _autoTimer.Tick += async (_, _) => await AutomaticTick();
@@ -89,6 +91,11 @@ public sealed partial class MainWindow : Window
 
     public void SettingsChanged()
     {
+        if (Controller.Settings.Interval != _lastInterval)
+        {
+            _lastAutomatic = DateTimeOffset.Now;
+            _lastInterval = Controller.Settings.Interval;
+        }
     }
 
     private async Task AutomaticTick()
@@ -102,7 +109,7 @@ public sealed partial class MainWindow : Window
             ChangeInterval.Hour1 => now - _lastAutomatic >= TimeSpan.FromHours(1),
             ChangeInterval.Hours3 => now - _lastAutomatic >= TimeSpan.FromHours(3),
             ChangeInterval.Hours6 => now - _lastAutomatic >= TimeSpan.FromHours(6),
-            ChangeInterval.Daily => _lastAutomatic.Date != now.Date && now.Hour >= 8,
+            ChangeInterval.Daily => now - _lastAutomatic >= TimeSpan.FromHours(24),
             _ => false,
         };
         if (!due) return;

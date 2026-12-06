@@ -6,6 +6,8 @@
         <StackPanel MaxWidth="760" Spacing="16">
             <TextBlock Text="设置 Settings" FontSize="28" FontWeight="SemiBold" />
             <ComboBox x:Name="SourceCombo" Header="来源 Source" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
+            <ComboBox x:Name="BingMarketCombo" Header="Bing 地区 Market" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
+            <ComboBox x:Name="BingMonthCombo" Header="Bing 月份 Month" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="FitCombo" Header="展示方式 Fit" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="LightWallCombo" Header="浅色展墙 Light wall" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="DarkWallCombo" Header="深色展墙 Dark wall" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />

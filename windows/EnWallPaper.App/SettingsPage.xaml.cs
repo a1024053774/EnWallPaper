@@ -24,6 +24,7 @@ public sealed partial class SettingsPage : Page
         _controller = (WallpaperController)e.Parameter;
         _loading = true;
         FillEnums(SourceCombo, Enum.GetValues<SourceID>());
+        FillBingMarkets();
         FillEnums(FitCombo, Enum.GetValues<FitMode>());
         FillEnums(LightingCombo, Enum.GetValues<Lighting>());
         FillEnums(CaptionCombo, Enum.GetValues<CaptionPosition>());
@@ -32,6 +33,8 @@ public sealed partial class SettingsPage : Page
         FillWalls(DarkWallCombo);
         var s = _controller.Settings;
         SelectTag(SourceCombo, s.Source);
+        SelectTag(BingMarketCombo, s.BingMarket);
+        FillBingMonths(s.BingMarket, s.BingMonth);
         SelectTag(FitCombo, s.Fit);
         SelectTag(LightWallCombo, s.LightWall);
         SelectTag(DarkWallCombo, s.DarkWall);
@@ -41,6 +44,7 @@ public sealed partial class SettingsPage : Page
         SelectTag(IntervalCombo, s.Interval);
         StartupToggle.IsOn = WindowsIntegration.LaunchAtLogin();
         SaveFolderBox.Text = s.SaveFolder;
+        UpdateBingVisibility();
         UpdateLocalFoldersText();
         FillCachePanel();
         OfflinePack.Shared.Changed += OfflineChanged;
@@ -82,6 +86,28 @@ public sealed partial class SettingsPage : Page
         box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, value)) ?? box.Items.FirstOrDefault();
     }
 
+    private void FillBingMarkets()
+    {
+        BingMarketCombo.Items.Clear();
+        foreach (var market in BingMarket.All) BingMarketCombo.Items.Add(new ComboBoxItem { Content = $"{market.Zh} {market.En}", Tag = market.Id });
+    }
+
+    private void FillBingMonths(string marketId, string? selected)
+    {
+        var market = BingMarket.All.FirstOrDefault(m => m.Id == marketId) ?? BingMarket.All[0];
+        BingMonthCombo.Items.Clear();
+        BingMonthCombo.Items.Add(new ComboBoxItem { Content = "最新 Latest", Tag = null });
+        foreach (var month in market.ArchiveMonths()) BingMonthCombo.Items.Add(new ComboBoxItem { Content = month, Tag = month });
+        SelectTag(BingMonthCombo, selected);
+    }
+
+    private void UpdateBingVisibility()
+    {
+        var visible = _controller?.Settings.Source == SourceID.Bing ? Visibility.Visible : Visibility.Collapsed;
+        BingMarketCombo.Visibility = visible;
+        BingMonthCombo.Visibility = visible;
+    }
+
     private static void FillEnums<T>(ComboBox box, T[] values) where T : struct
     {
         box.Items.Clear();
@@ -109,8 +135,13 @@ public sealed partial class SettingsPage : Page
         else if (box == LightingCombo) next = old with { Lighting = EnumValue(LightingCombo, old.Lighting) };
         else if (box == CaptionCombo) next = old with { CaptionPosition = EnumValue(CaptionCombo, old.CaptionPosition) };
         else if (box == IntervalCombo) next = old with { Interval = EnumValue(IntervalCombo, old.Interval) };
+        else if (box == BingMarketCombo) next = old with { BingMarket = BingMarketCombo.SelectedItem is ComboBoxItem { Tag: string market } ? market : old.BingMarket, BingMonth = null };
+        else if (box == BingMonthCombo) next = old with { BingMonth = BingMonthCombo.SelectedItem is ComboBoxItem { Tag: string month } ? month : null };
         else return;
-        await _controller.ChangeSettingsAsync(next, reloadSource: next.Source != old.Source);
+        var sourceOptionsChanged = next.BingMarket != old.BingMarket || next.BingMonth != old.BingMonth;
+        await _controller.ChangeSettingsAsync(next, reloadSource: next.Source != old.Source || (next.Source == SourceID.Bing && sourceOptionsChanged));
+        if (box == BingMarketCombo) FillBingMonths(next.BingMarket, next.BingMonth);
+        UpdateBingVisibility();
         if ((Application.Current as App)?.Main is { } main)
         {
             main.SettingsChanged();
@@ -151,6 +182,7 @@ public sealed partial class SettingsPage : Page
         if (folder == null) return;
         var folders = _controller.Settings.LocalFolders.Concat([folder.Path]).Distinct().ToArray();
         await _controller.ChangeSettingsAsync(_controller.Settings with { LocalFolders = folders }, reloadSource: true);
+        UpdateBingVisibility();
         UpdateLocalFoldersText();
         FillCachePanel();
     }
