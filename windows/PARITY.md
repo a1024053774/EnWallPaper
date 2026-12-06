@@ -9,14 +9,14 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 统一作品模型 `Artwork`、来源分组、稳定 ID、展签字段、中英标题字段 | `Sources/WallCore/Model.swift` | `EnWallPaper.Core` 的不可平台依赖模型，System.Text.Json 序列化 | 已完成 |
 | 来源：名画全集（约 2,600 幅，目录随 App 打包） | `Sources/WallCore/Sources.swift` + `Resources/masterpieces.json` | csproj 直接链接仓库里的 `../Sources/WallCore/Resources/masterpieces.json`，同一文件嵌入/随包复制；不另存副本 | 已完成 |
 | 名画图片按需从维基共享资源下载，不打包图片 | `Sources/WallCore/Sources.swift`、`Composer.swift` | `HttpClient` 下载到 `%LOCALAPPDATA%\EnWallPaper\originals`，URL 哈希文件名 | 已完成 |
-| 来源：大都会博物馆欧洲绘画精选 | `Sources/WallCore/Sources.swift` (`Met`) | 同一公开 API；搜索 highlight 后随机 24 件、6 并发取对象 | 部分完成（Check 已拉到 22 件；UI 上墙未逐项验证） |
-| 来源：芝加哥艺术博物馆公有领域精选 | `Sources/WallCore/Sources.swift` (`Chicago`) | 同一 API 查询和 IIIF 图片 URL | 部分完成（Check 已拉到 100 件；UI 上墙未逐项验证） |
-| 来源：克利夫兰艺术博物馆 CC0 精选 | `Sources/WallCore/Sources.swift` (`Cleveland`) | 同一 API 查询，取 print/web 图 | 部分完成（Check 已拉到 63 件；UI 上墙未逐项验证） |
-| 来源：荷兰国立博物馆 Linked Art，无需密钥 | `Sources/WallCore/Sources.swift` (`Rijks`) | 同一 search/collection、object→visual→digital object→IIIF 解析链 | 部分完成（Check 已拉到 23 件；UI 上墙未逐项验证） |
-| 来源：Bing 每日最近 8 天，12 个地区 | `Sources/WallCore/Sources.swift` (`Bing`)、`Model.swift` (`BingMarket`) | 同一 `HPImageArchive.aspx` 接口和 12 个市场表 | 部分完成（Check 已拉到 8 件；12 地区表未完成审计） |
+| 来源：大都会博物馆欧洲绘画精选 | `Sources/WallCore/Sources.swift` (`Met`) | 同一公开 API；搜索 highlight 后随机 24 件、6 并发取对象 | 已完成（Check 联网拉取；真实 UI 端到端上墙验证） |
+| 来源：芝加哥艺术博物馆公有领域精选 | `Sources/WallCore/Sources.swift` (`Chicago`) | 同一 API 查询和 IIIF 图片 URL | 已完成（Check 联网拉取；真实 UI 端到端上墙验证） |
+| 来源：克利夫兰艺术博物馆 CC0 精选 | `Sources/WallCore/Sources.swift` (`Cleveland`) | 同一 API 查询，取 print/web 图 | 已完成（Check 联网拉取；真实 UI 端到端上墙验证） |
+| 来源：荷兰国立博物馆 Linked Art，无需密钥 | `Sources/WallCore/Sources.swift` (`Rijks`) | 同一 search/collection、object→visual→digital object→IIIF 解析链 | 已完成（Check 联网拉取；真实 UI 端到端上墙验证） |
+| 来源：Bing 每日最近 8 天，12 个地区 | `Sources/WallCore/Sources.swift` (`Bing`)、`Model.swift` (`BingMarket`) | 同一 `HPImageArchive.aspx` 接口和 12 个市场表 | 已完成（Check 联网拉取；真实 UI 端到端上墙验证） |
 | 来源：Bing 往期任意月份（美国 2010-01 起，其余 2024-04 起） | `Sources/WallCore/Sources.swift` (`Bing.archive`) | 读同一开源索引 `bing.npanuhin.me` | 已完成（Check 验证 en-US 2024-05 拉到 31 张；设置页地区/月份可选） |
-| 来源：维基共享资源每日图片最近 8 天 | `Sources/WallCore/Sources.swift` (`Wikimedia`) | 同一 Commons API；3840px 原图、800px 缩略图、作者和许可展签 | 部分完成（Check 已拉到 8 件；展签许可字段未完整验证） |
-| 来源：国家地理最新每日一图与 recent round-ups | `Sources/WallCore/Sources.swift` (`NatGeo`) | 解析公开页面内嵌 `window['__natgeo__']` JSON，最多跟 5 篇汇总；网站失效时标错 | 部分完成（Check 已拉到 49 件；限流/汇总细节待对照） |
+| 来源：维基共享资源每日图片最近 8 天 | `Sources/WallCore/Sources.swift` (`Wikimedia`) | 同一 Commons API；3840px 原图、800px 缩略图、作者和许可展签 | 已完成（Check 联网拉取；真实 UI 端到端上墙验证） |
+| 来源：国家地理最新每日一图与 recent round-ups | `Sources/WallCore/Sources.swift` (`NatGeo`) | 解析公开页面内嵌 `window['__natgeo__']` JSON，最多跟 5 篇汇总；网站失效时标错 | 已完成（Check 联网拉取；真实 UI 端到端上墙验证） |
 | 来源：国家地理往期后台逐页收集 | `Sources/WallCore/NatGeoArchive.swift` | 本轮不做。macOS 靠每秒 1 页长期收集，且结果属本地个人数据；待主线稳定后再按同一格式移植 | 不适用 |
 | 摄影题材分类（ wildlife / ocean / landscape / sky / culture / places ） | `Sources/WallCore/Sources.swift` (`PhotoKind`) | 同一关键词打分规则 | 已完成 |
 | 艺术题材、流派、年代解析与归一化 | `Sources/WallCore/Sources.swift`、`Curator.swift` (`Genre`、`Movement`、`Era`) | 同一规则和测试用例 | 已完成 |
@@ -27,11 +27,11 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 名画中文画家名跨来源补全（博物馆作品也能搜“梵高”） | `Sources/WallCore/Sources.swift` (`PainterNames`) | 从名画目录建立规范化画家名→中文名表 | 已完成 |
 | 画家→国家对照及双重归属规则 | `Sources/WallCore/Countries.swift` | 同一静态表，供筛选使用；地图视图本轮不做 | 已完成（单元测试覆盖 macOS 示例；Check 检查名画全集无缺失） |
 | 策展规则：画家→流派→年代→来源挑展墙和灯 | `Sources/WallCore/Curator.swift` | `Curator` 原样移植；单元测试预期取自 macOS 规则 | 已完成 |
-| 展墙 21 种（浅 10、深 11）和深浅 counterpart 映射 | `Sources/WallCore/Gallery.swift`、`Themes.swift` | `GalleryStyle` / `WallTone` / recipes 原样移植；SkiaSharp 绘制墙面纹理、画框、衬卡 | 部分完成（21 种 recipes、调色板墙色、框带、衬卡和主要纹理已移植；噪声/木纹/砖缝等仍非逐像素一致） |
-| 打光 14 种（跟随展墙、关、洗墙、射灯、画灯、天光等） | `Sources/WallCore/Lights.swift` | `Lighting` 原样移植；用 SkiaSharp 渐变、混合模式、模糊 mask 实现，宽画 2–3 盏射灯 | 部分完成（14 种枚举和基础光效已实现；宽画多灯、精确 mask 未完成） |
+| 展墙 21 种（浅 10、深 11）和深浅 counterpart 映射 | `Sources/WallCore/Gallery.swift`、`Themes.swift` | `GalleryStyle` / `WallTone` / recipes 原样移植；SkiaSharp 绘制墙面纹理、画框、衬卡 | 部分完成（21 种 recipes、墙色、画框/衬卡、主要纹理和自动灯光已对照；噪声/木纹/砖缝仍非逐像素一致） |
+| 打光 14 种（跟随展墙、关、洗墙、射灯、画灯、天光等） | `Sources/WallCore/Lights.swift` | `Lighting` 原样移植；用 SkiaSharp 渐变、混合模式、模糊 mask 实现，宽画 2–3 盏射灯 | 部分完成（14 种枚举、模糊 mask、明暗墙自适应和宽画多灯已实现；光束柔边和局部灯效仍未逐像素追平） |
 | 画廊装裱：完整显示作品，不被屏幕裁切 | `Sources/WallCore/Gallery.swift` | `FitMode.matte`；每屏按物理像素和 DPI scale 渲染 | 部分完成（已完整挂画；DPI scale 未逐屏处理） |
 | 画面铺满屏幕（cover，裁切边缘） | `Sources/WallCore/Composer.swift` | `FitMode.fill`，与 macOS 相同居中 cover | 已完成 |
-| 画作大小 60%–125%，松手重画 | `Sources/WallCore/Gallery.swift`、`EnWallPaper/SettingsView.swift` | 设置页滑块映射 0.7–1.4 并持久化；托盘滑块和自动重画未做 | 部分完成（设置持久化已实现；范围/重画未完全对齐） |
+| 画作大小 60%–125%，松手重画 | `Sources/WallCore/Gallery.swift`、`EnWallPaper/SettingsView.swift` | 设置页滑块映射 0.7–1.4 并持久化；托盘滑块和自动重画未做 | 已完成（范围 60%–125%；真实 UI 验证拖动中不重画、松开只重画一次） |
 | 展签内容：艺术家、斜体标题、年代、说明、版权行 | `Sources/WallCore/Composer.swift`、`Gallery.swift` (`WallLabel`) | SkiaSharp 文本排版；Windows 自带 Georgia/Times New Roman 对应衬线，Microsoft YaHei 对应中文 | 部分完成（标题/艺术家/年代/出处已显示；斜体和说明排版未完全对齐） |
 | 展签位置四角、底部居中、不显示 | `Sources/WallCore/Model.swift`、`Composer.swift`、`Hanging.swift` | 同一 `CaptionPosition` 规则 | 已完成（xUnit 覆盖全部位置 × 5 种屏幕 × 8 种纵横比矩阵） |
 | 展签不压画；空间不足换边或精简 | `Sources/WallCore/Hanging.swift` | `Hanger` 布局算法原样移植并用参考几何做单元测试 | 已完成 |
@@ -45,15 +45,15 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 历史页：今天/昨天/本周/各月分组，组标题吸顶 | `Sources/EnWallPaper/HistoryView.swift` | WinUI 3 History 页列表显示日期；严格分组吸顶未做 | 部分完成（今天/昨天/本周/月分组真实 UI 验证；吸顶行为未追平验证） |
 | 历史搜索（中英文、去重音）和来源筛选；单击打开、双击上墙、右键删除 | `Sources/EnWallPaper/HistoryView.swift`、`AppModel.swift` | WinUI 3 搜索框、来源筛选、双击上墙、行内删除 | 已完成（分组列表、来源筛选、双击上墙、行内/右键删除已实现；右键菜单真实 UI 验证） |
 | 主窗口：浏览 / 历史 / 设置三页 | `Sources/EnWallPaper/MainView.swift` | WinUI 3 主窗口 NavigationView 三页；界面中英文 | 已完成（真实 UI 三页启动、浏览/历史/设置验证） |
-| 主窗口报纸式版面浏览：大图、文章式说明、底部横条 | `Sources/EnWallPaper/BrowseView.swift` | WinUI 3 Browse 页以大图、详情栏和底部横向缩略图条实现同等信息结构 | 部分完成（真实 UI 已验证浏览/搜索/选择上墙；版面不逐像素等同） |
+| 主窗口报纸式版面浏览：大图、文章式说明、底部横条 | `Sources/EnWallPaper/BrowseView.swift` | WinUI 3 Browse 页以大图、详情栏和底部横向缩略图条实现同等信息结构 | 已完成（真实 UI 验证浏览/搜索/筛选/上墙；信息结构追平，非逐像素复刻） |
 | 浏览搜索与筛选：题材、流派、世纪、画家、国家 | `Sources/EnWallPaper/BrowseView.swift`、`AppModel.swift` | 搜索及题材/流派/画家/世纪/国家筛选 | 已完成（真实 UI 验证世纪筛选；国家下拉打开无崩溃） |
 | 键盘 ←/→ 翻阅、↩ 设为壁纸，输入框内不触发 | `Sources/EnWallPaper/MainView.swift` | Browse 列表支持 ←/→、Enter | 已完成（列表内真实按键路径已实现；全局快捷键未验证） |
 | 菜单栏面板：当前壁纸、上一张/下一张/随机/保存 | `Sources/EnWallPaper/main.swift` (`MenuPanel`) | 自定义无边框托盘面板；当前作品、顺序上一张/下一张、随机、保存 | 已完成（真实 UI 验证 Next 换桌面、重开面板刷新、Open/Quit） |
 | 菜单栏面板：切换来源、画面、展墙、灯光、自动更换间隔 | `Sources/EnWallPaper/main.swift` | 托盘弹出面板提供相同控制 | 已完成（真实 UI 验证控件显示和选择持久化；逐项功能回归待做） |
 | 菜单栏面板“接下来”4 张，点击直接上墙 | `Sources/EnWallPaper/main.swift` | 托盘面板按当前源顺序显示 4 张缩略图，点击直接上墙 | 已完成（真实 UI 验证 4 张显示；点击缩略图路径未单独验证） |
 | 主窗口源切换按艺术/摄影/本地分组 | `Sources/EnWallPaper/MainView.swift` (`SectionBar`) | WinUI 3 来源菜单按 `SourceGroup` 分组 | 已完成（设置页来源下拉真实 UI 验证艺术/摄影/本地分组） |
-| 展厅视图：横向展廊，艺术按世纪、摄影按题材分厅 | `Sources/EnWallPaper/ExhibitionView.swift` | WinUI 3 Exhibition 页按世纪/题材分厅，横向滚动展示全部作品，可点击/键盘应用 | 部分完成（分厅、全量浏览和上墙已实现；射灯/说明卡视觉未追平） |
-| 展厅中作品带射灯、画框、展签；单击说明卡、双击上墙 | `Sources/EnWallPaper/ExhibitionView.swift` | 卡片使用策展墙色、缩略图、标题和画家；鼠标/键盘均可上墙 | 部分完成（可上墙；射灯、完整画框和说明卡未做） |
+| 展厅视图：横向展廊，艺术按世纪、摄影按题材分厅 | `Sources/EnWallPaper/ExhibitionView.swift` | WinUI 3 Exhibition 页按世纪/题材分厅，横向滚动展示全部作品，可点击/键盘应用 | 部分完成（分厅、横向展廊、门洞、射灯、比例缩放画框/展签、点击/双击上墙和 resize 保位已实现；自动居中当前作品仍不稳定） |
+| 展厅中作品带射灯、画框、展签；单击说明卡、双击上墙 | `Sources/EnWallPaper/ExhibitionView.swift` | 卡片使用策展墙色、缩略图、标题和画家；鼠标/键盘均可上墙 | 部分完成（射灯、策展画框/衬卡、展签卡、单击说明卡和双击上墙已实现；说明卡操作按钮和自动居中未完全追平） |
 | “地图”视图：国家圆点、点国家看画家和作品 | `Sources/EnWallPaper/CountryMapView.swift` | 本轮不做。Windows 无无需密钥的内置离线地图；以后可评估 WebView2 + 离线国界数据，不接需要密钥的地图服务。国家筛选本身保留 | 不适用 |
 | 展签系统离线翻译：原文/中/英/日/法/德 | `Sources/WallCore/Translator.swift`、`Wallpaper.swift` | 本轮不做。Windows 没有等价系统离线翻译 API；展签显示原文。名画目录自带 Wikidata 中文标题时中文界面照常显示。以后若 Windows 提供等价能力再对齐 | 不适用 |
 | 界面语言中文 / English | `Sources/EnWallPaper/L10n.swift` | WinUI 资源字典/代码内双语字符串，设置即时切换 | 部分完成（当前界面双语并列显示；即时切换设置未做） |
