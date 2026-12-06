@@ -1,24 +1,86 @@
 <Page
     x:Class="EnWallPaper.App.ExhibitionPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:EnWallPaper.App">
     <Page.Resources>
         <ItemsPanelTemplate x:Key="HorizontalPanel">
             <ItemsStackPanel Orientation="Horizontal" />
         </ItemsPanelTemplate>
-        <DataTemplate x:Key="ArtworkCardTemplate">
-            <Button Padding="0" Background="Transparent" BorderThickness="0" Click="CardClick" DoubleTapped="CardDoubleTapped">
-                <Border Width="210" Padding="12" Background="{Binding WallBrush}" CornerRadius="2">
-                    <StackPanel Spacing="5">
-                        <Image Source="{Binding Thumb}" Height="105" Stretch="Uniform" />
-                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="12" />
-                        <TextBlock Text="{Binding Artist}" TextTrimming="CharacterEllipsis" FontSize="11" Opacity=".8" />
+        <DataTemplate x:Key="SignTemplate" x:DataType="local:ExhibitPiece">
+            <Border Width="360" Height="{x:Bind Height}" Background="{x:Bind WallBrush}">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="3"/><RowDefinition Height="80"/></Grid.RowDefinitions>
+                    <Rectangle Grid.Row="1" Fill="#8C000000"/>
+                    <Rectangle Grid.Row="2" Fill="{x:Bind FloorBrush}"/>
+                    <StackPanel Margin="64,150,54,0" VerticalAlignment="Top">
+                        <TextBlock Text="{x:Bind RoomNumber}" FontSize="11" FontWeight="SemiBold" CharacterSpacing="300" Foreground="{x:Bind InkBrush}"/>
+                        <TextBlock Text="{x:Bind Title}" FontFamily="Georgia" FontSize="40" FontWeight="Bold" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{x:Bind InkBrush}"/>
+                        <Rectangle Width="60" Height="2" Fill="{x:Bind InkBrush}" HorizontalAlignment="Left" Margin="0,10"/>
+                        <TextBlock Text="{x:Bind Subtitle}" FontFamily="Georgia" FontStyle="Italic" FontSize="14" Opacity=".75" Foreground="{x:Bind InkBrush}"/>
+                        <TextBlock Text="{x:Bind StyleName}" FontSize="9" CharacterSpacing="140" Opacity=".6" Margin="0,10,0,0" Foreground="{x:Bind InkBrush}"/>
                     </StackPanel>
-                </Border>
-            </Button>
+                </Grid>
+            </Border>
         </DataTemplate>
+        <DataTemplate x:Key="DoorTemplate" x:DataType="local:ExhibitPiece">
+            <Border Width="70" Height="{x:Bind Height}" Background="#111111">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="80"/></Grid.RowDefinitions>
+                    <Border Margin="8,90,8,0" BorderBrush="#4DFFFFFF" BorderThickness="1"/>
+                    <Rectangle Grid.Row="1" Fill="#292929"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <DataTemplate x:Key="WorkTemplate" x:DataType="local:ExhibitPiece">
+            <Border Width="560" Height="{x:Bind Height}" Background="{x:Bind WallBrush}">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="3"/><RowDefinition Height="80"/></Grid.RowDefinitions>
+                    <Rectangle Grid.Row="1" Fill="#8C000000"/>
+                    <Rectangle Grid.Row="2" Fill="{x:Bind FloorBrush}"/>
+                    <Canvas Grid.RowSpan="3">
+                        <Rectangle Canvas.Left="70" Canvas.Top="24" Width="440" Height="5" Fill="#1C1C1E"/>
+                        <Border Canvas.Left="268" Canvas.Top="28" Width="20" Height="34" CornerRadius="6" Background="#17171A"/>
+                        <Ellipse Canvas.Left="268" Canvas.Top="59" Width="20" Height="6" Fill="#FFF4DE"/>
+                        <Ellipse Canvas.Left="70" Canvas.Top="88" Width="440" Height="360" Fill="#FFE2B8" Opacity=".24"/>
+                        <Border Canvas.Left="108" Canvas.Top="148" Width="330" Height="270" Background="{x:Bind FrameBrush}" Padding="10">
+                            <Border Background="{x:Bind MatBrush}" Padding="18">
+                                <Image Source="{x:Bind Thumb}" Stretch="Uniform"/>
+                            </Border>
+                        </Border>
+                        <Border Canvas.Left="452" Canvas.Top="318" Width="104" Padding="8" Background="{x:Bind LabelBrush}" CornerRadius="1">
+                            <StackPanel>
+                                <TextBlock Text="{x:Bind Artist}" FontSize="10.5" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{x:Bind LabelInkBrush}"/>
+                                <TextBlock Text="{x:Bind Title}" FontFamily="Georgia" FontStyle="Italic" FontSize="12" TextWrapping="Wrap" Foreground="{x:Bind LabelInkBrush}"/>
+                                <TextBlock Text="{x:Bind Date}" FontFamily="Georgia" FontSize="10.5" Opacity=".7" TextWrapping="Wrap" Foreground="{x:Bind LabelInkBrush}"/>
+                            </StackPanel>
+                        </Border>
+                    </Canvas>
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <local:PieceTemplateSelector x:Key="PieceSelector" SignTemplate="{StaticResource SignTemplate}" DoorTemplate="{StaticResource DoorTemplate}" WorkTemplate="{StaticResource WorkTemplate}"/>
     </Page.Resources>
-    <ScrollViewer Padding="24" VerticalScrollBarVisibility="Auto">
-        <StackPanel x:Name="Rooms" Spacing="22" />
-    </ScrollViewer>
+    <Grid Padding="0,16,0,0">
+        <ListView x:Name="Corridor" ItemsPanel="{StaticResource HorizontalPanel}" ItemTemplateSelector="{StaticResource PieceSelector}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="PieceClicked" DoubleTapped="CorridorDoubleTapped" VerticalAlignment="Stretch" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Visible" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="Margin" Value="0"/>
+                </Style>
+            </ListView.ItemContainerStyle>
+        </ListView>
+        <Border x:Name="Plaque" Width="310" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="18" Padding="14" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6" Visibility="Collapsed">
+            <StackPanel Spacing="6">
+                <TextBlock x:Name="PlaqueArtist" FontSize="9" CharacterSpacing="140" Opacity=".7"/>
+                <TextBlock x:Name="PlaqueTitle" FontFamily="Georgia" FontSize="17" FontWeight="Bold" TextWrapping="Wrap"/>
+                <TextBlock x:Name="PlaqueSummary" FontFamily="Georgia" FontSize="11.5" TextWrapping="Wrap" MaxLines="3" Opacity=".8"/>
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,5,0,0">
+                    <Button Content="设为壁纸 Set wallpaper" Click="PlaqueApplyClick"/>
+                    <Button Content="关闭 Close" Click="PlaqueCloseClick"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
 </Page>
