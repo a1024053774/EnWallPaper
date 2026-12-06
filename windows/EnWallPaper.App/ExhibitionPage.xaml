@@ -62,7 +62,7 @@
         <local:PieceTemplateSelector x:Key="PieceSelector" SignTemplate="{StaticResource SignTemplate}" DoorTemplate="{StaticResource DoorTemplate}" WorkTemplate="{StaticResource WorkTemplate}"/>
     </Page.Resources>
     <Grid Padding="0,16,0,0">
-        <ListView x:Name="Corridor" ItemsPanel="{StaticResource HorizontalPanel}" ItemTemplateSelector="{StaticResource PieceSelector}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="PieceClicked" DoubleTapped="CorridorDoubleTapped" VerticalAlignment="Stretch" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Visible" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+        <ListView x:Name="Corridor" ItemsPanel="{StaticResource HorizontalPanel}" ItemTemplateSelector="{StaticResource PieceSelector}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="PieceClicked" DoubleTapped="CorridorDoubleTapped" VerticalAlignment="Stretch" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Visible" ScrollViewer.VerticalScrollMode="Enabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
             <ListView.ItemContainerStyle>
                 <Style TargetType="ListViewItem">
                     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
