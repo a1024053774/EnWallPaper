@@ -94,6 +94,14 @@ MAX_PIXELS = 1_000_000_000   # 565 MP scans scale fine; the 1.57 GP Starry Night
 # Works whose only Wikidata image is such a scan, with a smaller copy on Commons checked by hand.
 IMAGE_OVERRIDE = {"Q45585": "http://commons.wikimedia.org/wiki/Special:FilePath/VanGogh-starry_night_ballance1.jpg"}
 
+# Wikidata labels are live wiki data and occasionally get vandalised. These two labels contained injected chat text
+# on 2026-12-06 while the English Wikipedia sitelinks still had the canonical titles; keep local corrections so a
+# rebuild does not reimport the vandalism. Remove them when upstream is fixed.
+TITLE_OVERRIDE = {
+    "Q311243": "Wanderer above the Sea of Fog",
+    "Q26706754": "Portrait of Louis-Auguste Schwiter",
+}
+
 
 def sizes(images):
     """Pixel count per image URL, from the Commons API, 50 files a request (one request a second)."""
@@ -222,7 +230,7 @@ def main(only=None):
         for b in rows:
             v = lambda k: b.get(k, {}).get("value")
             item = v("item").rsplit("/", 1)[-1]
-            w = per.setdefault(item, {"id": item, "title": v("en") or v("zhs") or v("zh"), "titleZh": v("zhs") or v("zh"),
+            w = per.setdefault(item, {"id": item, "title": TITLE_OVERRIDE.get(item) or v("en") or v("zhs") or v("zh"), "titleZh": v("zhs") or v("zh"),
                                       # The painter's name as listed above: QLever lacks some English labels, and Wikidata's
                                       # long forms ("Jacopo Tintoretto") would split one painter into two in the filter.
                                       "artist": ids[v("creator").rsplit("/", 1)[-1]],
