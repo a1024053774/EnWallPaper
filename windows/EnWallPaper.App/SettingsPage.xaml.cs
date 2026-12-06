@@ -233,7 +233,7 @@ public sealed partial class SettingsPage : Page
             var text = new TextBlock { Text = usage.Display, VerticalAlignment = VerticalAlignment.Center };
             var button = new Button { Content = "清理 Clear", Tag = usage.Name };
             Grid.SetColumn(button, 1);
-            button.Click += (_, _) => { if ((string)button.Tag == "缩略图 Thumbnails") OfflinePack.Shared.Stop(); CacheManager.Clear((string)button.Tag); FillCachePanel(); };
+            button.Click += async (_, _) => { if ((string)button.Tag == "缩略图 Thumbnails" && _controller != null) await _controller.ChangeSettingsAsync(_controller.Settings with { OfflinePackWanted = false }); if ((string)button.Tag == "缩略图 Thumbnails") OfflinePack.Shared.Stop(); CacheManager.Clear((string)button.Tag); FillCachePanel(); };
             row.Children.Add(text);
             row.Children.Add(button);
             CachePanel.Children.Add(row);
