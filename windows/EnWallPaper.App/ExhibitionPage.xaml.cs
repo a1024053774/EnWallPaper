@@ -13,7 +13,7 @@ public enum ExhibitPieceKind { Sign, Door, Work }
 public sealed class ExhibitPiece
 {
     public required ExhibitPieceKind Kind { get; init; }
-    public double Height => 620;
+    public double Height { get; init; } = 620;
     public string Title { get; init; } = "";
     public string Artist { get; init; } = "";
     public string Date { get; init; } = "";
@@ -102,9 +102,13 @@ public sealed partial class ExhibitionPage : Page
         var look = style.Look();
         var dark = IsDark(look.Wall);
         var item = art == null ? null : new ArtworkItem(art);
+        var height = 620.0;
+        if ((Application.Current as App)?.Main is { AppWindow: { } appWindow })
+            height = Math.Max(520, appWindow.Size.Height - 118);
         return new ExhibitPiece
         {
             Kind = kind,
+            Height = height,
             Art = art,
             Title = kind == ExhibitPieceKind.Sign ? room?.Title ?? "" : item?.Title ?? "",
             Artist = item?.Artist ?? "",
