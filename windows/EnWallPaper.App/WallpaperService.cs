@@ -61,7 +61,8 @@ public sealed class WallpaperController
 
     public async Task<IReadOnlyList<string>> ApplyAsync(Artwork? artwork = null, bool recordHistory = true)
     {
-        var art = artwork ?? ArtworkPicker.Pick(await EnsureArtworksAsync(refresh: Settings.Source.IsDaily()), _history, Settings.Source.IsDaily());
+        var daily = Settings.Source.IsDaily() && !(Settings.Source == SourceID.Bing && Settings.BingMonth != null);
+        var art = artwork ?? ArtworkPicker.Pick(await EnsureArtworksAsync(refresh: daily), _history, daily);
         using var bitmap = await ImageStore.BitmapAsync(art);
         var pick = Curator.Recommend(art);
         var tone = WindowsIntegration.IsLightTheme() ? WallTone.Light : WallTone.Dark;
