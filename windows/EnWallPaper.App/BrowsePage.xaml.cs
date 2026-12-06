@@ -149,13 +149,14 @@ public sealed partial class BrowsePage : Page
         _all = await _controller.EnsureArtworksAsync(refresh: true);
         FillFilters();
         ApplyFilters();
-        var edited = _visible.FirstOrDefault(a => a.Art.Id == editedId);
-        if (edited != null)
+        var edited = _all.FirstOrDefault(a => a.Id == editedId);
+        var visible = _visible.FirstOrDefault(a => a.Art.Id == editedId);
+        if (visible != null)
         {
-            ItemsList.SelectedItem = edited;
-            Show(edited);
-            if (wasCurrent && Application.Current is App app && app.Main != null) await app.Main.ApplyArtworkAsync(edited.Art, recordHistory: false);
+            ItemsList.SelectedItem = visible;
+            Show(visible);
         }
+        if (edited != null && wasCurrent && Application.Current is App app && app.Main != null) await app.Main.ApplyArtworkAsync(edited, recordHistory: false);
     }
 
     private async void ApplyClicked(object sender, RoutedEventArgs e) => await ApplySelected();
