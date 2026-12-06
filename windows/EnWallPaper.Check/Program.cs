@@ -103,7 +103,7 @@ switch (command)
         {
             var art = byStyle[style];
             using var bitmap = await BitmapForAsync(art);
-            var rendered = Composer.Render(bitmap, canvas, new ApplyOptions { Fit = FitMode.Matte, Style = style, Lighting = Lighting.Auto, Position = CaptionPosition.BottomRight, Scale = 0.8 }, CaptionFor(art));
+            var rendered = Composer.Render(bitmap, canvas, new ApplyOptions { Fit = FitMode.Matte, Style = style, Lighting = Lighting.Auto, Position = CaptionPosition.BottomRight, Scale = 1 }, CaptionFor(art));
             Console.WriteLine(Save(rendered, outDir, $"wall-{style}.jpg"));
         }
         break;
@@ -114,7 +114,7 @@ switch (command)
         var art = starry;
         foreach (var light in Enum.GetValues<Lighting>().Where(l => l != Lighting.Auto))
         {
-            var rendered = Composer.Render(bitmap, canvas, new ApplyOptions { Fit = FitMode.Matte, Style = GalleryStyle.Slate, Lighting = light, Position = CaptionPosition.BottomRight, Scale = 0.8 }, CaptionFor(art));
+            var rendered = Composer.Render(bitmap, canvas, new ApplyOptions { Fit = FitMode.Matte, Style = GalleryStyle.Slate, Lighting = light, Position = CaptionPosition.BottomRight, Scale = 1 }, CaptionFor(art));
             Console.WriteLine(Save(rendered, outDir, $"light-{light}.jpg"));
         }
         break;
