@@ -2,6 +2,7 @@ using EnWallPaper.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Windowing;
 using Microsoft.UI;
 using WinRT.Interop;
@@ -17,15 +18,16 @@ public sealed class TrayPanelWindow : Window
     private readonly WallpaperController _controller;
     private readonly Action _apply;
     private readonly Action _previous;
+    private readonly Action _next;
     private readonly Action _save;
     private readonly Action _open;
     private readonly Action _quit;
     private readonly TextBlock _status;
     private bool _loading;
 
-    public TrayPanelWindow(WallpaperController controller, Action apply, Action previous, Action save, Action open, Action quit, string status)
+    public TrayPanelWindow(WallpaperController controller, Action apply, Action previous, Action next, Action save, Action open, Action quit, string status)
     {
-        _controller = controller; _apply = apply; _previous = previous; _save = save; _open = open; _quit = quit;
+        _controller = controller; _apply = apply; _previous = previous; _next = next; _save = save; _open = open; _quit = quit;
         Title = "EnWallPaper panel";
         var root = new Border
         {
@@ -38,6 +40,18 @@ public sealed class TrayPanelWindow : Window
         };
         var stack = new StackPanel { Spacing = 10 };
         stack.Children.Add(new TextBlock { Text = "EnWallPaper", FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+        if (_controller.Current is { } current)
+        {
+            var currentImage = new Image { Height = 108, Stretch = Stretch.UniformToFill };
+            try { currentImage.Source = new BitmapImage(current.ThumbUrl ?? current.ImageUrl); } catch { }
+            stack.Children.Add(currentImage);
+            stack.Children.Add(new TextBlock
+            {
+                Text = (current.ArtistZh ?? current.Artist ?? "") + Environment.NewLine + (current.TitleZh ?? current.Title),
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 12,
+            });
+        }
         _status = new TextBlock { Text = status, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray) };
         stack.Children.Add(_status);
 
@@ -45,9 +59,11 @@ public sealed class TrayPanelWindow : Window
         actions.ColumnDefinitions.Add(new ColumnDefinition());
         actions.ColumnDefinitions.Add(new ColumnDefinition());
         actions.ColumnDefinitions.Add(new ColumnDefinition());
-        var next = MakeButton("换一幅", () => _apply()); Grid.SetColumn(next, 0); actions.Children.Add(next);
-        var previousButton = MakeButton("上一张", () => _previous()); Grid.SetColumn(previousButton, 1); actions.Children.Add(previousButton);
-        var saveButton = MakeButton("存原图", () => _save()); Grid.SetColumn(saveButton, 2); actions.Children.Add(saveButton);
+        actions.ColumnDefinitions.Add(new ColumnDefinition());
+        var previousButton = MakeButton("←", () => _previous()); Grid.SetColumn(previousButton, 0); actions.Children.Add(previousButton);
+        var nextButton = MakeButton("→", () => _next()); Grid.SetColumn(nextButton, 1); actions.Children.Add(nextButton);
+        var random = MakeButton("随机", () => _apply()); Grid.SetColumn(random, 2); actions.Children.Add(random);
+        var saveButton = MakeButton("存原图", () => _save()); Grid.SetColumn(saveButton, 3); actions.Children.Add(saveButton);
         stack.Children.Add(actions);
 
         stack.Children.Add(MakeButton("打开主窗口 / Open", () => { HidePanel(); _open(); }));
@@ -60,6 +76,11 @@ public sealed class TrayPanelWindow : Window
         stack.Children.Add(MakeEnumCombo("打光", Enum.GetValues<Lighting>(), _controller.Settings.Lighting, v => Change(s => s with { Lighting = (Lighting)v })));
         stack.Children.Add(MakeEnumCombo("自动", Enum.GetValues<ChangeInterval>(), _controller.Settings.Interval, v => Change(s => s with { Interval = (ChangeInterval)v })));
         _loading = false;
+
+        var upNextPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        stack.Children.Add(new TextBlock { Text = "接下来 Up next", FontSize = 11, Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray) });
+        stack.Children.Add(upNextPanel);
+        _ = FillUpNext(upNextPanel);
 
         root.Child = new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Content = root;
@@ -80,6 +101,23 @@ public sealed class TrayPanelWindow : Window
         {
             if (args.WindowActivationState == WindowActivationState.Deactivated) HidePanel();
         };
+    }
+
+    private async Task FillUpNext(StackPanel panel)
+    {
+        try { await _controller.EnsureArtworksAsync(); } catch { return; }
+        foreach (var art in _controller.UpNext(4))
+        {
+            var button = new Button { Width = 68, Height = 48, Padding = new Thickness(0), Background = null, BorderThickness = new Thickness(0) };
+            var image = new Image { Stretch = Stretch.UniformToFill };
+            try { image.Source = new BitmapImage(art.ThumbUrl ?? art.ImageUrl); } catch { }
+            button.Content = image;
+            button.Click += (_, _) =>
+            {
+                if ((Application.Current as App)?.Main is { } main) _ = main.ApplyArtworkAsync(art);
+            };
+            panel.Children.Add(button);
+        }
     }
 
     private ComboBox MakeEnumCombo(string label, Array values, object selected, Func<object, Task> changed)
@@ -139,11 +177,7 @@ public sealed class TrayPanelWindow : Window
         Activate();
     }
 
-    public void HidePanel()
-    {
-        var hwnd = WindowNative.GetWindowHandle(this);
-        ShowWindow(hwnd, 0);
-    }
+    public void HidePanel() => Close();
 
     private static Button MakeButton(string text, Action action)
     {

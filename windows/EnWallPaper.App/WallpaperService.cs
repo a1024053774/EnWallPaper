@@ -107,6 +107,32 @@ public sealed class WallpaperController
         return applied;
     }
 
+
+    private static int IndexOf(IReadOnlyList<Artwork> list, string id)
+    {
+        for (var i = 0; i < list.Count; i++) if (list[i].Id == id) return i;
+        return -1;
+    }
+
+    public IReadOnlyList<Artwork> UpNext(int count)
+    {
+        var list = Artworks;
+        if (list.Count <= 1) return [];
+        var baseIndex = Current is { } current ? IndexOf(list, current.Id) : -1;
+        if (baseIndex < -1) baseIndex = -1;
+        return Enumerable.Range(1, Math.Min(count, list.Count - 1)).Select(i => list[(baseIndex + i + list.Count) % list.Count]).ToArray();
+    }
+
+    public async Task<IReadOnlyList<string>> StepAsync(int delta)
+    {
+        var list = await EnsureArtworksAsync();
+        if (list.Count == 0) return [];
+        var baseIndex = Current is { } current ? IndexOf(list, current.Id) : (delta > 0 ? -1 : 0);
+        if (baseIndex < 0 && Current != null) baseIndex = delta > 0 ? -1 : 0;
+        var index = (baseIndex + delta + list.Count) % list.Count;
+        return await ApplyAsync(list[index]);
+    }
+
     public async Task DeleteHistoryAsync(HistoryEntry entry)
     {
         var disk = HistoryStore.Load();

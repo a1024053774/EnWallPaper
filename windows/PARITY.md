@@ -25,7 +25,7 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 各来源列表磁盘缓存，打开先显示、后台刷新 | `Sources/WallCore/Sources.swift` (`ListCache`)、`EnWallPaper/AppModel.swift` | `%LOCALAPPDATA%\EnWallPaper\lists\<key>.json` | 已完成（磁盘缓存先显示并后台刷新；离线失败回退缓存） |
 | HTTP User-Agent、缓存、超时、429 按 Retry-After | `Sources/WallCore/Sources.swift` (`HTTP`)、`EnWallPaper/Offline.swift` | 统一 `HttpClient`：`EnWallPaper/0.1 (personal Windows wallpaper app)`；429 读取 Retry-After | 部分完成（已实现请求头与 Retry-After；缓存管理未做） |
 | 名画中文画家名跨来源补全（博物馆作品也能搜“梵高”） | `Sources/WallCore/Sources.swift` (`PainterNames`) | 从名画目录建立规范化画家名→中文名表 | 已完成 |
-| 画家→国家对照及双重归属规则 | `Sources/WallCore/Countries.swift` | 同一静态表，供筛选使用；地图视图本轮不做 | 计划中 |
+| 画家→国家对照及双重归属规则 | `Sources/WallCore/Countries.swift` | 同一静态表，供筛选使用；地图视图本轮不做 | 已完成（单元测试覆盖 macOS 示例；Check 检查名画全集无缺失） |
 | 策展规则：画家→流派→年代→来源挑展墙和灯 | `Sources/WallCore/Curator.swift` | `Curator` 原样移植；单元测试预期取自 macOS 规则 | 已完成 |
 | 展墙 21 种（浅 10、深 11）和深浅 counterpart 映射 | `Sources/WallCore/Gallery.swift`、`Themes.swift` | `GalleryStyle` / `WallTone` / recipes 原样移植；SkiaSharp 绘制墙面纹理、画框、衬卡 | 部分完成（21 种 recipes、调色板墙色、框带、衬卡和主要纹理已移植；噪声/木纹/砖缝等仍非逐像素一致） |
 | 打光 14 种（跟随展墙、关、洗墙、射灯、画灯、天光等） | `Sources/WallCore/Lights.swift` | `Lighting` 原样移植；用 SkiaSharp 渐变、混合模式、模糊 mask 实现，宽画 2–3 盏射灯 | 部分完成（14 种枚举和基础光效已实现；宽画多灯、精确 mask 未完成） |
@@ -46,11 +46,11 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 历史搜索（中英文、去重音）和来源筛选；单击打开、双击上墙、右键删除 | `Sources/EnWallPaper/HistoryView.swift`、`AppModel.swift` | WinUI 3 搜索框、来源筛选、双击上墙、行内删除 | 部分完成（主要交互已实现；去重音和右键菜单未完全对齐） |
 | 主窗口：浏览 / 历史 / 设置三页 | `Sources/EnWallPaper/MainView.swift` | WinUI 3 主窗口 NavigationView 三页；界面中英文 | 已完成（真实 UI 三页启动、浏览/历史/设置验证） |
 | 主窗口报纸式版面浏览：大图、文章式说明、底部横条 | `Sources/EnWallPaper/BrowseView.swift` | WinUI 3 Browse 页以大图、详情栏和底部横向缩略图条实现同等信息结构 | 部分完成（真实 UI 已验证浏览/搜索/选择上墙；版面不逐像素等同） |
-| 浏览搜索与筛选：题材、流派、世纪、画家、国家 | `Sources/EnWallPaper/BrowseView.swift`、`AppModel.swift` | 已实现搜索及题材/流派/画家筛选；世纪/国家筛选未做 | 部分完成（搜索、题材、流派、画家已验证；世纪/国家缺） |
+| 浏览搜索与筛选：题材、流派、世纪、画家、国家 | `Sources/EnWallPaper/BrowseView.swift`、`AppModel.swift` | 搜索及题材/流派/画家/世纪/国家筛选 | 已完成（真实 UI 验证世纪筛选；国家下拉打开无崩溃） |
 | 键盘 ←/→ 翻阅、↩ 设为壁纸，输入框内不触发 | `Sources/EnWallPaper/MainView.swift` | Browse 列表支持 ←/→、Enter | 已完成（列表内真实按键路径已实现；全局快捷键未验证） |
-| 菜单栏面板：当前壁纸、上一张/下一张/随机/保存 | `Sources/EnWallPaper/main.swift` (`MenuPanel`) | 自定义无边框托盘面板；随机/上一张/保存 | 部分完成（三项真实 UI 已验证；当前壁纸图和“下一张”语义未完全对齐） |
+| 菜单栏面板：当前壁纸、上一张/下一张/随机/保存 | `Sources/EnWallPaper/main.swift` (`MenuPanel`) | 自定义无边框托盘面板；当前作品、顺序上一张/下一张、随机、保存 | 已完成（真实 UI 验证 Next 换桌面、重开面板刷新、Open/Quit） |
 | 菜单栏面板：切换来源、画面、展墙、灯光、自动更换间隔 | `Sources/EnWallPaper/main.swift` | 托盘弹出面板提供相同控制 | 已完成（真实 UI 验证控件显示和选择持久化；逐项功能回归待做） |
-| 菜单栏面板“接下来”4 张，点击直接上墙 | `Sources/EnWallPaper/main.swift` | 托盘面板缩略图行 | 计划中 |
+| 菜单栏面板“接下来”4 张，点击直接上墙 | `Sources/EnWallPaper/main.swift` | 托盘面板按当前源顺序显示 4 张缩略图，点击直接上墙 | 已完成（真实 UI 验证 4 张显示；点击缩略图路径未单独验证） |
 | 主窗口源切换按艺术/摄影/本地分组 | `Sources/EnWallPaper/MainView.swift` (`SectionBar`) | WinUI 3 来源菜单按 `SourceGroup` 分组 | 计划中 |
 | 展厅视图：横向展廊，艺术按世纪、摄影按题材分厅 | `Sources/EnWallPaper/ExhibitionView.swift` | WinUI 3 Exhibition 页按世纪/题材分厅，横向滚动展示全部作品，可点击/键盘应用 | 部分完成（分厅、全量浏览和上墙已实现；射灯/说明卡视觉未追平） |
 | 展厅中作品带射灯、画框、展签；单击说明卡、双击上墙 | `Sources/EnWallPaper/ExhibitionView.swift` | 卡片使用策展墙色、缩略图、标题和画家；鼠标/键盘均可上墙 | 部分完成（可上墙；射灯、完整画框和说明卡未做） |
@@ -64,7 +64,7 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | wallcheck：检查所有来源、布局、国家覆盖、样式样张 | `Sources/wallcheck/*.swift` | `EnWallPaper.Check` 控制台：拉来源、渲染样张、跑布局/策展/国家检查 | 部分完成（来源计数和按 macOS 参数/作品生成样张；布局/国家检查未做） |
 | 样张参数：1512×982、scale 1、topInset 33、bottomInset 70；同画同墙/灯 | `Sources/wallcheck/StyleSamples.swift` | `EnWallPaper.Check --styles` 按同名同参数生成，并生成对照用拼图 | 部分完成（作品分配和灯光墙已对齐；渲染效果仍未追平） |
 | 布局检查：展签不压画、不出墙、特殊纵横比 | `Sources/wallcheck/LayoutCheck.swift` | xUnit + Check 共用核心几何检查 | 部分完成（已有几何单元测试；特殊纵横比矩阵未做） |
-| 国家覆盖检查：名画全集每位画家都有国家 | `Sources/wallcheck` (`--countries`)、`Countries.swift` | `EnWallPaper.Check --countries`；失败输出缺漏画家 | 计划中 |
+| 国家覆盖检查：名画全集每位画家都有国家 | `Sources/wallcheck` (`--countries`)、`Countries.swift` | `EnWallPaper.Check countries`；失败输出缺漏画家 | 已完成（本地运行：painters missing country: 0） |
 | 中文繁简转换用于 Wikidata 中文标题 | `Sources/WallCore/Sources.swift` (`simplified`) | Windows 无 `StringTransform`；先做直接显示，若目录含繁体标题则列差距；以后可用内置映射表，不引入未批准依赖 | 部分完成（计划中） |
 | 产品页、App 图标生成、macOS 打包脚本 | `docs/`、`scripts/` | Windows 本轮不动这些共享文件；托盘/应用图标在 `windows/` 内生成或简单矢量绘制 | 不适用 |
 | 安装包、代码签名、上架商店 | — | 本轮不做；只产出 self-contained x64 zip。以后单独评估 MSIX/签名/商店 | 不适用 |

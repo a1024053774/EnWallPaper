@@ -31,7 +31,6 @@ public sealed partial class ExhibitionPage : Page
                 ItemsPanel = (ItemsPanelTemplate)Resources["HorizontalPanel"],
                 SelectionMode = ListViewSelectionMode.None,
                 IsItemClickEnabled = false,
-                Height = 178,
             };
             ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Visible);
             ScrollViewer.SetVerticalScrollBarVisibility(list, ScrollBarVisibility.Disabled);

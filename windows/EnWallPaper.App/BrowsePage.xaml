@@ -11,11 +11,11 @@
         <Grid Grid.Row="0" ColumnSpacing="10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2*" />
-                <ColumnDefinition Width="*.8" />
-                <ColumnDefinition Width="*.8" />
-                <ColumnDefinition Width="*.8" />
-                <ColumnDefinition Width="*.8" />
-                <ColumnDefinition Width="*.8" />
+                <ColumnDefinition Width="0.8*" />
+                <ColumnDefinition Width="0.8*" />
+                <ColumnDefinition Width="0.8*" />
+                <ColumnDefinition Width="0.8*" />
+                <ColumnDefinition Width="0.8*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBox x:Name="SearchBox" Grid.Column="0" PlaceholderText="搜索画家、作品 / Search" TextChanged="FiltersChanged" />

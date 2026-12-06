@@ -60,12 +60,17 @@ public sealed partial class MainWindow : Window
         await ApplyArtworkAsync(Controller.Current, recordHistory: false);
     }
 
-    public async Task PreviousAsync()
+    public async Task PreviousAsync() => await StepAsync(-1);
+
+    public async Task NextAsync() => await StepAsync(1);
+
+    private async Task StepAsync(int delta)
     {
-        SetStatus("正在恢复上一张…… Previous");
+        SetStatus(delta < 0 ? "正在恢复上一张…… Previous" : "正在切换下一张…… Next");
         try
         {
-            var files = await Controller.PreviousAsync();
+            var files = await Controller.StepAsync(delta);
+            _lastAutomatic = DateTimeOffset.Now;
             SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
         }
         catch (Exception ex) { SetStatus("失败 Failed：" + ex.Message); }
@@ -112,6 +117,7 @@ public sealed partial class MainWindow : Window
                 Controller,
                 () => _ = ApplyArtworkAsync(),
                 () => _ = PreviousAsync(),
+                () => _ = NextAsync(),
                 () => _ = SaveOriginalAsync(),
                 OpenMain,
                 Quit,
