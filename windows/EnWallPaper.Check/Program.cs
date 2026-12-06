@@ -141,6 +141,14 @@ switch (command)
         foreach (var artist in missing.Take(200)) Console.WriteLine(artist);
         return missing.Length == 0 ? 0 : 1;
     }
+    case "archive":
+    {
+        var market = args.Length > 1 ? args[1] : "en-US";
+        var month = args.Length > 2 ? args[2] : "2024-05";
+        var list = await SourceCatalog.LoadAsync(SourceID.Bing, new SourceOptions { BingMarket = market, BingMonth = month });
+        Console.WriteLine($"Bing {market} {month}: {list.Count}; first {(list.FirstOrDefault()?.Date)} {(list.FirstOrDefault()?.Title)}");
+        return list.Count == 0 ? 1 : 0;
+    }
     case "sources":
     {
         foreach (var source in Enum.GetValues<SourceID>().Where(s => s != SourceID.Local))
@@ -155,7 +163,7 @@ switch (command)
         break;
     }
     default:
-        Console.Error.WriteLine("usage: EnWallPaper.Check [once|walls|lights|compare|countries|sources] [outDir] [artwork id/title]");
+        Console.Error.WriteLine("usage: EnWallPaper.Check [once|walls|lights|compare|countries|sources|archive] [outDir] [artwork id/title]");
         return 2;
 }
 return 0;
