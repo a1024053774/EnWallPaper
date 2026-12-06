@@ -129,7 +129,7 @@ struct Masthead: View {
                     Button { model.selected = c; tab = .browse } label: {
                         HStack(spacing: 6) {
                             Text(L.t("onTheWall").uppercased()).font(Theme.caps(9.5)).tracking(1.4).foregroundStyle(Theme.muted)
-                            Text(c.title).font(Theme.serif(12.5, italic: true)).lineLimit(1)
+                            Text(c.titleZh.flatMap { L.lang == .zh ? $0 : nil } ?? c.title).font(Theme.serif(12.5, italic: true)).lineLimit(1)
                         }
                     }
                     .buttonStyle(.plain)
