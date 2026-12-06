@@ -106,7 +106,7 @@ public static class Era
     }
 
     /// The century bucket a year belongs to, as its first year: 1889 → 1800. Everything before 1400 is one bucket.
-    public static int Bucket(int year) => year < 1400 ? 1300 : year / 100 * 100;
+    public static int Bucket(int year) => year < 1400 ? 1300 : (year - 1) / 100 * 100;
     public static string Label(int year) => $"{Bucket(year) / 100 + 1}th c.";
 }
 

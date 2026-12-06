@@ -146,4 +146,13 @@ public class PortedRuleTests
         Assert.Equal(["CN"], Countries.Of(new Artwork { Id = "x", Source = SourceID.Masterpieces, Title = "x", ImageUrl = new Uri("file:///x.jpg"), Movement = "Chinese Painting" }));
     }
 
+
+    [Fact]
+    public void EraBucketKeepsCenturyBoundaryYearsInTheirCentury()
+    {
+        Assert.Equal(1400, Era.Bucket(1500));
+        Assert.Equal(1500, Era.Bucket(1501));
+        Assert.Equal(1800, Era.Bucket(1889));
+    }
+
 }
