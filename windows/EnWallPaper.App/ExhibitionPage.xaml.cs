@@ -92,7 +92,7 @@ public sealed partial class ExhibitionPage : Page
 
         return groups.Select(g =>
         {
-            var style = g.Works.Select(a => Curator.Recommend(a).Style).GroupBy(s => s).OrderByDescending(x => x.Count()).First().Key;
+            var style = g.Works.Count == 0 ? GalleryStyle.Floater : g.Works.Select(a => Curator.Recommend(a).Style).GroupBy(s => s).OrderByDescending(x => x.Count()).First().Key;
             return new Room(g.Title, $"{g.Works.Count} 件 works", style, g.Works);
         }).ToList();
     }
