@@ -15,7 +15,7 @@ struct EnWallPaperApp: App {
         .defaultSize(width: 1240, height: 800)
 
         MenuBarExtra {
-            MenuPanel().environmentObject(model)
+            MenuPanel().environmentObject(model).id(model.uiLanguage)
         } label: {
             // The menu-bar label is the one view that stays mounted when the main window is closed; macOS 15–25
             // can translate only inside this task's closure, so the hook lives here rather than in MainView.
