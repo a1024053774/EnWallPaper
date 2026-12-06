@@ -1,0 +1,25 @@
+# Build output
+.build/
+.build-public/
+build/
+.swiftpm/
+*.xcodeproj/
+xcuserdata/
+
+# Local-only sources: never published (see README "本机私有来源")
+Sources/WallCore/Local/
+
+# Private notes and working material
+docs/sources.md
+design/
+research/agy/runs/
+research/agy/manifest.json
+
+# Test output, screenshots and logs
+evidence/
+wallcheck-out/
+/--help/
+
+# Editor and agent settings
+.claude/
+.DS_Store

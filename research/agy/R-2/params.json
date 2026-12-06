@@ -1,0 +1,397 @@
+{
+  "modes": [
+    {
+      "id": "framing_projector",
+      "nameZh": "轮廓切光",
+      "realPractice": "Framing Projector / Contour Spotlight（轮廓投光/切光灯），代表机构与系统：ERCO Eclipse、Roslyn Oxley9 Gallery 黑立方展陈、Amorepacific Museum of Art",
+      "beamShape": {
+        "type": "cropped_rectangle",
+        "origin": "top_center",
+        "widthRatioToArt": 1.02,
+        "heightRatioToArt": 1.02,
+        "hotspotOffsetY": -0.02,
+        "description": "经内部遮光挡片裁切并校正梯形畸变的清晰矩形光斑，严丝合缝贴合画布或画框边缘，墙面几乎无溢光"
+      },
+      "colorTempK": 3000,
+      "wallDarken": {
+        "evStops": -3.2,
+        "contrastRatio": "9.2:1",
+        "ambientMultiplier": 0.109,
+        "tintHexRaw": "#FFB16E",
+        "tintHexAdaptedArt": "#FFECDB",
+        "tintHexAdaptedWall": "#FFDCBE"
+      },
+      "falloff": {
+        "curve": "sharp_plateau",
+        "centerGain": 1.04,
+        "edgeGain": 0.98,
+        "featherPercent": 3,
+        "verticalGradient": 0.04
+      },
+      "shadow": {
+        "directionDeg": 180,
+        "lengthRatioToFrameDepth": 0.15,
+        "blurRatioToFrameDepth": 0.25,
+        "opacity": 0.22,
+        "innerRabbetOpacity": 0.06,
+        "description": "因光束在画框边缘截断，外框投影极短且微弱，强化画作在暗墙上自发光悬浮的错觉"
+      },
+      "bestWalls": [
+        "深灰",
+        "炭黑",
+        "深普鲁士蓝",
+        "暗酒红",
+        "深墨绿"
+      ],
+      "bestWorks": [
+        "巴洛克明暗对照油画",
+        "高饱和现当代抽象画",
+        "古典肖像杰作"
+      ]
+    },
+    {
+      "id": "vault_skylight",
+      "nameZh": "拱顶漫射天窗",
+      "realPractice": "Diffused Vault / Louver Skylight（天窗穿孔反光板与百叶漫射自然光），代表机构：Kimbell Art Museum、Fondation Beyeler、The Menil Collection",
+      "beamShape": {
+        "type": "top_diffuse_gradient",
+        "origin": "top_full_width",
+        "widthRatioToArt": 3.0,
+        "heightRatioToArt": 2.4,
+        "hotspotOffsetY": -0.35,
+        "description": "无窗格硬影与闭合光斑，模拟穿孔铝反光拱顶与遮阳百叶过滤后的大面积银白柔和顶光，自顶向下平缓衰减"
+      },
+      "colorTempK": 5500,
+      "wallDarken": {
+        "evStops": -0.5,
+        "contrastRatio": "1.4:1",
+        "ambientMultiplier": 0.707,
+        "tintHexRaw": "#FFEDDE",
+        "tintHexAdaptedArt": "#FFFAF7",
+        "tintHexAdaptedWall": "#FFF7F0"
+      },
+      "falloff": {
+        "curve": "linear_soft_vertical",
+        "centerGain": 1.02,
+        "edgeGain": 0.92,
+        "featherPercent": 45,
+        "verticalGradient": 0.25
+      },
+      "shadow": {
+        "directionDeg": 180,
+        "lengthRatioToFrameDepth": 0.35,
+        "blurRatioToFrameDepth": 1.4,
+        "opacity": 0.26,
+        "innerRabbetOpacity": 0.1,
+        "description": "极柔和的大半径贴墙环境光遮蔽（AO）软影，下缘略重于上缘，无清晰方向投影边界"
+      },
+      "bestWalls": [
+        "暖白",
+        "石灰白",
+        "浅暖灰",
+        "微纹理石膏灰",
+        "清水混凝土浅灰"
+      ],
+      "bestWorks": [
+        "印象派与后印象派风景",
+        "文艺复兴油画与蛋彩画",
+        "现代色域与极简绘画"
+      ]
+    },
+    {
+      "id": "dark_room_spot",
+      "nameZh": "暗房低照聚光",
+      "realPractice": "Low-Light Dark Room Spotlight（低照度暗房聚光），代表机构：Tate Modern Rothko Room、The Phillips Collection Rothko Room 及 50 lux 纸本水彩保护暗房",
+      "beamShape": {
+        "type": "soft_vertical_ellipse",
+        "origin": "top_center",
+        "widthRatioToArt": 1.25,
+        "heightRatioToArt": 1.35,
+        "hotspotOffsetY": -0.07,
+        "description": "30° 倾角射灯在低照暗房墙面形成的紧凑柔边纵向椭圆光池，亮心微偏画心上方，外缘平缓融进暗墙"
+      },
+      "colorTempK": 2700,
+      "wallDarken": {
+        "evStops": -3.5,
+        "contrastRatio": "11.3:1",
+        "ambientMultiplier": 0.088,
+        "tintHexRaw": "#FFA757",
+        "tintHexAdaptedArt": "#FFE9D5",
+        "tintHexAdaptedWall": "#FFD7B3"
+      },
+      "falloff": {
+        "curve": "gaussian_tight",
+        "centerGain": 1.08,
+        "edgeGain": 0.78,
+        "featherPercent": 28,
+        "verticalGradient": 0.14
+      },
+      "shadow": {
+        "directionDeg": 180,
+        "lengthRatioToFrameDepth": 1.35,
+        "blurRatioToFrameDepth": 0.95,
+        "opacity": 0.48,
+        "innerRabbetOpacity": 0.22,
+        "description": "标准 30° 顶光垂直向下的中度柔化阴影，配合深沉环境墙面营造静谧冥想氛围"
+      },
+      "bestWalls": [
+        "深暖灰",
+        "深炭灰",
+        "深橄榄灰",
+        "暗紫褐",
+        "深墨蓝"
+      ],
+      "bestWorks": [
+        "暗调抽象表现主义（如 Rothko）",
+        "水彩与纸本素描",
+        "浮世绘与古典版画",
+        "夜景与静谧题材"
+      ]
+    },
+    {
+      "id": "side_window",
+      "nameZh": "侧窗北向自然光",
+      "realPractice": "Side-Window Lateral Daylight（侧窗自然采光），代表机构：The Mauritshuis（海牙）、Louisiana Museum of Modern Art（丹麦）",
+      "beamShape": {
+        "type": "lateral_diagonal_wash",
+        "origin": "top_left",
+        "widthRatioToArt": 2.3,
+        "heightRatioToArt": 2.1,
+        "hotspotOffsetY": -0.12,
+        "description": "自画面左侧偏上斜向洒入的柔和北向自然窗光，无锐利窗格硬影，呈从左向右平滑衰减的宽幅渐变光带"
+      },
+      "colorTempK": 7000,
+      "wallDarken": {
+        "evStops": -1.3,
+        "contrastRatio": "2.5:1",
+        "ambientMultiplier": 0.406,
+        "tintHexRaw": "#F5F3FF",
+        "tintHexAdaptedArt": "#FCFCFF",
+        "tintHexAdaptedWall": "#FAFAFF"
+      },
+      "falloff": {
+        "curve": "exponential_lateral",
+        "centerGain": 1.03,
+        "edgeGain": 0.84,
+        "featherPercent": 42,
+        "verticalGradient": 0.16
+      },
+      "shadow": {
+        "directionDeg": 125,
+        "lengthRatioToFrameDepth": 1.65,
+        "blurRatioToFrameDepth": 1.25,
+        "opacity": 0.36,
+        "innerRabbetOpacity": 0.18,
+        "description": "向右下方延展的修长柔和侧向投影，同时在靠窗的左侧画框内槽留下淡淡内影"
+      },
+      "bestWalls": [
+        "灰白",
+        "莫兰迪浅蓝灰",
+        "淡鼠尾草绿",
+        "浅米灰",
+        "中等冷灰"
+      ],
+      "bestWorks": [
+        "荷兰黄金时代风俗画与静物（如 Vermeer）",
+        "北欧风景画",
+        "写实肖像与素雅水彩"
+      ]
+    },
+    {
+      "id": "luminous_ceiling",
+      "nameZh": "发光顶棚",
+      "realPractice": "Luminous Ceiling / Laylight（蚀刻玻璃发光吊顶 / 采光天棚），代表机构：Kunsthaus Bregenz（Peter Zumthor）、National Gallery（London）Wilkins Building",
+      "beamShape": {
+        "type": "uniform_sheet",
+        "origin": "top_full_width",
+        "widthRatioToArt": 4.0,
+        "heightRatioToArt": 3.5,
+        "hotspotOffsetY": -0.45,
+        "description": "全幅极致均质的平面乳白漫射顶光，无聚光热点、无可见边缘，仅在屏幕极顶部微亮"
+      },
+      "colorTempK": 6500,
+      "wallDarken": {
+        "evStops": -0.3,
+        "contrastRatio": "1.2:1",
+        "ambientMultiplier": 0.812,
+        "tintHexRaw": "#FFFEFA",
+        "tintHexAdaptedArt": "#FFFFFE",
+        "tintHexAdaptedWall": "#FFFFFD"
+      },
+      "falloff": {
+        "curve": "ultra_flat",
+        "centerGain": 1.0,
+        "edgeGain": 0.96,
+        "featherPercent": 60,
+        "verticalGradient": 0.12
+      },
+      "shadow": {
+        "directionDeg": 180,
+        "lengthRatioToFrameDepth": 0.25,
+        "blurRatioToFrameDepth": 1.6,
+        "opacity": 0.2,
+        "innerRabbetOpacity": 0.05,
+        "description": "近乎无影的极浅贴墙环境光遮蔽（AO），呈现当代极简白立方的纯粹通透感"
+      },
+      "bestWalls": [
+        "纯白",
+        "乳白",
+        "冷浅灰",
+        "极浅混凝土灰"
+      ],
+      "bestWorks": [
+        "当代极简与几何抽象",
+        "波普艺术",
+        "高明度建筑与摄影作品",
+        "大尺幅现代油画"
+      ]
+    },
+    {
+      "id": "historic_candlelight",
+      "nameZh": "古宅烛暖光",
+      "realPractice": "Historic House Candlelight / Warm Sconce（历史宅邸烛光与低位复古暖光），代表机构：Sir John Soane's Museum 烛光夜场、National Trust（UK）历史庄园",
+      "beamShape": {
+        "type": "low_warm_pool",
+        "origin": "bottom_left",
+        "widthRatioToArt": 1.45,
+        "heightRatioToArt": 1.4,
+        "hotspotOffsetY": 0.18,
+        "description": "模拟案头烛台或低位壁灯由下方偏左漫射的温暖光团，下半画面较暖亮，向外快速径向衰减入深影"
+      },
+      "colorTempK": 2200,
+      "wallDarken": {
+        "evStops": -3.8,
+        "contrastRatio": "13.9:1",
+        "ambientMultiplier": 0.072,
+        "tintHexRaw": "#FF9227",
+        "tintHexAdaptedArt": "#FFD9B3",
+        "tintHexAdaptedWall": "#FFCE9E"
+      },
+      "falloff": {
+        "curve": "inverse_square_radial",
+        "centerGain": 1.06,
+        "edgeGain": 0.72,
+        "featherPercent": 36,
+        "verticalGradient": -0.22
+      },
+      "shadow": {
+        "directionDeg": 35,
+        "lengthRatioToFrameDepth": 1.1,
+        "blurRatioToFrameDepth": 1.45,
+        "opacity": 0.42,
+        "innerRabbetOpacity": 0.14,
+        "description": "低位偏左烛光投出的极柔和偏右上方复古微仰软影，四周保留贴墙暗缝"
+      },
+      "bestWalls": [
+        "深胡桃木褐",
+        "暗绛红",
+        "深墨绿",
+        "古典深赭石",
+        "深暖炭灰"
+      ],
+      "bestWorks": [
+        "17 世纪荷兰与佛兰德斯暗调油画",
+        "古典烛光夜景题材",
+        "重雕花镀金画框古典油画"
+      ]
+    },
+    {
+      "id": "indirect_cove",
+      "nameZh": "穹顶漫反上照",
+      "realPractice": "Indirect Cove / Vault Uplighting（建筑隐蔽凹槽洗顶漫反射），代表机构：Vatican Museums Sistine Chapel（Osram LED4Art）、Neues Museum（Berlin）、Louvre-Lens",
+      "beamShape": {
+        "type": "top_bounce_wash",
+        "origin": "top_cove",
+        "widthRatioToArt": 3.2,
+        "heightRatioToArt": 2.2,
+        "hotspotOffsetY": -0.4,
+        "description": "模拟顶部建筑凹槽先打亮穹顶再均匀回落的全幅柔和二次漫射泛光，顶部最亮且零聚光热点"
+      },
+      "colorTempK": 3000,
+      "wallDarken": {
+        "evStops": -1.0,
+        "contrastRatio": "2.0:1",
+        "ambientMultiplier": 0.5,
+        "tintHexRaw": "#FFB16E",
+        "tintHexAdaptedArt": "#FFECDB",
+        "tintHexAdaptedWall": "#FFDCBE"
+      },
+      "falloff": {
+        "curve": "cosine_soft_top_down",
+        "centerGain": 1.01,
+        "edgeGain": 0.89,
+        "featherPercent": 50,
+        "verticalGradient": 0.28
+      },
+      "shadow": {
+        "directionDeg": 180,
+        "lengthRatioToFrameDepth": 0.45,
+        "blurRatioToFrameDepth": 1.5,
+        "opacity": 0.25,
+        "innerRabbetOpacity": 0.08,
+        "description": "大羽化半径的温和四周贴墙软影（微偏下方），绝无单点射灯硬影，还原古典大厅静谧空间感"
+      },
+      "bestWalls": [
+        "浅米黄",
+        "古典石灰泥",
+        "暖石材灰",
+        "淡卡其",
+        "浅陶土色"
+      ],
+      "bestWorks": [
+        "文艺复兴与新古典主义叙事油画",
+        "壁画风格大画幅古典名作",
+        "宗教与神话主题绘画"
+      ]
+    },
+    {
+      "id": "hybrid_museum",
+      "nameZh": "自然混光",
+      "realPractice": "Hybrid Daylight + Warm Accent LED（5500K 自然漫射天光洗墙基底 + 3000K 暖中性导轨射灯重点提亮），代表机构：Rijksmuseum、National Gallery（London）、Museo del Prado",
+      "beamShape": {
+        "type": "dual_layer_wash_and_ellipse",
+        "origin": "top_center",
+        "widthRatioToArt": 1.45,
+        "heightRatioToArt": 1.55,
+        "hotspotOffsetY": -0.06,
+        "description": "双层复合光场：底层为 5500K 清爽漫射自然环境洗墙（#FFF7F0），顶层叠加 3000K 柔和纵向椭圆重点光提亮画作，形成真实顶级美术馆的冷暖色彩层次"
+      },
+      "colorTempK": 3000,
+      "wallDarken": {
+        "evStops": -2.0,
+        "contrastRatio": "4.0:1",
+        "ambientMultiplier": 0.25,
+        "tintHexRaw": "#FFB16E",
+        "tintHexAdaptedArt": "#FFECDB",
+        "tintHexAdaptedWall": "#FFF7F0"
+      },
+      "falloff": {
+        "curve": "gaussian_soft_over_ambient",
+        "centerGain": 1.07,
+        "edgeGain": 0.86,
+        "featherPercent": 34,
+        "verticalGradient": 0.12
+      },
+      "shadow": {
+        "directionDeg": 180,
+        "lengthRatioToFrameDepth": 1.15,
+        "blurRatioToFrameDepth": 1.05,
+        "opacity": 0.34,
+        "innerRabbetOpacity": 0.15,
+        "description": "由漫射自然环境光冲淡后的柔和 30° 下方投影，兼具立体感与自然空气通透感"
+      },
+      "bestWalls": [
+        "暖灰",
+        "冷灰",
+        "莫兰迪中灰",
+        "浅米白",
+        "复古蓝灰"
+      ],
+      "bestWorks": [
+        "古典油画",
+        "印象派与 19 世纪学院派",
+        "现当代绘画（全时期通用主力）"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,460 @@
+import AppKit
+import ServiceManagement
+import SwiftUI
+import Translation
+import WallCore
+
+/// Tiny UserDefaults helpers for RawRepresentable settings.
+enum Pref {
+    static func get<T: RawRepresentable>(_ k: String, _ d: T) -> T {
+        guard let raw = UserDefaults.standard.object(forKey: k) as? T.RawValue else { return d }
+        return T(rawValue: raw) ?? d
+    }
+    static func set<T: RawRepresentable>(_ k: String, _ v: T) { UserDefaults.standard.set(v.rawValue, forKey: k) }
+    static func get(_ k: String, _ d: String) -> String { UserDefaults.standard.string(forKey: k) ?? d }
+    static func set(_ k: String, _ v: String) { UserDefaults.standard.set(v, forKey: k) }
+    static func getList(_ k: String, _ d: [String]) -> [String] { UserDefaults.standard.stringArray(forKey: k) ?? d }
+}
+
+struct HistoryEntry: Codable, Identifiable, Hashable {
+    var id: String { "\(art.id)@\(appliedAt.timeIntervalSince1970)" }
+    var art: Artwork
+    var appliedAt: Date
+}
+
+enum ToneMode: String, CaseIterable, Identifiable {
+    case system, light, dark
+    var id: String { rawValue }
+}
+
+enum Interval: Int, CaseIterable, Identifiable {
+    case off = 0, m15 = 15, h1 = 60, h3 = 180, h6 = 360, daily = 1440
+    var id: Int { rawValue }
+    var key: String { ["off", "every15m", "every1h", "every3h", "every6h", "daily"][Self.allCases.firstIndex(of: self)!] }
+}
+
+@MainActor
+final class AppModel: ObservableObject {
+    // Settings (persisted in UserDefaults)
+    @Published var source: SourceID = Pref.get("source", .masterpieces) { didSet { Pref.set("source", source); Task { await reload() } } }
+    @Published var bingMarket: String = Pref.get("bingMarket", "zh-CN") {
+        didSet {
+            Pref.set("bingMarket", bingMarket)
+            // Markets were archived from different months; drop a month this market doesn't have.
+            if let m = bingMonth, !(BingMarket.all.first { $0.id == bingMarket }?.archiveMonths.contains(m) ?? false) { bingMonth = nil; return }
+            if source == .bing { Task { await reload() } }
+        }
+    }
+    /// A past month of Bing ("2026-11"); nil is Bing's own last 8 days. Not saved: each launch starts from today.
+    @Published var bingMonth: String? = nil { didSet { if source == .bing { Task { await reload() } } } }
+    @Published var fit: FitMode = Pref.get("fit", .fill) { didSet { Pref.set("fit", fit); redraw() } }
+    /// Light or dark walls: with the Mac's appearance, or always one of them.
+    @Published var toneMode: ToneMode = Pref.get("toneMode", .system) { didSet { Pref.set("toneMode", toneMode); toneChanged() } }
+    /// The wall used for each tone; nil hangs each work on the wall the Curator recommends for it.
+    @Published var lightWall: GalleryStyle? = AppModel.wallPref("lightWall", .light) { didSet { AppModel.setWallPref("lightWall", lightWall); wallChanged(.light) } }
+    @Published var darkWall: GalleryStyle? = AppModel.wallPref("darkWall", .dark) { didSet { AppModel.setWallPref("darkWall", darkWall); wallChanged(.dark) } }
+    /// Size of the work on the wall, relative to how its style hangs it.
+    @Published var artScale: Double = UserDefaults.standard.object(forKey: "artScale") as? Double ?? 1 { didSet { UserDefaults.standard.set(artScale, forKey: "artScale"); redraw() } }
+    /// Whether the Mac is in dark mode right now (kept current by an observer on the app's appearance).
+    @Published private(set) var systemDark = AppModel.isSystemDark()
+    @Published var lighting: Lighting = Pref.get("lighting", .auto) { didSet { Pref.set("lighting", lighting); redraw() } }
+    /// Browse as a newspaper page (one work at a time) or walk the exhibition rooms.
+    @Published var exhibition: Bool = UserDefaults.standard.bool(forKey: "exhibition") { didSet { UserDefaults.standard.set(exhibition, forKey: "exhibition") } }
+    /// The country map instead of the page or the rooms (for lists whose painters have countries).
+    @Published var showMap = false
+    @Published var labelPosition: CaptionPosition = Pref.get("labelPosition", .bottomRight) { didSet { Pref.set("labelPosition", labelPosition); redraw() } }
+    @Published var labelLanguage: CaptionLanguage = Pref.get("labelLanguage", .zhHans) { didSet { Pref.set("labelLanguage", labelLanguage); redraw() } }
+    @Published var uiLanguage: UILanguage = Pref.get("uiLanguage", .zh) { didSet { Pref.set("uiLanguage", uiLanguage); L.lang = uiLanguage; roomsCache = nil } }
+    @Published var interval: Interval = Pref.get("interval", .off) { didSet { Pref.set("interval", interval); lastChange = Date().timeIntervalSince1970 } }
+    @Published var saveFolder: String = Pref.get("saveFolder", FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("EnWallPaper").path) { didSet { Pref.set("saveFolder", saveFolder) } }
+    @Published var localFolders: [String] = Pref.getList("localFolders", ["/System/Library/Desktop Pictures"]) {
+        didSet { UserDefaults.standard.set(localFolders, forKey: "localFolders"); if source == .local { Task { await reload() } } }
+    }
+    var lastChange: Double {
+        get { UserDefaults.standard.double(forKey: "lastChange") }
+        set { UserDefaults.standard.set(newValue, forKey: "lastChange") }
+    }
+
+    // Browse state
+    @Published var items: [Artwork] = [] { didSet { indexItems(); refilter() } }
+    @Published var selected: Artwork?
+    @Published var loading = false
+    @Published var error: String?
+    @Published var genreFilter: String? { didSet { refilter() } }
+    @Published var movementFilter: String? { didSet { refilter() } }
+    @Published var eraFilter: Int? { didSet { refilter() } }         // century bucket, e.g. 1800 = 19th century
+    @Published var artistFilter: String? { didSet { refilter() } }
+    /// ISO country code; a painter filed under two countries shows under both.
+    @Published var countryFilter: String? {
+        didSet {
+            if let c = countryFilter, let a = artistFilter, !Countries.of(a).contains(c) { artistFilter = nil }   // painter of another country
+            refilter()
+        }
+    }
+    @Published var query = "" { didSet { refilter() } }              // search over title and painter, both languages
+
+    /// The browse list after filters and search. Stored, not computed: views read it many times per frame and the
+    /// catalogue has thousands of works.
+    @Published private(set) var visible: [Artwork] = []
+    /// Painter → the name Chinese readers know, from the list's own data.
+    private(set) var artistZh: [String: String] = [:]
+    private var roomsCache: [Room]?
+    private var appearanceWatch: NSKeyValueObservation?
+    private var picks: [String: GalleryStyle] = [:]     // curator's wall per work id; ~0.06 ms each, thousands per render
+
+    // Wallpaper state
+    @Published var current: Artwork?
+    @Published var history: [HistoryEntry] = []
+    @Published var busy = false
+    @Published var toast: String?
+    @Published var translationConfig: TranslationSession.Configuration?
+    @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
+
+    private var timer: Timer?
+
+    private func refilter() {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        visible = items.filter {
+            (genreFilter == nil || $0.genre == genreFilter) && (movementFilter == nil || $0.movement == movementFilter)
+                && (eraFilter == nil || $0.year.map(Era.bucket) == eraFilter) && (artistFilter == nil || $0.artist == artistFilter)
+                && (countryFilter == nil || $0.countries.contains(countryFilter!))
+                && (q.isEmpty || Self.matches($0, q))
+        }
+        roomsCache = nil
+        // Searching "梵高" should open on a Van Gogh, not keep showing a work the filter has hidden.
+        if let s = selected, !visible.isEmpty, !visible.contains(where: { $0.id == s.id }) { selected = visible.first }
+    }
+
+    /// Case- and accent-insensitive, so "durer" finds Dürer and "梵高" finds Van Gogh.
+    static func matches(_ a: Artwork, _ q: String) -> Bool {
+        [a.title, a.titleZh, a.artist, a.artistZh ?? PainterNames.zh(a.artist)].contains { $0?.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+
+    private func indexItems() {
+        var zh: [String: String] = [:]
+        for a in items { if let n = a.artist, let z = a.artistZh, zh[n] == nil { zh[n] = z } }
+        artistZh = zh
+        // Only where most of the list has a known painter (the masterpiece catalogue); in a museum's list a country
+        // filter would quietly hide every work by a painter not in the table.
+        let placed = items.filter { !$0.countries.isEmpty }
+        countries = placed.count * 10 < items.count * 8 ? [] : Dictionary(grouping: placed.flatMap(\.countries), by: { $0 })
+            .compactMap { k, v in Countries.country(k).map { ($0, v.count) } }
+            .sorted { $0.1 > $1.1 }
+        if countries.isEmpty { showMap = false; countryFilter = nil }
+    }
+
+    /// A painter as shown in menus: "梵高" in Chinese, the original name otherwise.
+    func artistName(_ name: String) -> String { L.lang == .zh ? artistZh[name] ?? name : name }
+
+    /// The wall a work hangs on in the exhibition rooms: the wall chosen for the current tone, or the curator's pick.
+    func curatorStyle(_ art: Artwork) -> GalleryStyle {
+        if let fixed = wall(for: tone) { return fixed }
+        if let s = picks[art.id] { return s }
+        let s = Curator.recommend(art, tone: tone).style
+        picks[art.id] = s
+        return s
+    }
+
+    /// Rooms of the exhibition, rebuilt only when the list, filters or interface language change.
+    var rooms: [Room] {
+        if let r = roomsCache { return r }
+        let r = buildRooms()
+        roomsCache = r
+        return r
+    }
+
+    func clearFilters() { genreFilter = nil; movementFilter = nil; eraFilter = nil; artistFilter = nil; countryFilter = nil; query = "" }
+
+    /// Countries of the painters in the list, with how many works each has, most first (computed when the list loads).
+    private(set) var countries: [(Countries.Country, Int)] = []
+
+    /// Painters of one country in the list, most works first.
+    func painters(of country: String) -> [(String, Int)] {
+        Dictionary(grouping: items.filter { $0.countries.contains(country) }.compactMap(\.artist), by: { $0 })
+            .map { ($0.key, $0.value.count) }.sorted { $0.1 > $1.1 }
+    }
+
+    /// Centuries present in the list (ignoring other filters but artist), oldest first.
+    var eras: [(Int, Int)] {
+        Dictionary(grouping: items.filter { artistFilter == nil || $0.artist == artistFilter }.compactMap { $0.year.map(Era.bucket) }, by: { $0 })
+            .map { ($0.key, $0.value.count) }.sorted { $0.0 < $1.0 }
+    }
+
+    /// Painters in the list within the chosen century and country, sorted by name.
+    var artists: [(String, Int)] {
+        Dictionary(grouping: items.filter {
+            (eraFilter == nil || $0.year.map(Era.bucket) == eraFilter) && (countryFilter == nil || $0.countries.contains(countryFilter!))
+        }.compactMap(\.artist), by: { $0 })
+            .map { ($0.key, $0.value.count) }
+            .sorted { artistName($0.0).compare(artistName($1.0), locale: Locale(identifier: L.lang == .zh ? "zh-Hans" : "en")) == .orderedAscending }
+    }
+
+    var nextChangeDate: Date? {
+        interval == .off ? nil : Date(timeIntervalSince1970: lastChange + Double(interval.rawValue) * 60)
+    }
+
+    init() {
+        L.lang = uiLanguage
+        loadHistory()
+        current = history.first?.art
+        Task { await reload() }
+        OfflinePack.shared.resumeIfWanted()
+        // The app follows the Mac's appearance, so its effective appearance changes when the system switches.
+        appearanceWatch = NSApplication.shared.observe(\.effectiveAppearance) { [weak self] _, _ in
+            Task { @MainActor in self?.appearanceChanged() }
+        }
+        timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            Task { @MainActor in await self?.tick() }
+        }
+    }
+
+    // MARK: loading
+
+    private func currentOptions() -> SourceOptions {
+        var opts = SourceOptions()
+        opts.bingMarket = bingMarket
+        opts.bingMonth = bingMonth
+        opts.localFolders = localFolders.map { URL(fileURLWithPath: $0) }
+        return opts
+    }
+
+    func reload() async {
+        loading = true; error = nil
+        let opts = currentOptions()
+        let requested = source
+        let key = ListCache.key(requested, opts)
+        if items.first?.source != requested {
+            // Another source: drop the old list and its filters, and show what we fetched last time while the network catches up.
+            clearFilters()
+            items = ListCache.load(key) ?? []
+            selected = items.first
+        } else if let cached = ListCache.load(key), items.first.map({ a in !cached.contains { $0.id == a.id } }) ?? true {
+            items = cached      // same source, other region or month
+            selected = items.first
+        }
+        do {
+            let list = try await SourceCatalog.load(requested, options: opts)
+            guard requested == source, key == ListCache.key(source, currentOptions()) else { return }   // switched meanwhile
+            if list != items { items = list }
+            ListCache.save(list, key)
+            if selected.map({ s in !list.contains { $0.id == s.id } }) ?? true { selected = list.first }
+            if requested == .natgeo { growNatGeoArchive() }
+        } catch {
+            guard requested == source else { return }
+            if items.isEmpty { self.error = error.localizedDescription }   // with a cached list, keep showing it
+        }
+        loading = false
+    }
+
+    private var archiveTask: Task<Void, Never>?
+
+    /// While National Geographic is open, keep collecting past photos (a page a second) and show them as they come.
+    func growNatGeoArchive() {
+        guard archiveTask == nil else { return }
+        archiveTask = Task { [weak self] in
+            let added = await NatGeoArchive.shared.grow(pages: 40)
+            self?.archiveTask = nil
+            if added > 0, self?.source == .natgeo { await self?.reload() }   // reload starts the next round
+        }
+    }
+
+    var genres: [(String, Int)] {
+        Dictionary(grouping: items.compactMap(\.genre), by: { $0 }).map { ($0.key, $0.value.count) }.sorted { $0.1 > $1.1 }
+    }
+
+    var movements: [(String, Int)] {
+        Dictionary(grouping: items.filter { genreFilter == nil || $0.genre == genreFilter }.compactMap(\.movement), by: { $0 })
+            .map { ($0.key, $0.value.count) }.sorted { $0.1 > $1.1 }
+    }
+
+    // MARK: wallpaper actions
+
+    func apply(_ art: Artwork) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        var o = ApplyOptions()
+        o.fit = fit; o.position = labelPosition; o.language = labelLanguage; o.scale = artScale
+        (o.style, o.lighting) = hanging(for: art)
+        do {
+            let r = try await Wallpaper.apply(art, options: o)
+            current = art
+            lastChange = Date().timeIntervalSince1970
+            history.removeAll { $0.art.id == art.id }
+            history.insert(HistoryEntry(art: art, appliedAt: Date()), at: 0)
+            if history.count > 2000 { history.removeLast(history.count - 2000) }   // searchable, so keep plenty
+            saveHistory()
+            if case .needsDownload(let src) = r.translationNote {
+                translationConfig = .init(source: Locale.Language(identifier: src), target: Locale.Language(identifier: labelLanguage.rawValue))
+            }
+            show(L.t("applied"))
+        } catch {
+            show(error.localizedDescription)
+        }
+    }
+
+    /// The wall and light a work will hang with under the current settings.
+    func hanging(for art: Artwork) -> (GalleryStyle, Lighting) {
+        if let fixed = wall(for: tone) { return (fixed, lighting) }
+        let pick = Curator.recommend(art, tone: tone)
+        return (pick.style, lighting == .auto ? pick.lighting : lighting)
+    }
+
+    // MARK: light and dark walls
+
+    var tone: WallTone {
+        switch toneMode {
+        case .system: systemDark ? .dark : .light
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+
+    func wall(for t: WallTone) -> GalleryStyle? { t == .light ? lightWall : darkWall }
+    func setWall(_ s: GalleryStyle?, for t: WallTone) { if t == .light { lightWall = s } else { darkWall = s } }
+
+    static func isSystemDark() -> Bool {
+        NSApplication.shared.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+    }
+
+    /// Called when the Mac switches between light and dark (or the user picks a tone): the walls follow.
+    func appearanceChanged() {
+        let d = Self.isSystemDark()
+        guard d != systemDark else { return }
+        systemDark = d
+        if toneMode == .system { toneChanged() }
+    }
+
+    private func wallChanged(_ t: WallTone) {
+        guard t == tone else { return }
+        roomsCache = nil
+        redraw()
+    }
+
+    private func toneChanged() {
+        picks = [:]; roomsCache = nil
+        objectWillChange.send()
+        redraw()
+    }
+
+    /// Stored as the style name, or "curated". Older versions kept one wall plus a curated switch; that wall becomes the
+    /// choice for its own tone.
+    static func wallPref(_ key: String, _ t: WallTone) -> GalleryStyle? {
+        let d = UserDefaults.standard
+        if let raw = d.string(forKey: key) { return GalleryStyle(rawValue: raw) }
+        if d.object(forKey: "curated") as? Bool == false, let old = d.string(forKey: "galleryStyle").flatMap(GalleryStyle.init(rawValue:)),
+           old.tone == t { return old }
+        return nil
+    }
+    static func setWallPref(_ key: String, _ s: GalleryStyle?) { UserDefaults.standard.set(s?.rawValue ?? "curated", forKey: key) }
+
+    /// Re-renders the current wallpaper after a display setting changed.
+    func reapply() async {
+        if let c = current { await apply(c) }
+    }
+
+    /// Display settings change from the settings page and the menu-bar panel alike; either way the desktop shows it at once.
+    private func redraw() { Task { await reapply() } }
+
+    /// ← / → in the browse page: the previous or next work in the list (wrapping), without changing the wallpaper.
+    /// A random work from the list, avoiding the last few wallpapers.
+    func shuffle() async {
+        let recent = Set(history.prefix(10).map(\.art.id))
+        let pool = visible.filter { !recent.contains($0.id) }
+        if let pick = (pool.isEmpty ? visible : pool).randomElement() { selected = pick; await apply(pick) }
+    }
+
+    /// The works after the one on the wall, for the menu-bar panel's "up next".
+    func upNext(_ n: Int) -> [Artwork] {
+        let list = visible
+        guard list.count > 1 else { return [] }
+        let base = current.flatMap { c in list.firstIndex { $0.id == c.id } } ?? -1
+        return (1...min(n, list.count - 1)).map { list[(base + $0) % list.count] }
+    }
+
+    /// Steps the selection through the works in the order they are shown: room by room in the exhibition (sorted by
+    /// era or subject), list order on the newspaper page.
+    func moveSelection(_ delta: Int) {
+        let list = exhibition ? rooms.flatMap(\.works) : visible
+        guard !list.isEmpty else { return }
+        let base = selected.flatMap { s in list.firstIndex { $0.id == s.id } } ?? (delta > 0 ? -1 : 0)
+        selected = list[(base + delta + list.count) % list.count]
+    }
+
+    func step(_ delta: Int) async {
+        let list = visible
+        guard !list.isEmpty else { return }
+        let base = current.flatMap { c in list.firstIndex { $0.id == c.id } } ?? (delta > 0 ? -1 : 0)
+        let i = (base + delta + list.count) % list.count
+        selected = list[i]
+        await apply(list[i])
+    }
+
+    func removeHistory(_ entry: HistoryEntry) {
+        history.removeAll { $0.id == entry.id }
+        saveHistory()
+    }
+
+    func save(_ art: Artwork) async {
+        do {
+            let url = try await Wallpaper.save(art, to: URL(fileURLWithPath: saveFolder))
+            show("\(L.t("saved")) \(url.deletingLastPathComponent().lastPathComponent)/\(url.lastPathComponent)")
+        } catch {
+            show(error.localizedDescription)
+        }
+    }
+
+    func translationReady() async {
+        translationConfig = nil
+        await Translator.shared.clear()
+        await reapply()
+    }
+
+    private func tick() async {
+        guard let next = nextChangeDate, Date() >= next, !busy else { return }
+        if source.isDaily && interval == .daily {
+            await reload()           // pick up the new picture of the day
+            if let today = visible.first { selected = today; await apply(today) }
+        } else {
+            await shuffle()
+        }
+    }
+
+    func setLaunchAtLogin(_ on: Bool) {
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch { show(error.localizedDescription) }
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    func show(_ message: String) {
+        toast = message
+        Task { try? await Task.sleep(for: .seconds(3)); if toast == message { toast = nil } }
+    }
+
+    // MARK: history persistence
+
+    private var historyFile: URL {
+        let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("EnWallPaper")
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d.appendingPathComponent("history.json")
+    }
+
+    private func loadHistory() {
+        guard let data = try? Data(contentsOf: historyFile) else { return }
+        // Entry by entry: one that no longer decodes (say, from a source this build does not have) is skipped instead of
+        // emptying the whole history, which the next save would then write over the file.
+        history = ((try? JSONDecoder().decode([Lenient<HistoryEntry>].self, from: data)) ?? []).compactMap(\.value)
+    }
+
+    private func saveHistory() {
+        if let data = try? JSONEncoder().encode(history) { try? data.write(to: historyFile, options: .atomic) }
+    }
+}
+
+/// Decodes a value or nil, so one bad element does not fail the array around it.
+struct Lenient<T: Decodable>: Decodable {
+    let value: T?
+    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+}

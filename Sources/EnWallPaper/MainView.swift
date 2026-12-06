@@ -1,0 +1,173 @@
+import AppKit
+import SwiftUI
+import WallCore
+
+enum Tab: String, CaseIterable { case browse, history, settings }
+
+/// The window is laid out like a broadsheet front page: nameplate, dateline, section bar, then the page itself.
+struct MainView: View {
+    @EnvironmentObject var model: AppModel
+    @StateObject private var tab = Box(Tab.browse)
+    @StateObject private var keys = Box<Any?>(nil)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Masthead(tab: $tab.value)
+            SectionBar(tab: $tab.value)
+            Group {
+                switch tab.value {
+                case .browse: BrowseView()
+                case .history: HistoryView(tab: $tab.value)
+                case .settings: SettingsView()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(.horizontal, 28)
+        .background(Theme.paper)
+        .foregroundStyle(Theme.ink)
+        .overlay(alignment: .bottom) { Toast() }
+        .frame(minWidth: 1040, minHeight: 680)
+        .focusEffectDisabled()
+        .onAppear { keys.value = keys.value ?? NSEvent.addLocalMonitorForEvents(matching: .keyDown) { handleKey($0) } }
+        .onDisappear { if let m = keys.value { NSEvent.removeMonitor(m); keys.value = nil } }
+        .translationTask(model.translationConfig) { session in
+            do {
+                try await session.prepareTranslation()
+                await model.translationReady()
+            } catch {
+                NSLog("EnWallPaper translation prepare failed: %@", String(describing: error))
+                await MainActor.run {
+                    model.translationConfig = nil
+                    model.show("\(L.t("translationUnavailable")): \(error.localizedDescription)")
+                }
+            }
+        }
+        .id(model.uiLanguage)   // re-render every string when the interface language changes
+    }
+}
+
+extension MainView {
+    /// ← → leaf through the works, ↩ hangs the selected one. Only in the browse page of this window, and not while
+    /// typing (the search box needs its arrow keys).
+    func handleKey(_ e: NSEvent) -> NSEvent? {
+        guard tab.value == .browse, e.window?.identifier?.rawValue.hasPrefix("main") ?? false || e.window?.title == "EnWallPaper",
+              e.modifierFlags.intersection([.command, .option, .control]).isEmpty,
+              !(e.window?.firstResponder is NSText) else { return e }
+        switch e.keyCode {
+        case 123: model.moveSelection(-1)
+        case 124: model.moveSelection(1)
+        case 36, 76: if let s = model.selected { Task { await model.apply(s) } }
+        default: return e
+        }
+        return nil
+    }
+}
+
+struct Masthead: View {
+    @EnvironmentObject var model: AppModel
+    @Binding var tab: Tab
+
+    static var issue: Int { Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1 }
+    static var dateline: String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: L.lang == .zh ? "zh_CN" : "en_US")
+        f.dateFormat = L.lang == .zh ? "y年M月d日 EEEE" : "EEEE, MMMM d, y"
+        return f.string(from: Date())
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Ears: edition on the left, the pages on the right, title centred between them.
+            ZStack {
+                VStack(spacing: 2) {
+                    Text(L.t("paperName")).font(L.lang == .zh ? Theme.serif(38, weight: .black) : Theme.masthead(44))
+                        .tracking(L.lang == .zh ? 6 : 0)
+                    Text(L.t("paperMotto")).font(Theme.serif(11.5, italic: true)).foregroundStyle(Theme.muted)
+                }
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("ENWALLPAPER").font(Theme.caps(9.5)).tracking(2)
+                        Text("\(L.t("vol")) · \(String(format: L.t("no"), Self.issue))").font(Theme.serif(11)).foregroundStyle(Theme.muted)
+                    }
+                    .padding(8)
+                    .overlay(Rectangle().stroke(Theme.ink, lineWidth: 0.8))
+                    Spacer()
+                    HStack(spacing: 18) {
+                        ForEach(Tab.allCases, id: \.self) { t in
+                            Button(L.t(t.rawValue)) { tab = t }.buttonStyle(QuietButtonStyle(active: tab == t))
+                        }
+                    }
+                }
+            }
+            .padding(.top, 34).padding(.bottom, 12)
+
+            DoubleRule()
+            HStack(spacing: 14) {
+                Text(Self.dateline).font(Theme.serif(12))
+                Spacer()
+                if model.busy || model.loading {
+                    ProgressView().controlSize(.small).scaleEffect(0.7)
+                    Text(L.t("loading")).font(Theme.serif(11.5, italic: true)).foregroundStyle(Theme.muted)
+                }
+                if let c = model.current {
+                    Button { model.selected = c; tab = .browse } label: {
+                        HStack(spacing: 6) {
+                            Text(L.t("onTheWall").uppercased()).font(Theme.caps(9.5)).tracking(1.4).foregroundStyle(Theme.muted)
+                            Text(c.title).font(Theme.serif(12.5, italic: true)).lineLimit(1)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .frame(maxWidth: 420, alignment: .trailing)
+                }
+            }
+            .padding(.vertical, 7)
+            InkRule(weight: 0.7)
+        }
+    }
+}
+
+/// Sources as newspaper sections, grouped under small-caps department heads.
+struct SectionBar: View {
+    @EnvironmentObject var model: AppModel
+    @Binding var tab: Tab
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    ForEach(SourceGroup.allCases, id: \.self) { g in
+                        HStack(spacing: 14) {
+                            Text(L.t(g.rawValue).uppercased()).font(Theme.caps(9)).tracking(1.6).foregroundStyle(Theme.faint)
+                            ForEach(SourceID.allCases.filter { $0.group == g }) { s in
+                                Button(L.source(s)) { model.source = s; tab = .browse }
+                                    .buttonStyle(QuietButtonStyle(active: model.source == s && tab == .browse))
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        if g != SourceGroup.allCases.last { Rectangle().fill(Theme.hairline).frame(width: 1, height: 16) }
+                    }
+                }
+                .padding(.vertical, 10)
+            }
+            .scrollIndicators(.never)
+            DoubleRule()
+        }
+    }
+}
+
+struct Toast: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        if let t = model.toast {
+            Text(t)
+                .font(Theme.serif(12.5))
+                .foregroundStyle(Theme.paper)
+                .padding(.horizontal, 16).padding(.vertical, 9)
+                .background(Theme.ink)
+                .padding(.bottom, 22)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .animation(.spring(duration: 0.35), value: model.toast)
+        }
+    }
+}

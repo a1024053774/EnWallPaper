@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnWallPaper · 墙上画报：把美术馆的一面墙挂在 Mac 桌面上</title>
+<meta name="description" content="原生 macOS 壁纸 App：每天从名画和摄影里挑一幅，按真实美术馆的做法挂上墙、打好光、配一张展签。21 种展墙，14 种打光，免费开源。">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="EnWallPaper · 墙上画报">
+<meta property="og:description" content="把美术馆的一面墙挂在 Mac 桌面上。">
+<meta property="og:image" content="assets/hero-dark.jpg">
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="masthead">
+  <div class="wrap masthead-row">
+    <a class="nameplate" href="./" aria-label="EnWallPaper 首页">
+      <span class="nameplate-en">ENWALLPAPER</span>
+      <span class="nameplate-zh">墙上画报</span>
+    </a>
+    <nav aria-label="页面">
+      <a href="#walls">展墙</a>
+      <a href="#lights">打光</a>
+      <a href="#app">App</a>
+      <a href="#install">安装</a>
+      <a href="https://github.com/a1024053774/EnWallPaper">GitHub</a>
+    </nav>
+  </div>
+  <div class="wrap rule" aria-hidden="true"></div>
+</header>
+
+<main id="main">
+
+<section class="hero wrap">
+  <div class="hero-text">
+    <h1>把美术馆的一面墙，<br>挂在你的桌面上</h1>
+    <p class="lede">EnWallPaper 是一个原生 macOS 壁纸 App。每天从名画和摄影里挑一幅，按真实美术馆的做法挂上墙、打好光，旁边配一张展签，告诉你画的是什么。</p>
+    <div class="actions">
+      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/latest">下载 EnWallPaper 0.1.0</a>
+      <a class="link" href="https://github.com/a1024053774/EnWallPaper">在 GitHub 看源码</a>
+    </div>
+    <p class="fine">macOS 26.4 或更新 · 2.2 MB · 免费，MIT 开源 · 没有经过 Apple 公证，第一次打开要右键 → 打开（<a href="#install">怎么做</a>）</p>
+  </div>
+
+  <figure class="hero-figure">
+    <div class="tone-frame">
+      <img class="tone-light" src="assets/hero-light.jpg" width="1512" height="982" alt="壁纸效果：莫奈《日出·印象》挂在浅灰绿色的墙上，金色画框，右边是一张展签">
+      <img class="tone-dark" src="assets/hero-dark.jpg" width="1512" height="982" alt="壁纸效果：同一幅《日出·印象》挂在墨绿色的墙上，画框上方一盏黄铜画灯，右边是一张展签">
+    </div>
+    <figcaption>
+      <span>同一幅画，墙跟着 Mac 的深浅色换：浅色时挂在灰绿墙上（参考普拉多），深色时换到墨绿墙和画灯下（参考弗里克收藏馆）。</span>
+      <span class="tone-switch" role="group" aria-label="墙面深浅">
+        <button type="button" data-tone="system" aria-pressed="true">跟随系统</button>
+        <button type="button" data-tone="light" aria-pressed="false">浅色</button>
+        <button type="button" data-tone="dark" aria-pressed="false">深色</button>
+      </span>
+    </figcaption>
+  </figure>
+</section>
+
+<section class="facts wrap" aria-label="主要功能">
+  <dl>
+    <div><dt>名画全集</dt><dd>116 位画家的 2,643 幅代表作，公有领域，图片来自维基共享资源。可按年代、画家、流派、题材和国家浏览。</dd></div>
+    <div><dt>每日摄影</dt><dd>国家地理每日一图、Bing 每日（12 个地区，可翻看往月）、维基共享资源每日图片。</dd></div>
+    <div><dt>四座博物馆</dt><dd>大都会、芝加哥艺术博物馆、克利夫兰艺术博物馆、荷兰国立博物馆的开放馆藏。</dd></div>
+    <div><dt>展签</dt><dd>画家、标题、年代和一段说明，放在画框旁边，不压画。可用原文、中、英、日、法、德显示，翻译在本机离线完成。</dd></div>
+  </dl>
+</section>
+
+<section id="walls" class="walls wrap">
+  <header class="section-head">
+    <h2>21 面墙，取自真实的展厅</h2>
+    <p>墙色参考荷兰国立博物馆、普拉多、弗里克收藏馆、卢浮宫这些馆的实际做法；色值是根据公开资料估计的，调研报告在仓库的 <code>research/agy</code>。不想自己挑，就选"按作品"：梵高挂夜蓝墙配射灯，伦勃朗进古典沙龙配画灯，北斋挂在和纸上。</p>
+  </header>
+
+  <h3 class="group-title">浅色 <span>10</span></h3>
+  <ul class="wall-grid">
+    <li><img src="assets/walls/floater.jpg" width="640" height="416" loading="lazy" alt=""><b>暖灰浮框</b><span>石灰墙，胡桃木浮框</span></li>
+    <li><img src="assets/walls/whiteCube.jpg" width="640" height="416" loading="lazy" alt=""><b>白立方</b><span>暖白墙，细橡木框，下宽上窄的卡纸</span></li>
+    <li><img src="assets/walls/washi.jpg" width="640" height="416" loading="lazy" alt=""><b>和纸</b><span>和纸墙，桧木细框，适合浮世绘和水墨</span></li>
+    <li><img src="assets/walls/concrete.jpg" width="640" height="416" loading="lazy" alt=""><b>清水混凝土</b><span>模板清水墙，无框面板</span></li>
+    <li><img src="assets/walls/gallery.jpg" width="640" height="416" loading="lazy" alt=""><b>美术馆灰</b><span>参考荷兰国立博物馆新馆的浅暖灰</span></li>
+    <li><img src="assets/walls/linen.jpg" width="640" height="416" loading="lazy" alt=""><b>亚麻金框</b><span>参考巴恩斯基金会的亚麻布墙</span></li>
+    <li><img src="assets/walls/sage.jpg" width="640" height="416" loading="lazy" alt=""><b>灰绿</b><span>参考普拉多的浅灰绿墙</span></li>
+    <li><img src="assets/walls/stone.jpg" width="640" height="416" loading="lazy" alt=""><b>石灰华</b><span>参考金贝尔美术馆，拱顶天光</span></li>
+    <li><img src="assets/walls/dove.jpg" width="640" height="416" loading="lazy" alt=""><b>鸽灰</b><span>带紫调的暖鸽灰，柔光洗墙</span></li>
+    <li><img src="assets/walls/oak.jpg" width="640" height="416" loading="lazy" alt=""><b>白橡木</b><span>浅橡木板墙，黑框白卡纸</span></li>
+  </ul>
+
+  <h3 class="group-title">深色 <span>11</span></h3>
+  <ul class="wall-grid">
+    <li><img src="assets/walls/salon.jpg" width="640" height="416" loading="lazy" alt=""><b>古典沙龙</b><span>按画作主色挑深色墙，金色雕花框</span></li>
+    <li><img src="assets/walls/darkroom.jpg" width="640" height="416" loading="lazy" alt=""><b>暗房</b><span>炭黑墙，黑金属框，宽白卡纸</span></li>
+    <li><img src="assets/walls/midnight.jpg" width="640" height="416" loading="lazy" alt=""><b>夜蓝</b><span>深夜蓝墙，黄铜内衬浮框</span></li>
+    <li><img src="assets/walls/brick.jpg" width="640" height="416" loading="lazy" alt=""><b>红砖 Loft</b><span>刷白缝的红砖墙，黑框白卡纸</span></li>
+    <li><img src="assets/walls/slats.jpg" width="640" height="416" loading="lazy" alt=""><b>木格栅</b><span>橡木格栅墙，黑框象牙卡纸</span></li>
+    <li><img src="assets/walls/slate.jpg" width="640" height="416" loading="lazy" alt=""><b>灰蓝</b><span>参考大都会欧洲绘画厅的海牙蓝</span></li>
+    <li><img src="assets/walls/oxblood.jpg" width="640" height="416" loading="lazy" alt=""><b>酒红</b><span>参考卢浮宫、普拉多的织物深红墙</span></li>
+    <li><img src="assets/walls/forest.jpg" width="640" height="416" loading="lazy" alt=""><b>墨绿</b><span>参考弗里克收藏馆，金框画灯</span></li>
+    <li><img src="assets/walls/brinjal.jpg" width="640" height="416" loading="lazy" alt=""><b>茄紫</b><span>深茄紫墙，暖色低照</span></li>
+    <li><img src="assets/walls/rijks.jpg" width="640" height="416" loading="lazy" alt=""><b>国立炭灰</b><span>参考荷兰国立博物馆荣誉厅</span></li>
+    <li><img src="assets/walls/walnut.jpg" width="640" height="416" loading="lazy" alt=""><b>胡桃木护墙</b><span>护墙板，金框，壁灯烛光</span></li>
+  </ul>
+  <p class="note">画作大小可以在 60% 到 125% 之间调；墙面深浅可以跟随系统，也可以固定浅色或深色。</p>
+</section>
+
+<section id="lights" class="lights wrap">
+  <header class="section-head">
+    <h2>14 种打光</h2>
+    <p>灯具画在墙上，光同时落在墙、画框和画面上。下面是同一幅《星夜》在灰蓝墙上换不同的灯；第 14 种是"跟随展墙"，每面墙用自己的默认灯。</p>
+  </header>
+  <figure class="light-stage">
+    <img id="light-image" src="assets/lights/spot.jpg" width="1200" height="779" alt="灰蓝墙上的《星夜》，射灯照明">
+    <figcaption>
+      <div class="light-list" role="group" aria-label="打光方式">
+        <button type="button" data-light="off" data-note="均匀照明，没有光斑" aria-pressed="false">关</button>
+        <button type="button" data-light="wash" data-note="顶部导轨灯均匀洗亮整面墙" aria-pressed="false">柔光洗墙</button>
+        <button type="button" data-light="spot" data-note="暖色射灯照亮画作，四周渐暗；宽幅作品自动用 2～3 盏" aria-pressed="true">射灯</button>
+        <button type="button" data-light="pictureLight" data-note="画框上方的黄铜画灯，光从上往下洒在画面上" aria-pressed="false">画灯</button>
+        <button type="button" data-light="skylight" data-note="斜上方的冷色自然光" aria-pressed="false">天光</button>
+        <button type="button" data-light="framing" data-note="投影灯按画框切出光形，墙面压暗约三档" aria-pressed="false">轮廓切光</button>
+        <button type="button" data-light="vault" data-note="拱顶缝隙洒下的柔和天光，上亮下暗" aria-pressed="false">拱顶天光</button>
+        <button type="button" data-light="darkSpot" data-note="暖色窄光，四周几乎全暗" aria-pressed="false">暗房低照</button>
+        <button type="button" data-light="sideWindow" data-note="左侧北窗的冷白光，向右渐暗" aria-pressed="false">侧窗北光</button>
+        <button type="button" data-light="luminous" data-note="整片发光顶棚，几乎没有阴影" aria-pressed="false">发光顶棚</button>
+        <button type="button" data-light="candle" data-note="左下壁灯的暖烛光，房间昏暗" aria-pressed="false">烛光</button>
+        <button type="button" data-light="cove" data-note="从顶部灯槽反射下来的暖光" aria-pressed="false">穹顶漫反</button>
+        <button type="button" data-light="hybrid" data-note="天光打底，再加一盏射灯突出画面" aria-pressed="false">自然混光</button>
+      </div>
+      <p id="light-note" aria-live="polite">暖色射灯照亮画作，四周渐暗；宽幅作品自动用 2～3 盏</p>
+    </figcaption>
+  </figure>
+</section>
+
+<section id="app" class="app wrap">
+  <header class="section-head">
+    <h2>App 里能做什么</h2>
+  </header>
+
+  <figure class="shot">
+    <img src="assets/shots/exhibition.jpg" width="1372" height="891" loading="lazy" alt="App 的展厅视图：墨绿色展墙上一排画作，每幅在一盏射灯下，中间是《蒙娜丽莎》">
+    <figcaption><b>展厅。</b>浏览时可以横向走过一条展廊：艺术按世纪分厅，摄影按题材分厅，每个厅挂它多数作品适合的墙。单击看说明，双击设为壁纸，← → 翻阅。</figcaption>
+  </figure>
+
+  <figure class="shot">
+    <img src="assets/shots/map.jpg" width="1372" height="891" loading="lazy" alt="App 的地图视图：欧洲上每个国家一个圆点，选中荷兰后右侧列出 252 件作品和 9 位画家">
+    <figcaption><b>按国家看。</b>地图上 22 个国家各一个圆点，大小按作品数。点一个国家看它的画家和作品，点画家回到展厅筛到这位画家。和两个国家都关系很深的画家两边都列，比如毕加索在西班牙和法国。</figcaption>
+  </figure>
+
+  <figure class="shot">
+    <img src="assets/shots/settings.jpg" width="1372" height="891" loading="lazy" alt="App 的设置页：画作大小滑块、墙面深浅（跟随系统、浅色、深色），以及浅色、深色两组展墙">
+    <figcaption><b>设置。</b>画作大小、墙面深浅、浅色和深色各自的展墙、打光、自动更换（每 15 分钟到每天）。菜单栏面板里也能换图、换墙、调大小。</figcaption>
+  </figure>
+
+  <ul class="more">
+    <li><b>离线包</b>：把名画全集和已收集的国家地理往期缩略图下载到本机，之后浏览不需要网络。</li>
+    <li><b>历史</b>：上过墙的作品按今天、昨天、本周、各月分组，可以搜索。</li>
+    <li><b>本地文件夹</b>：也可以用你自己的图片。</li>
+    <li><b>保存原图</b>：存到"图片"文件夹，位置可改。</li>
+  </ul>
+</section>
+
+<section id="sources" class="sources wrap">
+  <header class="section-head">
+    <h2>图从哪里来</h2>
+    <p>所有来源都不需要账号或密钥。App 只读取这些机构公开的页面和接口；照片和画作的版权归作者和收藏机构，App 不打包任何受版权保护的图片或文字。</p>
+  </header>
+  <table>
+    <thead><tr><th scope="col">来源</th><th scope="col">内容</th></tr></thead>
+    <tbody>
+      <tr><td>名画全集</td><td>元数据来自 Wikidata（CC0），图片来自维基共享资源，只收公有领域作品，目录随 App 打包</td></tr>
+      <tr><td>大都会、芝加哥、克利夫兰、荷兰国立博物馆</td><td>各馆的开放 API</td></tr>
+      <tr><td>国家地理</td><td>每日一图页面；往期在你的 Mac 上慢慢收集（每秒读一页），不随 App 打包</td></tr>
+      <tr><td>Bing 每日</td><td>最近 8 天来自 Bing；往月来自开源存档 Bing-Wallpaper-Archive，美国区从 2010 年 1 月起</td></tr>
+      <tr><td>维基共享资源每日图片</td><td>最近 8 天</td></tr>
+      <tr><td>本地文件夹</td><td>默认系统壁纸目录，可添加</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="install" class="install wrap">
+  <header class="section-head">
+    <h2>安装</h2>
+  </header>
+  <ol>
+    <li>在 <a href="https://github.com/a1024053774/EnWallPaper/releases/latest">GitHub Releases</a> 下载 <code>EnWallPaper-0.1.0.zip</code>，解压，把 EnWallPaper 拖进"应用程序"。</li>
+    <li>App 没有经过 Apple 公证。第一次打开时，在"应用程序"里右键 EnWallPaper → 打开；或者在"系统设置 → 隐私与安全性"里点"仍要打开"。</li>
+    <li>需要 macOS 26.4 或更新。界面有中文和英文。</li>
+  </ol>
+  <p>想自己编译：装好 Command Line Tools 后运行 <code>scripts/build-app.sh --install</code>。</p>
+  <p class="actions"><a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/latest">下载 EnWallPaper 0.1.0</a></p>
+</section>
+
+</main>
+
+<footer class="wrap footer">
+  <p>EnWallPaper · MIT 许可 · <a href="https://github.com/a1024053774/EnWallPaper">源码</a> · <a href="https://github.com/a1024053774/EnWallPaper/issues">反馈问题</a></p>
+  <p>页面上的画作均为公有领域作品。地图截图来自 Apple 地图。</p>
+</footer>
+
+<script>
+  // Wall tone: follow the system, or show one tone, like the setting in the app.
+  const root = document.documentElement;
+  for (const b of document.querySelectorAll('.tone-switch button')) {
+    b.addEventListener('click', () => {
+      const t = b.dataset.tone;
+      if (t === 'system') root.removeAttribute('data-tone'); else root.dataset.tone = t;
+      for (const o of document.querySelectorAll('.tone-switch button')) o.setAttribute('aria-pressed', String(o === b));
+    });
+  }
+  // Lighting: swap the render and its note.
+  const img = document.getElementById('light-image'), note = document.getElementById('light-note');
+  for (const b of document.querySelectorAll('.light-list button')) {
+    b.addEventListener('click', () => {
+      img.src = `assets/lights/${b.dataset.light}.jpg`;
+      img.alt = `灰蓝墙上的《星夜》，${b.textContent}`;
+      note.textContent = b.dataset.note;
+      for (const o of document.querySelectorAll('.light-list button')) o.setAttribute('aria-pressed', String(o === b));
+    });
+  }
+</script>
+</body>
+</html>

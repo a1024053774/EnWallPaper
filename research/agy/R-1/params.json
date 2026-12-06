@@ -1,0 +1,140 @@
+{
+  "lightWalls": [
+    {
+      "name": "Beyeler Plaster",
+      "nameZh": "贝耶勒白灰泥",
+      "hex": "#F3F2EE",
+      "material": "涂料（哑光白石灰灰泥）",
+      "frame": "哑光黑细框或原木白橡浮框",
+      "light": "3800K 顶部漫射自然天光，均匀低对比洗墙"
+    },
+    {
+      "name": "White Cube Soft",
+      "nameZh": "白立方柔白",
+      "hex": "#E8E3DC",
+      "material": "涂料（超哑光乳胶漆）",
+      "frame": "黑色细框或宽白卡纸配哑黑/拉丝铝框",
+      "light": "3500K 中性均匀洗墙光，柔弱下投影"
+    },
+    {
+      "name": "Kimbell Travertine",
+      "nameZh": "金贝尔洞石",
+      "hex": "#E2D8C5",
+      "material": "石（未填缝意大利洞石）",
+      "frame": "古铜金框或深棕胡桃木框",
+      "light": "3300K 拱顶银灰漫射天光，保留微弱石材孔隙侧影"
+    },
+    {
+      "name": "Barnes Linen",
+      "nameZh": "巴恩斯亚麻",
+      "hex": "#CFC3AF",
+      "material": "织物（比利时亚麻墙布）",
+      "frame": "古典雕花金框或做旧胡桃木框",
+      "light": "3000K 温暖柔光顶射灯，轻度中心渐晕"
+    },
+    {
+      "name": "NPG Dove Tale",
+      "nameZh": "肖像馆鸽灰粉",
+      "hex": "#BBB1AB",
+      "material": "涂料（哑光粉质漆）",
+      "frame": "哑光香槟金框或炭黑木框",
+      "light": "3000K 柔和偏暖射灯，低反差光晕"
+    },
+    {
+      "name": "Prado Mist Sage",
+      "nameZh": "普拉多雾灰绿",
+      "hex": "#C2C9BF",
+      "material": "涂料（哑光矿物漆）",
+      "frame": "复古哑金框或深橄榄棕木框",
+      "light": "3200K 中性微暖天光，中等柔和投影"
+    },
+    {
+      "name": "Ando Fair Concrete",
+      "nameZh": "安藤清水混凝土",
+      "hex": "#B8B9B6",
+      "material": "混凝土（细腻清水混凝土）",
+      "frame": "极细哑光黑金属框或黑色浮框",
+      "light": "3800K-4000K 冷中性线性洗墙光，利落投影"
+    },
+    {
+      "name": "Gallery White Oak",
+      "nameZh": "展厅白橡木",
+      "hex": "#D4BC9A",
+      "material": "木（哑光直纹白橡木板）",
+      "frame": "哑黑细木框或原木浮框（配宽白卡纸）",
+      "light": "3000K-3200K 柔和暖白漫射光，低眩光"
+    }
+  ],
+  "darkWalls": [
+    {
+      "name": "Louvre Crimson",
+      "nameZh": "卢浮宫绯红",
+      "hex": "#5B2224",
+      "material": "织物（暗纹丝绸锦缎）",
+      "frame": "古典雕花鎏金框（antique gilt）",
+      "light": "2800K-3000K 暖白聚光射灯（R9 90+），明显椭圆渐晕"
+    },
+    {
+      "name": "NPG Brinjal",
+      "nameZh": "肖像馆茄紫",
+      "hex": "#513438",
+      "material": "涂料（哑光粉质漆）",
+      "frame": "复古浅金框或乌木镶金边框",
+      "light": "2900K 温暖聚光灯，中等暗角"
+    },
+    {
+      "name": "Frick Smoked Walnut",
+      "nameZh": "弗里克胡桃木",
+      "hex": "#3A2B22",
+      "material": "木（哑光胡桃木护墙板）",
+      "frame": "古典鎏金框或黑金双色框",
+      "light": "2700K 暖调低照度射灯，柔和木纹高光"
+    },
+    {
+      "name": "Frick Velvet Green",
+      "nameZh": "弗里克丝绒绿",
+      "hex": "#293D34",
+      "material": "织物（深绿真丝天鹅绒）",
+      "frame": "华丽古典金框或古铜金框",
+      "light": "2800K-3000K 暖白聚光灯，微弱丝绒绒面漫反射"
+    },
+    {
+      "name": "Met Hague Blue",
+      "nameZh": "大都会海牙蓝",
+      "hex": "#3D4E57",
+      "material": "涂料（哑光粉质漆）",
+      "frame": "暖古铜金框或哑光胡桃木框",
+      "light": "3000K 聚焦射灯，柔和椭圆光晕"
+    },
+    {
+      "name": "Louvre Midnight",
+      "nameZh": "卢浮宫午夜蓝",
+      "hex": "#212E3C",
+      "material": "涂料（超哑光矿物漆）",
+      "frame": "复古鎏金框或黑侧边金正面浮框",
+      "light": "3000K-3200K 定向精准聚光，深邃四周暗角"
+    },
+    {
+      "name": "Rijks Black Grey",
+      "nameZh": "国立炭黑灰",
+      "hex": "#424346",
+      "material": "石（深灰砂岩灰泥/矿物漆）",
+      "frame": "古典金框、乌木黑框或细金浮框",
+      "light": "3200K 模拟北向自然光的定向射灯，低眩光"
+    },
+    {
+      "name": "Rothko Dark Concrete",
+      "nameZh": "罗斯科暗混凝土",
+      "hex": "#28292C",
+      "material": "混凝土（深炭灰哑光混凝土）",
+      "frame": "极细炭黑浮框或无框微阴影",
+      "light": "3000K 低照度收敛顶光，轻微中心照亮"
+    }
+  ],
+  "scale": {
+    "min": 35,
+    "default": 62,
+    "max": 82,
+    "note": "单位：百分比（%，对应小数比例 0.35 / 0.62 / 0.82），表示画框外沿总高度占屏幕总高度的比例。default=62% 贴近黄金分割与博物馆三分之二占比并避让 macOS 顶部菜单栏（约 3%）与底部 Dock（约 7%-10%）。对超宽横幅画作建议同步限制画框外沿宽度 <= 屏幕宽度的 80%-84%（右侧有展签时额外预留 6%-10%），并将画框垂直中心较几何中心上移约 2%-3%。"
+  }
+}

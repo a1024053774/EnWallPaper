@@ -1,0 +1,61 @@
+#!/bin/zsh
+# Builds EnWallPaper.app into ./build (release, ad-hoc signed).
+# Usage: scripts/build-app.sh [--install] [--public]
+#   --public  build without the git-ignored local sources (Sources/WallCore/Local/) and zip it for a GitHub release
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+INSTALL=0; PUBLIC=0
+for a in "$@"; do
+    case "$a" in --install) INSTALL=1 ;; --public) PUBLIC=1 ;; *) echo "unknown option $a"; exit 2 ;; esac
+done
+BUILD=(swift build -c release)
+if (( PUBLIC )); then
+    export ENWALLPAPER_PUBLIC=1
+    BUILD+=(--build-path .build-public)   # its own build folder, so the local and public builds never share objects
+fi
+"${BUILD[@]}" --product EnWallPaper
+BIN="$("${BUILD[@]}" --show-bin-path)/EnWallPaper"
+
+APP=build/EnWallPaper.app
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN" "$APP/Contents/MacOS/EnWallPaper"
+[[ -f Resources/AppIcon.icns ]] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+cp Sources/WallCore/Resources/masterpieces.json "$APP/Contents/Resources/"
+
+cat > "$APP/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>local.enwallpaper</string>
+    <key>CFBundleName</key><string>EnWallPaper</string>
+    <key>CFBundleDisplayName</key><string>EnWallPaper</string>
+    <key>CFBundleExecutable</key><string>EnWallPaper</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>26.4</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.lifestyle</string>
+    <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+
+codesign --force --sign - "$APP"
+echo "Built $APP"
+
+if (( PUBLIC )); then
+    if nm "$APP/Contents/MacOS/EnWallPaper" 2>/dev/null | grep -q LocalSource; then echo "public build still contains local sources"; exit 1; fi
+    VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")
+    (cd build && rm -f "EnWallPaper-$VERSION.zip" && ditto -c -k --keepParent EnWallPaper.app "EnWallPaper-$VERSION.zip")
+    echo "Zipped build/EnWallPaper-$VERSION.zip"
+fi
+
+if (( INSTALL )); then
+    rm -rf /Applications/EnWallPaper.app
+    cp -R "$APP" /Applications/
+    echo "Installed /Applications/EnWallPaper.app"
+fi
