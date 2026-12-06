@@ -118,7 +118,7 @@ public sealed class TrayPanelWindow : Window
         {
             var button = new Button { Width = 68, Height = 48, Padding = new Thickness(0), Background = null, BorderThickness = new Thickness(0) };
             var image = new Image { Stretch = Stretch.UniformToFill };
-            try { image.Source = new BitmapImage(art.ThumbUrl ?? art.ImageUrl); } catch { }
+            try { var remote = art.ThumbUrl ?? art.ImageUrl; image.Source = new BitmapImage(ThumbStore.Cached(remote) ?? remote); } catch { }
             button.Content = image;
             button.Click += (_, _) =>
             {
