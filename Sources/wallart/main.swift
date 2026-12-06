@@ -218,9 +218,10 @@ func add(_ qids: [String]) async {
         }
         let (enT, zhT) = labels(e)
         guard let title = enT ?? zhT else { problems.append("\(qid): no English or Chinese label"); continue }
+        let artist = enL(claimIDs(e, "P170").first)
         works.append(Masterpieces.Work(
             id: qid, title: title, titleZh: zhT,
-            artist: enL(claimIDs(e, "P170").first), artistZh: zhL(claimIDs(e, "P170").first),
+            artist: artist, artistZh: PainterNames.zh(artist) ?? zhL(claimIDs(e, "P170").first),
             year: inceptionYear(e), image: specialFilePath(chosen),
             movement: enL(claimIDs(e, "P135").first), genre: enL(claimIDs(e, "P136").first),
             collection: enL(claimIDs(e, "P195").first)))
