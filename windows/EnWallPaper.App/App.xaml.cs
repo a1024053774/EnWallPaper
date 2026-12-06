@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using H.NotifyIcon;
 using System.Windows.Input;
+using System.Runtime.InteropServices;
 
 namespace EnWallPaper.App;
 
@@ -21,9 +22,20 @@ public partial class App : Application
         if (!created)
         {
             _secondInstance = true;
+            if (File.Exists(InstancePidFile) && int.TryParse(File.ReadAllText(InstancePidFile), out var pid))
+                AllowSetForegroundWindow(pid);
             _showSignal.Set();
             return;
         }
+        File.WriteAllText(InstancePidFile, Environment.ProcessId.ToString());
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            try
+            {
+                if (File.Exists(InstancePidFile) && File.ReadAllText(InstancePidFile) == Environment.ProcessId.ToString()) File.Delete(InstancePidFile);
+            }
+            catch { }
+        };
         InitializeComponent();
     }
 
@@ -41,7 +53,14 @@ public partial class App : Application
             while (true)
             {
                 _showSignal!.WaitOne();
-                dispatcher.TryEnqueue(() => Main?.Activate());
+                dispatcher.TryEnqueue(() =>
+                {
+                    if (Main == null) return;
+                    var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(Main);
+                    ShowWindow(hwnd, 9);
+                    SetForegroundWindow(hwnd);
+                    Main.Activate();
+                });
             }
         });
         _trayIcon = new TaskbarIcon
@@ -82,6 +101,12 @@ public partial class App : Application
         _window?.Close();
         Environment.Exit(0);
     }
+
+    private static string InstancePidFile => Path.Combine(EnWallPaper.Core.AppPaths.LocalCache, "instance.pid");
+
+    [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int dwProcessId);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint hWnd);
+    [DllImport("user32.dll")] private static extern bool ShowWindow(nint hWnd, int nCmdShow);
 
     private sealed class ActionCommand : ICommand
     {
