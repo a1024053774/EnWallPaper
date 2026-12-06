@@ -32,5 +32,12 @@ let package = Package(
             path: "Sources/wallcheck",
             swiftSettings: settings
         ),
+        // Command-line catalogue tool: search Wikidata and add works to the user's catalogues (packaged in the .app).
+        .executableTarget(
+            name: "wallart",
+            dependencies: ["WallCore"],
+            path: "Sources/wallart",
+            swiftSettings: settings
+        ),
     ]
 )

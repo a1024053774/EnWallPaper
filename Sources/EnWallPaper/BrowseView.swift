@@ -119,7 +119,10 @@ struct BrowseView: View {
             IndexMenu(title: L.t("genre"), current: model.genreFilter.map(L.genre) ?? L.t("all"),
                       options: genres.map { ($0.0, "\(L.genre($0.0))  (\($0.1))") }) { model.genreFilter = $0 }
         }
-        if model.eraFilter != nil || model.artistFilter != nil || model.countryFilter != nil || model.movementFilter != nil || model.genreFilter != nil || !model.query.isEmpty {
+        if !model.userQIDs.isEmpty {
+            Button(L.t("userAdded")) { model.userOnly.toggle() }.buttonStyle(QuietButtonStyle(active: model.userOnly))
+        }
+        if model.eraFilter != nil || model.artistFilter != nil || model.countryFilter != nil || model.movementFilter != nil || model.genreFilter != nil || model.userOnly || !model.query.isEmpty {
             Button(L.t("clear")) { model.clearFilters() }.buttonStyle(QuietButtonStyle(active: true))
         }
     }
@@ -208,6 +211,9 @@ struct Detail: View {
                     } else {
                         Button(L.t("save")) { Task { await model.save(art) } }
                     }
+                    if art.source == .masterpieces && model.userQIDs.contains(AppModel.qid(of: art)) {
+                        Button(L.t("removeUserWork")) { Task { await model.removeUserWork(art) } }
+                    }
                     if let page = art.pageURL { Button(L.t("openSource")) { NSWorkspace.shared.open(page) } }
                 }
                 .buttonStyle(QuietButtonStyle())
@@ -268,6 +274,12 @@ struct Detail: View {
                         Text(k).font(Theme.serif(12)).foregroundStyle(Theme.muted).frame(width: 64, alignment: .leading)
                         Text(v).font(Theme.serif(12.5))
                     }
+                }
+            }
+            if art.source == .masterpieces && model.userQIDs.contains(AppModel.qid(of: art)) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(L.t("origin")).font(Theme.serif(12)).foregroundStyle(Theme.muted).frame(width: 64, alignment: .leading)
+                    Text(L.t("userAdded")).font(Theme.serif(12.5))
                 }
             }
         }

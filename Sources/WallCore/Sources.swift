@@ -74,7 +74,7 @@ public enum HTTP {
         return URLSession(configuration: c)
     }()
 
-    static func json(_ url: URL, accept: String = "application/json") async throws -> Any {
+    public static func json(_ url: URL, accept: String = "application/json") async throws -> Any {
         var req = URLRequest(url: url)
         req.setValue(accept, forHTTPHeaderField: "Accept")
         let (data, resp) = try await session.data(for: req)
@@ -84,7 +84,7 @@ public enum HTTP {
         return try JSONSerialization.jsonObject(with: data)
     }
 
-    static func url(_ s: String, _ query: [String: String] = [:]) -> URL {
+    public static func url(_ s: String, _ query: [String: String] = [:]) -> URL {
         var c = URLComponents(string: s)!
         if !query.isEmpty {
             c.queryItems = (c.queryItems ?? []) + query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
@@ -93,16 +93,16 @@ public enum HTTP {
     }
 }
 
-typealias JSON = [String: Any]
+public typealias JSON = [String: Any]
 
 extension Dictionary where Key == String, Value == Any {
-    func s(_ k: String) -> String? {
+    public func s(_ k: String) -> String? {
         guard let v = self[k] as? String else { return nil }
         let t = v.trimmingCharacters(in: .whitespacesAndNewlines)
         return t.isEmpty ? nil : t
     }
-    func o(_ k: String) -> JSON? { self[k] as? JSON }
-    func a(_ k: String) -> [JSON] { self[k] as? [JSON] ?? [] }
+    public func o(_ k: String) -> JSON? { self[k] as? JSON }
+    public func a(_ k: String) -> [JSON] { self[k] as? [JSON] ?? [] }
 }
 
 /// Strips HTML tags and entities from museum wall texts.
@@ -563,19 +563,28 @@ public enum PhotoKind: String, CaseIterable, Sendable {
 
 /// Built offline by scripts/build-catalog.py (the live Wikidata query times out) and shipped in the app.
 public enum Masterpieces {
-    struct File: Decodable { var built: String; var works: [Work] }
-    struct Work: Decodable {
-        var id: String, title: String, titleZh: String?, artist: String?, artistZh: String?
-        var year: Int?, image: String, movement: String?, genre: String?, collection: String?
+    public struct File: Codable {
+        public var built: String; public var works: [Work]
+        public init(built: String, works: [Work]) { self.built = built; self.works = works }
+    }
+    public struct Work: Codable {
+        public var id: String, title: String, titleZh: String?, artist: String?, artistZh: String?
+        public var year: Int?, image: String, movement: String?, genre: String?, collection: String?
+        public init(id: String, title: String, titleZh: String? = nil, artist: String? = nil, artistZh: String? = nil,
+                    year: Int? = nil, image: String, movement: String? = nil, genre: String? = nil, collection: String? = nil) {
+            self.id = id; self.title = title; self.titleZh = titleZh; self.artist = artist; self.artistZh = artistZh
+            self.year = year; self.image = image; self.movement = movement; self.genre = genre; self.collection = collection
+        }
     }
 
     static var catalogURL: URL? { Bundled.url("masterpieces") }
-    /// The bundled catalogue, plus any the local build adds.
+    /// The bundled catalogue, plus any the local build adds, plus the user's own (merged at load, deduped by QID).
     static var catalogURLs: [URL] {
         var urls = [catalogURL].compactMap { $0 }
         #if LOCAL_SOURCES
         urls += LocalSource.catalogs
         #endif
+        urls += UserCatalog.files
         return urls
     }
 
@@ -588,7 +597,9 @@ public enum Masterpieces {
         for extra in catalogURLs where extra != url {
             if let file = try? JSONDecoder().decode(File.self, from: Data(contentsOf: extra)) { works += file.works }
         }
-        return works.compactMap { w in
+        // First catalogue wins: the bundled one cannot be shadowed, and `wallart add` refuses duplicates anyway.
+        var seen = Set<String>()
+        return works.filter { seen.insert($0.id).inserted }.compactMap { w in
             let base = w.image.replacingOccurrences(of: "http://", with: "https://")
             guard let img = URL(string: base + "?width=3840") else { return nil }
             return Artwork(
@@ -602,6 +613,77 @@ public enum Masterpieces {
                 genre: Genre.normalize(w.genre), movement: Movement.normalize(w.movement),
                 titleZh: w.titleZh.map(simplified), artistZh: w.artistZh.map(simplified))
         }
+    }
+}
+
+// MARK: - User catalogues
+
+/// Works the user (or their AI assistant, through `wallart`) adds without recompiling the app:
+/// JSON files in the same format as masterpieces.json inside ~/Library/Application Support/EnWallPaper/catalogs/.
+/// The app merges them into the masterpieces list, marks the works as user-added, and watches the folder for changes.
+public enum UserCatalog {
+    public static var directory: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("EnWallPaper/catalogs", isDirectory: true)
+    }
+    /// The file `wallart` manages; users can also drop their own *.json files beside it.
+    public static var managedFile: URL { directory.appendingPathComponent("user-added.json") }
+
+    public static var files: [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    public static func works() -> [Masterpieces.Work] {
+        files.compactMap { try? JSONDecoder().decode(Masterpieces.File.self, from: Data(contentsOf: $0)) }.flatMap { $0.works }
+    }
+    /// QIDs contributed by user catalogues; the UI marks and filters by these.
+    public static func qids() -> Set<String> { Set(works().map { $0.id }) }
+
+    /// Every work id any catalogue already has (bundled, local, user), for duplicate detection.
+    static func knownIDs() -> Set<String> {
+        Set(Masterpieces.catalogURLs
+            .compactMap { try? JSONDecoder().decode(Masterpieces.File.self, from: Data(contentsOf: $0)) }
+            .flatMap { $0.works }.map { $0.id })
+    }
+
+    /// Append works to the managed file, skipping ids already catalogued. Returns what was added and which were duplicates.
+    @discardableResult
+    public static func add(_ newWorks: [Masterpieces.Work], built: String) throws -> (added: Int, duplicates: [String]) {
+        let known = knownIDs()
+        let fresh = newWorks.filter { !known.contains($0.id) }
+        let dups = newWorks.filter { known.contains($0.id) }.map { $0.id }
+        if !fresh.isEmpty {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            var file = (try? JSONDecoder().decode(Masterpieces.File.self, from: Data(contentsOf: managedFile)))
+                ?? Masterpieces.File(built: built, works: [])
+            file.built = built
+            file.works += fresh
+            let enc = JSONEncoder()
+            enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+            try enc.encode(file).write(to: managedFile, options: .atomic)
+        }
+        return (fresh.count, dups)
+    }
+
+    /// Remove works from user catalogues (rewriting their files; empty files are deleted). Returns how many were removed.
+    @discardableResult
+    public static func remove(_ qids: Set<String>) -> Int {
+        var removed = 0
+        for f in files {
+            guard var file = try? JSONDecoder().decode(Masterpieces.File.self, from: Data(contentsOf: f)) else { continue }
+            let before = file.works.count
+            file.works.removeAll { qids.contains($0.id) }
+            guard file.works.count != before else { continue }
+            removed += before - file.works.count
+            if file.works.isEmpty { try? FileManager.default.removeItem(at: f) }
+            else {
+                let enc = JSONEncoder()
+                enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+                try? enc.encode(file).write(to: f, options: .atomic)
+            }
+        }
+        return removed
     }
 }
 

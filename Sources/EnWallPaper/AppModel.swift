@@ -92,6 +92,10 @@ final class AppModel: ObservableObject {
         }
     }
     @Published var query = "" { didSet { refilter() } }              // search over title and painter, both languages
+    /// Only works added through the user's own catalogues (wallart).
+    @Published var userOnly = false { didSet { refilter() } }
+    /// QIDs of user-added works, refreshed whenever the list reloads.
+    private(set) var userQIDs: Set<String> = []
 
     /// The browse list after filters and search. Stored, not computed: views read it many times per frame and the
     /// catalogue has thousands of works.
@@ -120,6 +124,7 @@ final class AppModel: ObservableObject {
             (genreFilter == nil || $0.genre == genreFilter) && (movementFilter == nil || $0.movement == movementFilter)
                 && (eraFilter == nil || $0.year.map(Era.bucket) == eraFilter) && (artistFilter == nil || $0.artist == artistFilter)
                 && (countryFilter == nil || $0.countries.contains(countryFilter!))
+                && (!userOnly || userQIDs.contains(Self.qid(of: $0)))
                 && (q.isEmpty || Self.matches($0, q))
         }
         roomsCache = nil
@@ -132,7 +137,11 @@ final class AppModel: ObservableObject {
         [a.title, a.titleZh, a.artist, a.artistZh ?? PainterNames.zh(a.artist)].contains { $0?.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
     }
 
+    /// The Wikidata QID inside a masterpieces artwork id ("wd:Q829270"); commons-file entries keep their "File:" id.
+    static func qid(of a: Artwork) -> String { a.id.hasPrefix("wd:") ? String(a.id.dropFirst(3)) : a.id }
+
     private func indexItems() {
+        userQIDs = UserCatalog.qids()
         var zh: [String: String] = [:]
         for a in items { if let n = a.artist, let z = a.artistZh, zh[n] == nil { zh[n] = z } }
         artistZh = zh
@@ -208,6 +217,39 @@ final class AppModel: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.tick() }
         }
+        watchUserCatalogs()
+    }
+
+    // MARK: user catalogues (wallart)
+
+    private var catalogWatch: DispatchSourceFileSystemObject?
+    private var catalogReload: Task<Void, Never>?
+
+    /// The app's list picks up `wallart add/remove` within a couple of seconds, without a restart.
+    private func watchUserCatalogs() {
+        try? FileManager.default.createDirectory(at: UserCatalog.directory, withIntermediateDirectories: true)
+        let fd = open(UserCatalog.directory.path, O_EVTONLY)
+        guard fd >= 0 else { return }
+        let src = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename, .delete], queue: .main)
+        src.setEventHandler { [weak self] in self?.userCatalogsChanged() }
+        src.setCancelHandler { close(fd) }
+        catalogWatch = src
+        src.resume()
+    }
+
+    private func userCatalogsChanged() {
+        catalogReload?.cancel()
+        catalogReload = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)   // several events per write; debounce
+            guard !Task.isCancelled, let self, self.source == .masterpieces else { return }
+            await self.reload()
+        }
+    }
+
+    /// Remove a user-added work from the catalogue files; the watcher (and this reload) make it disappear.
+    func removeUserWork(_ art: Artwork) async {
+        UserCatalog.remove([Self.qid(of: art)])
+        await reload()
     }
 
     // MARK: loading

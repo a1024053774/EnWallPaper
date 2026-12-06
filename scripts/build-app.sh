@@ -19,20 +19,26 @@ if (( PUBLIC )); then
 fi
 for triple in "${TRIPLES[@]}"; do
     swift build -c release --triple "$triple" --product EnWallPaper --build-path "$BASE-$triple"
+    swift build -c release --triple "$triple" --product wallart --build-path "$BASE-$triple"
 done
-BINS=()
+BINS=(); HELPERS=()
 for triple in "${TRIPLES[@]}"; do
-    BINS+=("$(swift build -c release --triple "$triple" --product EnWallPaper --build-path "$BASE-$triple" --show-bin-path)/EnWallPaper")
+    BINPATH="$(swift build -c release --triple "$triple" --product EnWallPaper --build-path "$BASE-$triple" --show-bin-path)"
+    BINS+=("$BINPATH/EnWallPaper")
+    HELPERS+=("$BINPATH/wallart")
 done
 UNIVERSAL="$BASE-universal/EnWallPaper"
 mkdir -p "$(dirname "$UNIVERSAL")"
 lipo -create "${BINS[@]}" -output "$UNIVERSAL"
+lipo -create "${HELPERS[@]}" -output "$BASE-universal/wallart"
 BIN="$UNIVERSAL"
 
 APP=build/EnWallPaper.app
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"
 cp "$BIN" "$APP/Contents/MacOS/EnWallPaper"
+# wallart: the catalogue CLI for AI assistants, at a fixed documented path inside the bundle.
+cp "$BASE-universal/wallart" "$APP/Contents/Helpers/wallart"
 [[ -f Resources/AppIcon.icns ]] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 cp -R Resources/Previews "$APP/Contents/Resources/"   # pre-rendered walls and lights for the settings previews
 cp Sources/WallCore/Resources/masterpieces.json "$APP/Contents/Resources/"
@@ -61,6 +67,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
+codesign --force --sign - "$APP/Contents/Helpers/wallart"   # nested executables first, then the bundle
 codesign --force --sign - "$APP"
 echo "Built $APP"
 

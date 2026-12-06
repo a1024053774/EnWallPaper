@@ -100,6 +100,8 @@ enum L {
         "index": ("索引", "Index"), "era": ("年代", "Century"), "artist": ("画家", "Painter"), "clear": ("清除", "Clear"),
         "curatorNote": ("策展建议", "Curator’s note"), "basedOn": ("依据", "Based on"), "useCurated": ("按作品推荐挂画", "Hang works as suggested"),
         "moreWorks": ("更多作品", "More works"), "factFile": ("作品档案", "Fact file"), "collection": ("收藏", "Collection"),
+        "origin": ("来源", "Origin"), "userAdded": ("用户添加", "Added by you"),
+        "removeUserWork": ("从全集移除", "Remove from catalogue"),
         "year": ("年份", "Year"), "fig": ("图", "Fig."), "noText": ("暂无介绍文字。", "No wall text for this work."),
         "before1400": ("1400 年以前", "Before 1400"), "basis.photo": ("摄影作品", "photograph"), "basis.default": ("默认", "default"), "light.skylight": ("天光", "Skylight"),
         "lightNote.auto": ("每种展墙用自己的默认灯光", "Each wall uses its own default light"),
