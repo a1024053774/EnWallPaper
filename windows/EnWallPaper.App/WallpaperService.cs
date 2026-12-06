@@ -73,6 +73,7 @@ public sealed class WallpaperController
         var applied = new List<string>();
         var monitors = MonitorInfo.All();
         var count = wallpaper.GetMonitorDevicePathCount();
+        var jobs = new List<(string Monitor, int Width, int Height, double Scale)>();
         for (uint i = 0; i < count; i++)
         {
             var monitor = wallpaper.GetMonitorDevicePathAt(i);
@@ -83,20 +84,32 @@ public sealed class WallpaperController
             var width = rect.Right - rect.Left;
             var height = rect.Bottom - rect.Top;
             var scale = i < monitors.Count ? monitors[(int)i].Scale : 1.0;
-            var options = new ApplyOptions
+            jobs.Add((monitor, width, height, scale));
+        }
+        var options = new ApplyOptions
+        {
+            Fit = Settings.Fit,
+            Style = style,
+            Lighting = light,
+            Position = Settings.CaptionPosition,
+            Language = Settings.CaptionLanguage,
+            Scale = Settings.Scale,
+        };
+        var caption = ArtworkPicker.CaptionFor(art, Settings.CaptionLanguage == CaptionLanguage.Original && art.TitleZh != null ? CaptionLanguage.ZhHans : Settings.CaptionLanguage);
+        var renderedFiles = await Task.Run(() =>
+        {
+            var files = new List<(string Monitor, string File)>();
+            foreach (var job in jobs)
             {
-                Fit = Settings.Fit,
-                Style = style,
-                Lighting = light,
-                Position = Settings.CaptionPosition,
-                Language = Settings.CaptionLanguage,
-                Scale = Settings.Scale,
-            };
-            using var rendered = Composer.Render(bitmap, new CanvasSpec(new SizeD(width / scale, height / scale), scale), options,
-                ArtworkPicker.CaptionFor(art, Settings.CaptionLanguage == CaptionLanguage.Original && art.TitleZh != null ? CaptionLanguage.ZhHans : Settings.CaptionLanguage));
-            var file = Composer.SaveJpeg(rendered, AppPaths.Rendered);
-            wallpaper.SetWallpaper(monitor, file);
-            applied.Add(file);
+                using var rendered = Composer.Render(bitmap, new CanvasSpec(new SizeD(job.Width / job.Scale, job.Height / job.Scale), job.Scale), options, caption);
+                files.Add((job.Monitor, Composer.SaveJpeg(rendered, AppPaths.Rendered)));
+            }
+            return files;
+        });
+        foreach (var rendered in renderedFiles)
+        {
+            wallpaper.SetWallpaper(rendered.Monitor, rendered.File);
+            applied.Add(rendered.File);
         }
         _current = art;
         if (recordHistory)
