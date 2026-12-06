@@ -2,7 +2,7 @@ import AppKit
 import WallCore
 
 /// Renders every gallery style and lighting with real paintings into <out>/styles, then a contact sheet.
-func styleSamples(out: URL) async -> Int {
+func styleSamples(out: URL, pixelScale: CGFloat = 1, artScale: CGFloat = 1) async -> Int {
     let works: [(String, Artwork)] = [
         ("monet", Artwork(id: "s1", source: .masterpieces, title: "Impression, Sunrise", artist: "Claude Monet", date: "1872",
                           summary: "The port of Le Havre in morning mist; the critic who mocked its title gave Impressionism its name.",
@@ -22,14 +22,14 @@ func styleSamples(out: URL) async -> Int {
     let dir = out.appendingPathComponent("styles")
     try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     let tmp = dir.appendingPathComponent("tmp")
-    let laptop = Canvas(size: CGSize(width: 1512, height: 982), scale: 1, topInset: 33, bottomInset: 70)
+    let laptop = Canvas(size: CGSize(width: 1512, height: 982), scale: pixelScale, topInset: 33, bottomInset: 70)
     var jobs: [(String, Artwork, Canvas, GalleryStyle, Lighting, CaptionPosition, CGFloat)] = []
     let byStyle: [GalleryStyle: Int] = [.floater: 0, .whiteCube: 3, .salon: 1, .darkroom: 0, .concrete: 3, .washi: 3, .brick: 2, .slats: 1, .midnight: 2,
                                         .gallery: 3, .linen: 1, .sage: 0, .stone: 2, .slate: 1, .oxblood: 1, .forest: 0,
                                         .dove: 1, .oak: 3, .brinjal: 2, .rijks: 1, .walnut: 1]
     // Light walls first, then dark, so the sheet reads as the two sets the settings show.
     for t in WallTone.allCases {
-        for s in GalleryStyle.styles(t) { let (name, art) = works[byStyle[s] ?? 0]; jobs.append(("\(t.rawValue)-\(s.rawValue)-\(name)", art, laptop, s, .auto, .bottomRight, 1)) }
+        for s in GalleryStyle.styles(t) { let (name, art) = works[byStyle[s] ?? 0]; jobs.append(("\(t.rawValue)-\(s.rawValue)-\(name)", art, laptop, s, .auto, .bottomRight, artScale)) }
     }
     for l in Lighting.allCases where l != .auto { jobs.append(("lamp-\(l.rawValue)-starry", works[2].1, laptop, .slate, l, .bottomRight, 1)) }
     for k in [0.6, 1.25] as [CGFloat] { jobs.append(("scale-\(Int(k * 100))-cranach", works[1].1, laptop, .linen, .auto, .bottomRight, k)) }

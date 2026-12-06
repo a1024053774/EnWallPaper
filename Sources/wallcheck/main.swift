@@ -60,7 +60,10 @@ if args.count > 1 && args[1] == "--natgeo-archive" { Task {
     exit(bad == 0 ? 0 : 1)
 }; RunLoop.main.run() }
 if args.count > 2 && args[1] == "--styles" {
-    Task { exit(await styleSamples(out: URL(fileURLWithPath: args[2])) == 0 ? 0 : 1) }
+    // --styles <dir> [--scale 2] [--art-scale 0.8]: --scale 2 renders the laptop-size samples at Retina resolution,
+    // --art-scale hangs the wall samples at that 画作大小 setting (both used for the product page's desktop).
+    func option(_ name: String) -> CGFloat? { args.firstIndex(of: name).flatMap { $0 + 1 < args.count ? Double(args[$0 + 1]) : nil }.map { CGFloat($0) } }
+    Task { exit(await styleSamples(out: URL(fileURLWithPath: args[2]), pixelScale: option("--scale") ?? 1, artScale: option("--art-scale") ?? 1) == 0 ? 0 : 1) }
     RunLoop.main.run()
 }
 let out = URL(fileURLWithPath: args.count > 1 ? args[1] : "wallcheck-out")
