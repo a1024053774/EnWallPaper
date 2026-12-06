@@ -24,7 +24,7 @@ public sealed partial class SettingsPage : Page
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
         _loading = true;
-        FillEnums(SourceCombo, Enum.GetValues<SourceID>());
+        FillSources();
         FillBingMarkets();
         FillEnums(FitCombo, Enum.GetValues<FitMode>());
         FillEnums(LightingCombo, Enum.GetValues<Lighting>());
@@ -88,6 +88,17 @@ public sealed partial class SettingsPage : Page
     private static void SelectTag(ComboBox box, object? value)
     {
         box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, value)) ?? box.Items.FirstOrDefault();
+    }
+
+    private void FillSources()
+    {
+        SourceCombo.Items.Clear();
+        foreach (var group in Enum.GetValues<SourceGroup>())
+        {
+            var header = group switch { SourceGroup.Art => "艺术 Art", SourceGroup.Photo => "摄影 Photography", _ => "本地 Local" };
+            SourceCombo.Items.Add(new ComboBoxItem { Content = header, IsEnabled = false, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+            foreach (var source in SourceIds.All.Where(s => s.Group() == group)) SourceCombo.Items.Add(new ComboBoxItem { Content = "  " + source, Tag = source });
+        }
     }
 
     private void FillBingMarkets()
