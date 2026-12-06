@@ -30,6 +30,7 @@ jobs:
         run: |
           dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- walls artifacts/check
           dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- lights artifacts/check
+          dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- compare artifacts/check
 
       - name: Publish self-contained x64
         run: dotnet publish windows/EnWallPaper.App/EnWallPaper.App.csproj --configuration Release -p:Platform=x64 -r win-x64 --self-contained true -o artifacts/publish
