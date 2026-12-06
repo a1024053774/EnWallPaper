@@ -115,6 +115,29 @@ python3 scripts/build-catalog.py   # 生成 Sources/WallCore/Resources/masterpie
 
 浏览时可按年代（世纪）、画家、流派、题材筛选；有中文名的作品直接用 Wikidata 的中文标题。
 
+## 让 AI 帮你加名画
+
+App 里带着一个命令行助手：
+
+```
+/Applications/EnWallPaper.app/Contents/Helpers/wallart
+```
+
+（从 `build/` 运行时，把 `/Applications` 换成 `build`。）它能查 Wikidata、把作品写进 `~/Library/Application Support/EnWallPaper/catalogs/user-added.json`；App 正在运行时，几秒后新作品就会出现在"名画全集"里，并带有"自加"标记，可筛选和删除。默认输出给人看，加 `--json` 输出给 Agent 读；失败时返回非零并说明原因。
+
+```bash
+wallart search 四使徒 --json   # 中文或英文搜候选
+wallart add Q829270 --json     # 添加一个或多个 QID
+wallart list --json            # 查看自加目录
+wallart remove Q829270 --json  # 删除
+```
+
+可以直接把下面这段粘给支持命令行的 AI：
+
+> 用 EnWallPaper 自带的 `/Applications/EnWallPaper.app/Contents/Helpers/wallart` 帮我往名画全集添加作品。先用 `wallart search <作品名> --json` 找候选，确认是画作后用 `wallart add <QID> --json` 添加；我说“去掉”时用 `wallart remove <QID> --json`。不要改其他文件。命令失败时把它的输出原样告诉我。
+
+它只接受绘画、版画、素描等作品；重复添加会拒绝；主图是维基共享资源无法缩放的超大扫描件时，会改用该作品分类里最大的可缩放图片，找不到就明确报错。这里不提供 App 内聊天、LLM、MCP、App Intents 或 Shortcuts 接口——命令行就是给本机 AI Agent 用的边界。
+
 **待办：用新规则全量重建目录。** `build-catalog.py` 已改成：除油画、版画、素描外也收湿壁画、壁画、组画、三联画、祭坛画、水彩；
 维基百科语言版本 ≥ 15 的作品不受每位 28 幅的上限；只有超大扫描件的作品改用它自己维基共享资源分类里最大的可缩放图片。
 目前只有达·芬奇和米开朗基罗按新规则重建过（补上了《最后的晚餐》《抱银鼠的女子》《创造亚当》《最后的审判》），
