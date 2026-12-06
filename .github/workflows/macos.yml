@@ -1,0 +1,47 @@
+name: macOS
+
+on:
+  push:
+    branches: [main, 'mac/*']
+  pull_request:
+
+jobs:
+  check:
+    strategy:
+      matrix:
+        # macos-14 does not exist in actions/runner-images anymore; macos-15 is the oldest available.
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select the newest Xcode on the runner
+        run: |
+          latest=$(ls /Applications | grep -E '^Xcode_[0-9]+\.[0-9]+\.app$' | sort -t_ -k2 -rn | head -1)
+          echo "using $latest"
+          sudo xcode-select -s "/Applications/$latest/Contents/Developer"
+          swift --version
+
+      - name: Build (debug)
+        run: swift build
+
+      - name: wallcheck --layout
+        run: swift build --product wallcheck && .build/debug/wallcheck --layout
+
+      - name: Package universal .app
+        run: |
+          scripts/build-app.sh --public
+          bin=build/EnWallPaper.app/Contents/MacOS/EnWallPaper
+          lipo -info "$bin"
+          lipo -archs "$bin" | grep -q "x86_64" && lipo -archs "$bin" | grep -q "arm64"
+          vtool -show-build "$bin" | grep -q "minos 14.0"
+
+      - name: Launch the app for 10 seconds
+        run: |
+          open build/EnWallPaper.app
+          sleep 10
+          pgrep -f "EnWallPaper.app/Contents/MacOS/EnWallPaper"
+          if ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i enwallpaper; then
+            echo "crash report found"; exit 1
+          fi
+          pkill -f "EnWallPaper.app/Contents/MacOS/EnWallPaper"

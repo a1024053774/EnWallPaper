@@ -74,11 +74,11 @@
 
 ## 安装
 
-在 [Releases](../../releases) 下载 `EnWallPaper-<版本>.zip`，解压后拖进"应用程序"。App 没有经过 Apple 公证，第一次打开时在 Finder 里右键 → 打开，或者在"系统设置 → 隐私与安全性"里点"仍要打开"。需要 macOS 26.4 或更新。
+在 [Releases](../../releases) 下载 `EnWallPaper-<版本>.zip`，解压后拖进"应用程序"。App 没有经过 Apple 公证，第一次打开时在 Finder 里右键 → 打开，或者在"系统设置 → 隐私与安全性"里点"仍要打开"。需要 macOS 14 Sonoma 或更新；展签的系统离线翻译需要 macOS 15 或更新（各级系统的行为差异见 [兼容性说明](docs/compatibility.md)）。
 
 ## 构建
 
-需要 macOS 26.4+ 和 Command Line Tools。
+用 Command Line Tools 或 Xcode 构建（不需要完整 Xcode）。产物是通用二进制（arm64 + x86_64），最低运行系统 macOS 14。
 
 ```bash
 scripts/build-app.sh                     # 生成 build/EnWallPaper.app
