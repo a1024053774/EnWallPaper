@@ -21,6 +21,7 @@ public sealed record AppSettings
     public string SaveFolder { get; init; } = AppPaths.DefaultSaveFolder;
     public IReadOnlyList<string> LocalFolders { get; init; } = [];
     public bool ChineseInterface { get; init; } = true;
+    public bool OfflinePackWanted { get; init; }
 }
 
 public static class SettingsStore

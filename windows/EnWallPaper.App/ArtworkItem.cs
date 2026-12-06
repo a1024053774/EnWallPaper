@@ -17,7 +17,8 @@ public sealed class ArtworkItem
     public ArtworkItem(Artwork art)
     {
         Art = art;
-        var uri = art.ThumbUrl ?? art.ImageUrl;
+        var remote = art.ThumbUrl ?? art.ImageUrl;
+        var uri = ThumbStore.Cached(remote) ?? remote;
         try { Thumb = new BitmapImage(uri); } catch { Thumb = null; }
         var rgb = Rgb.Hex(Curator.Recommend(art).Style.Look().Wall);
         WallBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, (byte)(rgb.R * 255), (byte)(rgb.G * 255), (byte)(rgb.B * 255)));

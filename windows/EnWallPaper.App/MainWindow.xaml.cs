@@ -19,6 +19,7 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         _lastAutomatic = Controller.History.Count == 0 ? DateTimeOffset.MinValue : Controller.History.Max(h => h.AppliedAt);
         ContentFrame.Navigate(typeof(BrowsePage), Controller);
+        if (Controller.Settings.OfflinePackWanted) OfflinePack.Shared.Start();
         _autoTimer.Tick += async (_, _) => await AutomaticTick();
         _autoTimer.Start();
     }

@@ -43,7 +43,38 @@ public sealed partial class SettingsPage : Page
         SaveFolderBox.Text = s.SaveFolder;
         UpdateLocalFoldersText();
         FillCachePanel();
+        OfflinePack.Shared.Changed += OfflineChanged;
+        OfflinePack.Shared.Refresh();
+        UpdateOfflineStatus();
         _loading = false;
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        OfflinePack.Shared.Changed -= OfflineChanged;
+        base.OnNavigatedFrom(e);
+    }
+
+    private void OfflineChanged() => DispatcherQueue.TryEnqueue(UpdateOfflineStatus);
+
+    private void UpdateOfflineStatus()
+    {
+        var pack = OfflinePack.Shared;
+        OfflineStatus.Text = $"离线包 Offline pack：{pack.Done}/{pack.Total}，失败 {pack.Failed}" + (pack.Running ? "，下载中 downloading" : "");
+        StartOfflineButton.IsEnabled = !pack.Running;
+        StopOfflineButton.IsEnabled = pack.Running;
+    }
+
+    private async void StartOfflineClicked(object sender, RoutedEventArgs e)
+    {
+        if (_controller != null) await _controller.ChangeSettingsAsync(_controller.Settings with { OfflinePackWanted = true });
+        OfflinePack.Shared.Start();
+    }
+
+    private async void StopOfflineClicked(object sender, RoutedEventArgs e)
+    {
+        if (_controller != null) await _controller.ChangeSettingsAsync(_controller.Settings with { OfflinePackWanted = false });
+        OfflinePack.Shared.Stop();
     }
 
     private static void SelectTag(ComboBox box, object? value)
