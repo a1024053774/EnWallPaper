@@ -1,4 +1,4 @@
-﻿using SkiaSharp;
+using SkiaSharp;
 
 namespace EnWallPaper.Core;
 
@@ -45,10 +45,10 @@ internal sealed class LaidOutText : IDisposable
         Height = Math.Ceiling(Lines.Count * font.LineHeight);
     }
 
-    public void Draw(SKCanvas canvas, float x, float top)
+    public void Draw(SKCanvas canvas, float x, float top, int maxLines = int.MaxValue)
     {
         var y = top;
-        foreach (var line in Lines)
+        foreach (var line in Lines.Take(maxLines))
         {
             // y is the baseline; ascent is negative.
             var m = _font.Font.Metrics;
@@ -93,8 +93,8 @@ internal sealed class LaidOutText : IDisposable
             if (consumed < total)
             {
                 var last = lines[^1];
-                while (last.Length > 0 && font.Width(last + "â€¦") > width) last = last[..^1];
-                lines[^1] = last + "â€¦";
+                while (last.Length > 0 && font.Width(last + "…") > width) last = last[..^1];
+                lines[^1] = last + "…";
             }
         }
         return lines;

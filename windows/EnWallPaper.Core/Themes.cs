@@ -143,3 +143,100 @@ public static class GalleryStyles
         _ => throw new ArgumentOutOfRangeException(nameof(style)),
     };
 }
+
+
+internal readonly record struct FrameBand(double Width, Rgb Color, double Gloss, double MinPt, double MaxPt);
+
+internal enum WallPattern { Plain, Formwork, Brick, Slats, Washi, Fabric, Travertine, Planks, Panels }
+
+internal sealed class Recipe
+{
+    public required Rgb Wall { get; init; }
+    public required IReadOnlyList<FrameBand> Frame { get; init; }
+    public double FloaterGap { get; init; }
+    public double Mat { get; init; }
+    public double MatBottom { get; init; } = 1;
+    public Rgb MatColor { get; init; } = Rgb.Hex(0xF6F3EC);
+    public double PanelDepth { get; init; }
+    public required double Cloud { get; init; }
+    public required double Grain { get; init; }
+    public WallPattern Pattern { get; init; } = WallPattern.Plain;
+    public required LabelMaterial Label { get; init; }
+    public required double MaxW { get; init; }
+    public required double MaxH { get; init; }
+
+    private static FrameBand B(double width, uint color, double gloss, double min, double max) => new(width, Rgb.Hex(color), gloss, min, max);
+    private static readonly IReadOnlyList<FrameBand> Gilt =
+    [
+        B(.016, 0x6B4E1F, .30, 5, 12), B(.024, 0xC9A24A, .45, 8, 18), B(.018, 0x8A6828, -.30, 6, 13),
+        B(.012, 0xDDBE6C, .40, 4, 9), B(.006, 0x4A3616, .10, 2, 4),
+    ];
+    private static readonly IReadOnlyList<FrameBand> SlimGilt =
+    [
+        B(.010, 0x6B4E1F, .30, 3, 7), B(.016, 0xC9A24A, .45, 5, 11), B(.006, 0x4A3616, .10, 2, 4),
+    ];
+    private static IReadOnlyList<FrameBand> SlimChampagneGilt() => SlimGilt.Select(b => b with { Color = b.Color.Mix(Rgb.Hex(0xE8D9B0), .35) }).ToArray();
+
+    public static Recipe Make(GalleryStyle style, Palette p)
+    {
+        var look = style.Look();
+        return style switch
+        {
+            GalleryStyle.Floater => new Recipe { Wall = p.Chroma < .08 ? Rgb.Hex(0xDDD8CF) : Rgb.Hex(0xDDD8CF).Mix(p.Average, .10), Frame = [B(.022, 0x3B2D23, .22, 8, 15)], FloaterGap = .013, Cloud = .11, Grain = .065, Label = LabelMaterial.Rule, MaxW = .70, MaxH = .80 },
+            GalleryStyle.WhiteCube => new Recipe { Wall = Rgb.Hex(0xEFECE6), Frame = [B(.012, 0xCDB894, .16, 5, 9)], Mat = .15, MatBottom = 1.18, Cloud = .05, Grain = .035, Label = LabelMaterial.Print, MaxW = .66, MaxH = .82 },
+            GalleryStyle.Salon => new Recipe { Wall = SalonWall(p.DominantHue), Frame = Gilt, Cloud = .10, Grain = .09, Label = LabelMaterial.IvoryCard, MaxW = .64, MaxH = .78 },
+            GalleryStyle.Darkroom => new Recipe { Wall = Rgb.Hex(0x1B1C1E), Frame = [B(.009, 0x2A2A2D, .35, 4, 7)], Mat = .17, MatBottom = 1.22, MatColor = Rgb.Hex(0xF3F1EC), Cloud = .06, Grain = .05, Label = LabelMaterial.Acrylic, MaxW = .64, MaxH = .80 },
+            GalleryStyle.Concrete => new Recipe { Wall = Rgb.Hex(0xB6B5B0), Frame = [], PanelDepth = 7, Cloud = .22, Grain = .11, Pattern = WallPattern.Formwork, Label = LabelMaterial.Print, MaxW = .74, MaxH = .82 },
+            GalleryStyle.Washi => new Recipe { Wall = Rgb.Hex(0xE8E1D2), Frame = [B(.010, 0xC9A97A, .12, 4, 8)], Mat = .10, MatBottom = 1.10, MatColor = Rgb.Hex(0xF5F0E4), Cloud = .07, Grain = .05, Pattern = WallPattern.Washi, Label = LabelMaterial.Print, MaxW = .66, MaxH = .80 },
+            GalleryStyle.Brick => new Recipe { Wall = Rgb.Hex(0x8C4B3B), Frame = [B(.010, 0x1D1D1F, .30, 4, 8)], Mat = .13, MatBottom = 1.15, MatColor = Rgb.Hex(0xF4F1EA), Cloud = .10, Grain = .10, Pattern = WallPattern.Brick, Label = LabelMaterial.Acrylic, MaxW = .64, MaxH = .78 },
+            GalleryStyle.Slats => new Recipe { Wall = Rgb.Hex(0xA77B4F), Frame = [B(.010, 0x1D1D1F, .30, 4, 8)], Mat = .12, MatBottom = 1.15, MatColor = Rgb.Hex(0xF3EEE2), Cloud = .05, Grain = .07, Pattern = WallPattern.Slats, Label = LabelMaterial.IvoryCard, MaxW = .64, MaxH = .78 },
+            GalleryStyle.Midnight => new Recipe { Wall = Rgb.Hex(0x172338), Frame = [B(.012, 0x14161C, .25, 5, 9), B(.005, 0xB89255, .45, 2, 4)], FloaterGap = .012, Cloud = .10, Grain = .06, Label = LabelMaterial.Print, MaxW = .66, MaxH = .78 },
+            GalleryStyle.Gallery => new Recipe { Wall = Rgb.Hex(look.Wall), Frame = [B(.008, 0x2B2B2D, .30, 4, 7)], Mat = .14, MatBottom = 1.15, MatColor = Rgb.Hex(0xF7F6F2), Cloud = .05, Grain = .035, Label = LabelMaterial.Print, MaxW = .66, MaxH = .80 },
+            GalleryStyle.Linen => new Recipe { Wall = Rgb.Hex(look.Wall), Frame = Gilt, Cloud = .06, Grain = .05, Pattern = WallPattern.Fabric, Label = LabelMaterial.IvoryCard, MaxW = .64, MaxH = .78 },
+            GalleryStyle.Sage => new Recipe { Wall = Rgb.Hex(look.Wall), Frame = SlimGilt, Cloud = .08, Grain = .05, Label = LabelMaterial.Print, MaxW = .66, MaxH = .80 },
+            GalleryStyle.Stone => new Recipe { Wall = Rgb.Hex(look.Wall), Frame = [B(.012, 0x6B5236, .20, 5, 9)], Mat = .11, MatBottom = 1.12, MatColor = Rgb.Hex(0xF4EFE4), Cloud = .12, Grain = .07, Pattern = WallPattern.Travertine, Label = LabelMaterial.Print, MaxW = .66, MaxH = .80 },
+            GalleryStyle.Slate => new Recipe { Wall = Rgb.Hex(look.Wall), Frame = Gilt, Cloud = .09, Grain = .07, Label = LabelMaterial.Print, MaxW = .64, MaxH = .78 },
+            GalleryStyle.Dove => new Recipe { Wall = Rgb.Hex(look.Wall), Frame = SlimChampagneGilt(), Cloud = .07, Grain = .05, Label = LabelMaterial.Print, MaxW = .66, MaxH = .80 },
+            GalleryStyle.Oak => new Recipe { Wall = Rgb.Hex(look.Wall), Frame = [B(.009, 0x1D1D1F, .30, 4, 7)], Mat = .14, MatBottom = 1.15, MatColor = Rgb.Hex(0xF7F4EC), Cloud = .04, Grain = .05, Pattern = WallPattern.Planks, Label = LabelMaterial.Print, MaxW = .64, MaxH = .78 },
+            GalleryStyle.Brinjal => new Recipe { Wall = Rgb.Hex(look.Wall), Frame = SlimGilt, Cloud = .08, Grain = .06, Label = LabelMaterial.IvoryCard, MaxW = .62, MaxH = .76 },
+            GalleryStyle.Rijks => new Recipe { Wall = Rgb.Hex(look.Wall), Frame = Gilt, Cloud = .07, Grain = .06, Label = LabelMaterial.Print, MaxW = .64, MaxH = .78 },
+            GalleryStyle.Walnut => new Recipe { Wall = Rgb.Hex(look.Wall), Frame = Gilt, Cloud = .05, Grain = .06, Pattern = WallPattern.Panels, Label = LabelMaterial.IvoryCard, MaxW = .62, MaxH = .76 },
+            GalleryStyle.Oxblood => new Recipe { Wall = Rgb.Hex(look.Wall), Frame = Gilt, Cloud = .08, Grain = .07, Pattern = WallPattern.Fabric, Label = LabelMaterial.IvoryCard, MaxW = .64, MaxH = .78 },
+            GalleryStyle.Forest => new Recipe { Wall = Rgb.Hex(look.Wall), Frame = Gilt, Cloud = .10, Grain = .08, Label = LabelMaterial.IvoryCard, MaxW = .64, MaxH = .78 },
+            _ => throw new ArgumentOutOfRangeException(nameof(style)),
+        };
+    }
+
+    private static Rgb SalonWall(double hue) =>
+        hue < 50 || hue >= 330 ? Rgb.Hex(0x263A2E) : hue < 170 ? Rgb.Hex(0x5A2024) : hue < 280 ? Rgb.Hex(0x4A2A22) : Rgb.Hex(0x1F2B3C);
+}
+
+internal sealed class Palette
+{
+    public Rgb Average { get; }
+    public double DominantHue { get; }
+    public double Chroma { get; }
+
+    public Palette(SKBitmap image)
+    {
+        const int n = 32;
+        var bins = new double[12];
+        double sr = 0, sg = 0, sb = 0, sat = 0;
+        for (var y = 0; y < n; y++)
+        for (var x = 0; x < n; x++)
+        {
+            var px = image.GetPixel(Math.Min(image.Width - 1, x * image.Width / n), Math.Min(image.Height - 1, y * image.Height / n));
+            var c = new Rgb(px.Red / 255.0, px.Green / 255.0, px.Blue / 255.0);
+            sr += c.R; sg += c.G; sb += c.B;
+            var s = c.Saturation; var v = Math.Max(c.R, Math.Max(c.G, c.B));
+            sat += s;
+            if (s > .15 && v > .15) bins[(int)(c.Hue / 30) % 12] += s * v;
+        }
+        var count = n * n;
+        Average = new Rgb(sr / count, sg / count, sb / count);
+        Chroma = sat / count;
+        var best = 0;
+        for (var i = 1; i < bins.Length; i++) if (bins[i] > bins[best]) best = i;
+        DominantHue = best * 30 + 15;
+    }
+}

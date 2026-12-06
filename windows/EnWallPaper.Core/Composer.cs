@@ -48,7 +48,8 @@ public static class Composer
         }
         else
         {
-            GalleryRenderer.Render(skCanvas, art, new SizeD(width, height), options.Style, options.Lighting, caption, options.Position, canvas.Scale);
+            skCanvas.Scale((float)canvas.Scale);
+            GalleryRenderer.Render(skCanvas, art, canvas, options.Style, options.Lighting, caption, options.Position, options.Scale);
         }
         return bitmap;
     }

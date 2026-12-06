@@ -48,7 +48,7 @@ internal sealed class WallLabelBox : IDisposable
         CompactHeight = (_artist.Lines.Count > 0 ? _artist.Height + 3 : 0) + Math.Min(2, _title.Lines.Count) * _titleFont.LineHeight + _padding * 2;
     }
 
-    public void Draw(SKCanvas canvas, RectD rect, double canvasHeight)
+    public void Draw(SKCanvas canvas, RectD rect, double canvasHeight, bool compact = false)
     {
         var r = rect.ToTop(canvasHeight);
         if (_material == LabelMaterial.IvoryCard)
@@ -69,7 +69,9 @@ internal sealed class WallLabelBox : IDisposable
         var x = r.Left + (float)_padding + (_material == LabelMaterial.Rule ? 13 : 0);
         var y = r.Top + (float)_padding;
         if (_artist.Lines.Count > 0) { _artist.Draw(canvas, x, y); y += (float)(_artist.Height + 3); }
-        _title.Draw(canvas, x, y); y += (float)_title.Height;
+        var titleLines = compact ? Math.Min(2, _title.Lines.Count) : _title.Lines.Count;
+        _title.Draw(canvas, x, y, titleLines); y += (float)(titleLines * _titleFont.LineHeight);
+        if (compact) return;
         if (_body.Lines.Count > 0) { y += 10; _body.Draw(canvas, x, y); y += (float)_body.Height; }
         if (_credit.Lines.Count > 0 && _credit.Lines[0].Length > 0) { y += 10; _credit.Draw(canvas, x, y); }
     }
@@ -82,26 +84,44 @@ internal sealed class WallLabelBox : IDisposable
 
 public static class GalleryRenderer
 {
-    public static void Render(SKCanvas canvas, SKBitmap art, SizeD canvasSize, GalleryStyle style, Lighting lighting, Caption caption, CaptionPosition position, double scale)
+    public static void Render(SKCanvas canvas, SKBitmap art, CanvasSpec canvasSpec, GalleryStyle style, Lighting lighting, Caption caption, CaptionPosition position, double scale)
     {
-        var wall = new RectD(0, 0, canvasSize.Width, canvasSize.Height);
-        var look = style.Look();
-        DrawWall(canvas, wall, look, scale);
-
-        using var label = position == CaptionPosition.Off ? null : new WallLabelBox(caption, 320 * scale, LabelMaterialFor(style), Rgb.Hex(look.Wall).Luminance < .18);
-        var labelMetrics = label == null ? null : new Hanger.LabelMetrics(label.Size.Width, label.Size.Height, label.CompactHeight);
-        var hasMat = look.Mat != null;
-        // Hanger takes surround widths as fractions of the picture's short side. These are the same visual proportions
-        // as the macOS recipes: thin frames around 3â€“5%, matted museum frames around 12â€“20%.
-        var surroundFraction = hasMat ? 0.14 : look.FrameW > 8 ? 0.055 : 0.032;
-        var sizeScale = Math.Clamp(scale, 0.5, 1.3);
-        var hanging = Hanger.Hang(wall, (double)art.Width / art.Height, Surround.Uniform(surroundFraction), Math.Min(.66 * sizeScale, .96), Math.Min(.55 * sizeScale, .96), labelMetrics, position);
-
-        if (true) DrawShadow(canvas, hanging.Outer, hanging.Picture.Width, wall.Height);
-        DrawFrameAndArt(canvas, art, hanging, look, scale, canvasSize.Height);
-        if (label != null && hanging.Label is { } lr) label.Draw(canvas, lr, canvasSize.Height);
+        var bounds = new RectD(0, 0, canvasSpec.Size.Width, canvasSpec.Size.Height);
+        var palette = new Palette(art);
+        var recipe = Recipe.Make(style, palette);
+        var k = Math.Clamp(scale, 0.5, 1.3);
+        var maxW = Math.Min(recipe.MaxW * k, .96);
+        var maxH = Math.Min(recipe.MaxH * k, .96);
         if (lighting is Lighting.Auto) lighting = style.DefaultLighting();
-        if (lighting is not Lighting.Off) LightingRenderer.Draw(canvas, wall, hanging.Outer, lighting, scale);
+        var u = Math.Max(.65, Math.Min(1.6, Math.Min(bounds.Width, bounds.Height) / 982));
+        var wallRect = new RectD(0, canvasSpec.BottomInset, bounds.Width, bounds.Height - canvasSpec.BottomInset - canvasSpec.TopInset);
+        var dark = recipe.Wall.Luminance < .18;
+
+        var labelWidth = Math.Min(Math.Max(wallRect.Width * .16, 210), 290) * Math.Min(u, 1.15);
+        using var label = position == CaptionPosition.Off ? null : new WallLabelBox(caption, labelWidth, recipe.Label, dark);
+        var metrics = label == null ? null : new Hanger.LabelMetrics(label.Size.Width, label.Size.Height, label.CompactHeight);
+        var aspect = (double)art.Width / art.Height;
+
+        Surround SurroundFor(double? shortSide)
+        {
+            var frame = recipe.Frame.Sum(b => shortSide is { } side
+                ? Math.Clamp(b.Width * side, b.MinPt * u, b.MaxPt * u) / side
+                : b.Width);
+            var sideAll = frame + recipe.FloaterGap + recipe.Mat;
+            return new Surround(sideAll, sideAll, frame + recipe.FloaterGap + recipe.Mat * recipe.MatBottom, sideAll);
+        }
+
+        var headroom = lighting is Lighting.Spot or Lighting.DarkSpot or Lighting.Framing or Lighting.Hybrid ? 58 * u : lighting == Lighting.PictureLight ? 30 * u : 0;
+        var hangWall = new RectD(wallRect.MinX, wallRect.MinY, wallRect.Width, wallRect.Height - headroom);
+        var hanging = Hanger.Hang(hangWall, aspect, SurroundFor(null), maxW, maxH, metrics, position);
+        hanging = Hanger.Hang(hangWall, aspect, SurroundFor(Math.Min(hanging.Picture.Width, hanging.Picture.Height)), maxW, maxH, metrics, position);
+        var shortSide = Math.Min(hanging.Picture.Width, hanging.Picture.Height);
+
+        DrawWall(canvas, bounds, recipe, u);
+        DrawShadow(canvas, hanging.Outer, shortSide, bounds.Height);
+        DrawFrameAndArt(canvas, art, hanging, recipe, u, bounds.Height);
+        LightingRenderer.Draw(canvas, bounds, hanging.Outer, lighting, u);
+        if (label != null && hanging.Label is { } lr) label.Draw(canvas, lr, bounds.Height, hanging.CompactLabel);
     }
 
     private static LabelMaterial LabelMaterialFor(GalleryStyle style) => style switch
@@ -112,37 +132,216 @@ public static class GalleryRenderer
         _ => LabelMaterial.Print,
     };
 
-    private static void DrawWall(SKCanvas canvas, RectD wallRect, StyleLook look, double scale)
+    private static void DrawWall(SKCanvas canvas, RectD bounds, Recipe recipe, double u)
     {
-        canvas.DrawRect(wallRect.ToTop(wallRect.Height), new SKPaint { Color = Rgb.Hex(look.Wall).Color() });
+        var rect = bounds.ToTop(bounds.Height);
+        using var basePaint = new SKPaint { Color = recipe.Wall.Color() };
+        canvas.DrawRect(rect, basePaint);
+        DrawPattern(canvas, rect, recipe, u);
+        DrawNoise(canvas, rect, recipe);
+    }
+
+    private static SKBitmap? _noise;
+    private static SKBitmap NoiseTexture()
+    {
+        if (_noise != null) return _noise;
+        const int n = 256;
+        var bmp = new SKBitmap(n, n, SKColorType.Rgba8888, SKAlphaType.Premul);
+        var random = new Random(7);
+        for (var y = 0; y < n; y++)
+        for (var x = 0; x < n; x++)
+        {
+            var v = (byte)(128 + (random.NextDouble() + random.NextDouble() - 1) * 100);
+            bmp.SetPixel(x, y, new SKColor(v, v, v));
+        }
+        _noise = bmp;
+        return bmp;
+    }
+
+    private static void DrawNoise(SKCanvas canvas, SKRect rect, Recipe recipe)
+    {
+        using var paint = new SKPaint
+        {
+            BlendMode = SKBlendMode.Overlay,
+            Color = new SKColor(255, 255, 255, (byte)Math.Clamp(recipe.Grain * 255, 0, 80)),
+            Shader = SKShader.CreateBitmap(NoiseTexture(), SKShaderTileMode.Repeat, SKShaderTileMode.Repeat),
+        };
+        canvas.DrawRect(rect, paint);
+    }
+
+    private static void DrawPattern(SKCanvas canvas, SKRect rect, Recipe recipe, double u)
+    {
+        var random = new Random(1234);
+        var uf = (float)u;
+        switch (recipe.Pattern)
+        {
+            case WallPattern.Brick:
+            {
+                var bw = 58f * uf; var bh = 19f * uf; var joint = 3f * uf;
+                using var mortar = new SKPaint { Color = new SKColor(185, 167, 150) };
+                canvas.DrawRect(rect, mortar);
+                var row = 0;
+                for (var y = rect.Top; y < rect.Bottom; y += bh, row++)
+                for (var x = rect.Left - (row % 2 == 0 ? 0 : bw / 2); x < rect.Right; x += bw)
+                {
+                    var tint = recipe.Wall.Mix(Rgb.Hex(0x5E2E24), random.NextDouble() * .35).Scaled(.82 + random.NextDouble() * .30);
+                    using var paint = new SKPaint { Color = tint.Color() };
+                    canvas.DrawRect(x + joint / 2, y + joint / 2, bw - joint, bh - joint, paint);
+                }
+                break;
+            }
+            case WallPattern.Slats:
+            {
+                var sw = 30f * uf; var gap = 5f * uf;
+                using var back = new SKPaint { Color = new SKColor(42, 28, 18) };
+                canvas.DrawRect(rect, back);
+                for (var x = rect.Left; x < rect.Right; x += sw)
+                {
+                    using var paint = new SKPaint { Color = recipe.Wall.Scaled(.90 + random.NextDouble() * .18).Color() };
+                    canvas.DrawRect(x, rect.Top, sw - gap, rect.Height, paint);
+                    using var shade = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(x, 0), new SKPoint(x + sw - gap, 0), [new SKColor(255,255,255,25), new SKColor(0,0,0,0), new SKColor(0,0,0,55)], SKShaderTileMode.Clamp) };
+                    canvas.DrawRect(x, rect.Top, sw - gap, rect.Height, shade);
+                }
+                break;
+            }
+            case WallPattern.Planks:
+            {
+                var bh = 26f * uf;
+                for (var y = rect.Top; y < rect.Bottom; y += bh)
+                {
+                    using var paint = new SKPaint { Color = recipe.Wall.Scaled(.95 + random.NextDouble() * .08).Color() };
+                    canvas.DrawRect(rect.Left, y, rect.Width, Math.Min(bh - 1.2f * uf, rect.Bottom - y), paint);
+                    using var seam = new SKPaint { Color = recipe.Wall.Scaled(.72).Color() };
+                    canvas.DrawRect(rect.Left, y + bh - 1.2f * uf, rect.Width, 1.2f * uf, seam);
+                }
+                break;
+            }
+            case WallPattern.Panels:
+            {
+                var pw = 210f * uf; var ph = 300f * uf; var rail = 16f * uf;
+                using var dark = new SKPaint { Color = recipe.Wall.Scaled(.86).Color() };
+                canvas.DrawRect(rect, dark);
+                for (var x = rect.Left; x < rect.Right; x += pw)
+                for (var y = rect.Top; y < rect.Bottom; y += ph)
+                {
+                    var panel = SKRect.Create(x + rail, y + rail, pw - rail * 2, ph - rail * 2);
+                    using var paint = new SKPaint { Color = recipe.Wall.Scaled(.96 + random.NextDouble() * .08).Color() };
+                    canvas.DrawRect(panel, paint);
+                    using var light = new SKPaint { Color = new SKColor(255,255,255,18) };
+                    canvas.DrawRect(panel.Left, panel.Top, panel.Width, 2, light);
+                    using var shade = new SKPaint { Color = new SKColor(0,0,0,55) };
+                    canvas.DrawRect(panel.Left, panel.Bottom - 2, panel.Width, 2, shade);
+                }
+                break;
+            }
+            case WallPattern.Travertine:
+            {
+                using var joint = new SKPaint { Color = new SKColor(156,142,118,55), Style = SKPaintStyle.Stroke, StrokeWidth = .8f * uf };
+                var slabW = 300f * uf; var slabH = 150f * uf;
+                var row = 0;
+                for (var y = rect.Top; y < rect.Bottom; y += slabH, row++)
+                {
+                    canvas.DrawLine(rect.Left, y, rect.Right, y, joint);
+                    for (var x = rect.Left + (row % 2 == 0 ? 0 : slabW / 2); x < rect.Right; x += slabW) canvas.DrawLine(x, y, x, y + slabH, joint);
+                }
+                break;
+            }
+            case WallPattern.Fabric:
+            {
+                var step = 2.2f * uf;
+                using var warp = new SKPaint { Color = new SKColor(255,255,255,10), StrokeWidth = .6f * uf };
+                for (var x = rect.Left; x < rect.Right; x += step) canvas.DrawLine(x, rect.Top, x, rect.Bottom, warp);
+                using var weft = new SKPaint { Color = new SKColor(0,0,0,9), StrokeWidth = .6f * uf };
+                for (var y = rect.Top; y < rect.Bottom; y += step) canvas.DrawLine(rect.Left, y, rect.Right, y, weft);
+                break;
+            }
+            case WallPattern.Washi:
+            {
+                using var fibre = new SKPaint { Color = new SKColor(184,172,148,55), StrokeWidth = .8f * uf, StrokeCap = SKStrokeCap.Round, IsAntialias = true };
+                var count = (int)(rect.Width * rect.Height / (2600 * u * u));
+                for (var i = 0; i < count; i++)
+                {
+                    var x = rect.Left + (float)random.NextDouble() * rect.Width;
+                    var y = rect.Top + (float)random.NextDouble() * rect.Height;
+                    var len = (float)(14 + random.NextDouble() * 32) * uf;
+                    var ang = (float)(random.NextDouble() * Math.PI);
+                    canvas.DrawLine(x, y, x + MathF.Cos(ang) * len, y + MathF.Sin(ang) * len, fibre);
+                }
+                break;
+            }
+            case WallPattern.Formwork:
+            {
+                using var line = new SKPaint { Color = new SKColor(110,109,104,42), StrokeWidth = 1.2f * uf };
+                for (var i = 1; i < 4; i++) canvas.DrawLine(rect.Left + rect.Width * i / 4, rect.Top, rect.Left + rect.Width * i / 4, rect.Bottom, line);
+                for (var j = 1; j < 3; j++) canvas.DrawLine(rect.Left, rect.Top + rect.Height * j / 3, rect.Right, rect.Top + rect.Height * j / 3, line);
+                break;
+            }
+        }
     }
 
     private static void DrawShadow(SKCanvas canvas, RectD outer, double pictureWidth, double height)
     {
-        var r = outer.ToTop(height);
+        var rect = outer.ToTop(height);
         using var paint = new SKPaint { Color = new SKColor(0, 0, 0, 70), ImageFilter = SKImageFilter.CreateBlur((float)(pictureWidth * .012), (float)(pictureWidth * .012)) };
-        r.Offset((float)(pictureWidth * .006), (float)(pictureWidth * .012));
-        canvas.DrawRoundRect(r, 4, 4, paint);
+        rect.Offset((float)(pictureWidth * .006), (float)(pictureWidth * .012));
+        canvas.DrawRoundRect(rect, 4, 4, paint);
     }
 
-    private static void DrawFrameAndArt(SKCanvas canvas, SKBitmap art, Hanging hanging, StyleLook look, double scale, double canvasHeight)
+    private static void DrawFrameAndArt(SKCanvas canvas, SKBitmap art, Hanging hanging, Recipe recipe, double u, double canvasHeight)
     {
         var outer = hanging.Outer.ToTop(canvasHeight);
         var artR = hanging.Picture.ToTop(canvasHeight);
-        var frame = look.Frame != null ? Rgb.Hex(look.Frame.Value).Color() : new SKColor(38, 34, 30);
-        using var framePaint = new SKPaint { Color = frame, IsAntialias = true };
-        canvas.DrawRect(outer, framePaint);
-        if (look.Mat != null)
+        var shortSide = Math.Min(hanging.Picture.Width, hanging.Picture.Height);
+        var rect = outer;
+        foreach (var band in recipe.Frame)
         {
-            // The Hanger has already allocated the surround. Paint the mat inside a thin outer moulding.
-            var frameW = (float)Math.Max(2, look.FrameW * scale);
-            var matOuter = new SKRect(outer.Left + frameW, outer.Top + frameW, outer.Right - frameW, outer.Bottom - frameW);
-            using var matPaint = new SKPaint { Color = Rgb.Hex(look.Mat.Value).Color(), IsAntialias = true };
-            canvas.DrawRect(matOuter, matPaint);
-            using var bevel = new SKPaint { Color = new SKColor(0, 0, 0, 38), Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
-            canvas.DrawRect(new SKRect(artR.Left - 1, artR.Top - 1, artR.Right + 1, artR.Bottom + 1), bevel);
+            var width = (float)Math.Clamp(band.Width * shortSide, band.MinPt * u, band.MaxPt * u);
+            var inner = SKRect.Create(rect.Left + width, rect.Top + width, rect.Width - width * 2, rect.Height - width * 2);
+            DrawMoulding(canvas, rect, inner, band);
+            rect = inner;
+        }
+        if (recipe.Mat > 0)
+        {
+            using var matPaint = new SKPaint { Color = recipe.MatColor.Color(), IsAntialias = true };
+            canvas.DrawRect(rect, matPaint);
+            using var bevel = new SKPaint { Color = new SKColor(0, 0, 0, 34), Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
+            canvas.DrawRect(artR.Left - 1, artR.Top - 1, artR.Width + 2, artR.Height + 2, bevel);
+        }
+        else if (recipe.FloaterGap > 0)
+        {
+            using var reveal = new SKPaint { Color = new SKColor(18, 16, 14), IsAntialias = true };
+            canvas.DrawRect(rect, reveal);
+        }
+        else if (recipe.Frame.Count == 0 && recipe.PanelDepth > 0)
+        {
+            using var panel = new SKPaint { Color = new SKColor(43,42,40), IsAntialias = true };
+            canvas.DrawRect(rect, panel);
         }
         canvas.DrawBitmap(art, artR, new SKSamplingOptions(SKCubicResampler.Mitchell));
+    }
+
+    private static void DrawMoulding(SKCanvas canvas, SKRect outer, SKRect inner, FrameBand band)
+    {
+        DrawSide(outer.Left, outer.Top, outer.Right, outer.Top, inner.Left, inner.Top, inner.Right, inner.Top, true);
+        DrawSide(outer.Left, outer.Bottom, outer.Right, outer.Bottom, inner.Left, inner.Bottom, inner.Right, inner.Bottom, false);
+        DrawSide(outer.Left, outer.Top, outer.Left, outer.Bottom, inner.Left, inner.Top, inner.Left, inner.Bottom, true);
+        DrawSide(outer.Right, outer.Top, outer.Right, outer.Bottom, inner.Right, inner.Top, inner.Right, inner.Bottom, false);
+
+        void DrawSide(float x0, float y0, float x1, float y1, float ix0, float iy0, float ix1, float iy1, bool lit)
+        {
+            using var path = new SKPath();
+            path.MoveTo(x0, y0); path.LineTo(x1, y1); path.LineTo(ix1, iy1); path.LineTo(ix0, iy0); path.Close();
+            var baseColor = band.Color.Scaled(lit ? 1.10 : .82);
+            var crest = baseColor.Scaled(1 + band.Gloss);
+            using var paint = new SKPaint
+            {
+                IsAntialias = true,
+                Shader = SKShader.CreateLinearGradient(new SKPoint(x0, y0), new SKPoint(ix0, iy0),
+                    [baseColor.Scaled(.82).Color(), crest.Color(), baseColor.Color(), baseColor.Scaled(.70).Color()],
+                    [0, .38f, .7f, 1], SKShaderTileMode.Clamp),
+            };
+            canvas.DrawPath(path, paint);
+        }
     }
 }
 
@@ -154,7 +353,7 @@ internal static class LightingRenderer
         var ar = artOuter.ToTop(h);
         switch (lighting)
         {
-            case Lighting.Wash: GradientRect(canvas, wall, new SKColor(255,244,220,70), new SKColor(255,244,220,0), 0, h); break;
+            case Lighting.Wash: Wash(canvas, wall, scale); break;
             case Lighting.Spot:
                 Radial(canvas, ar.MidX, Math.Max(0, ar.Top - ar.Height * .35f), ar.Width * .95f, new SKColor(255,240,205,105), new SKColor(255,240,205,0));
                 Vignette(canvas, wall, 90);
@@ -178,6 +377,25 @@ internal static class LightingRenderer
         }
     }
 
+    private static void Wash(SKCanvas canvas, RectD wall, double scale)
+    {
+        var width = (float)wall.Width;
+        var height = (float)wall.Height;
+        var count = Math.Max(3, (int)Math.Round(width / (300 * scale)));
+        var step = width / count;
+        for (var i = 0; i < count; i++)
+        {
+            var x = step * (i + .5f);
+            Radial(canvas, x, 0, step * 1.05f, new SKColor(255, 244, 220, 72), new SKColor(255, 244, 220, 0));
+        }
+        using var p = new SKPaint
+        {
+            Shader = SKShader.CreateLinearGradient(new SKPoint(0, height * .35f), new SKPoint(0, height), [new SKColor(0, 0, 0, 0), new SKColor(20, 15, 10, 45)], SKShaderTileMode.Clamp),
+            BlendMode = SKBlendMode.Multiply,
+        };
+        canvas.DrawRect(new SKRect(0, 0, width, height), p);
+    }
+
     private static void GradientRect(SKCanvas canvas, RectD wall, SKColor a, SKColor b, double y0, double y1)
     {
         using var p = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(0, (float)y0), new SKPoint(0, (float)y1), [a, b], SKShaderTileMode.Clamp), BlendMode = SKBlendMode.SoftLight };
@@ -190,7 +408,7 @@ internal static class LightingRenderer
     }
     private static void Radial(SKCanvas canvas, float x, float y, float radius, SKColor a, SKColor b)
     {
-        using var p = new SKPaint { Shader = SKShader.CreateRadialGradient(new SKPoint(x, y), radius, [a, b], SKShaderTileMode.Clamp), BlendMode = SKBlendMode.SoftLight };
+        using var p = new SKPaint { Shader = SKShader.CreateRadialGradient(new SKPoint(x, y), radius, [a, b], SKShaderTileMode.Clamp), BlendMode = SKBlendMode.Screen };
         canvas.DrawPaint(p);
     }
     private static void Vignette(SKCanvas canvas, RectD wall, byte alpha)
