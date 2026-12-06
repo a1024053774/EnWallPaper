@@ -9,10 +9,13 @@ public partial class App : Application
     private Window? _window;
     private TaskbarIcon? _trayIcon;
     private bool _quitting;
+    private static Mutex? _instanceMutex;
     internal MainWindow? Main => _window as MainWindow;
 
     public App()
     {
+        _instanceMutex = new Mutex(true, "Local\\EnWallPaper.App.SingleInstance", out var created);
+        if (!created) Environment.Exit(0);
         InitializeComponent();
     }
 
