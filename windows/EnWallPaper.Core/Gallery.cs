@@ -320,7 +320,11 @@ public static class GalleryRenderer
         canvas.DrawBitmap(art, artR, new SKSamplingOptions(SKCubicResampler.Mitchell));
     }
 
-    private static bool IsDark(Rgb rgb) => rgb.R * .299 + rgb.G * .587 + rgb.B * .114 < .18;
+    private static bool IsDark(Rgb rgb)
+    {
+        static double Channel(double v) => v <= .03928 ? v / 12.92 : Math.Pow((v + .055) / 1.055, 2.4);
+        return .2126 * Channel(rgb.R) + .7152 * Channel(rgb.G) + .0722 * Channel(rgb.B) < .18;
+    }
 
     private static void DrawMoulding(SKCanvas canvas, SKRect outer, SKRect inner, FrameBand band)
     {
