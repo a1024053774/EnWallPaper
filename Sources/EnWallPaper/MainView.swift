@@ -34,7 +34,6 @@ struct MainView: View {
         .focusEffectDisabled()
         .onAppear { keys.value = keys.value ?? NSEvent.addLocalMonitorForEvents(matching: .keyDown) { handleKey($0) } }
         .onDisappear { if let m = keys.value { NSEvent.removeMonitor(m); keys.value = nil } }
-        .translationHook(model)
         .id(model.uiLanguage)   // re-render every string when the interface language changes
     }
 }
@@ -43,8 +42,9 @@ extension View {
     /// Runs SwiftUI's translation task when the model asks for it. The Translation framework is macOS 15+, so on
     /// macOS 14 the view is returned untouched (labels fall back to the original text; see docs/compatibility.md).
     /// On macOS 15–25 the closure's session is the only way to translate: it downloads the pack if missing
-    /// (prepareTranslation) and then translates everything Translator stashed (drain). On macOS 26+ translation
-    /// happens synchronously inside Translator and the closure only ever downloads a missing pack.
+    /// (prepareTranslation) and then translates everything Translator stashed (drain). This hook lives in the app's
+    /// persistent transparent host window rather than in MainView, so closing the main window does not strand requests.
+    /// On macOS 26+ translation happens synchronously inside Translator and the closure only ever downloads a missing pack.
     @ViewBuilder
     func translationHook(_ model: AppModel) -> some View {
         if #available(macOS 15, *) {
@@ -53,8 +53,8 @@ extension View {
                                                  target: Locale.Language(identifier: $0.target))
             }) { session in
                 if let request = model.translationConfig {
-                    await Translator.shared.drain(using: session, request: request)
-                    await model.translationReady()
+                    let keys = await Translator.shared.drain(using: session, request: request)
+                    await model.translationReady(translatedKeys: keys)
                 }
             }
         } else {
@@ -130,7 +130,7 @@ struct Masthead: View {
                     Button { model.selected = c; tab = .browse } label: {
                         HStack(spacing: 6) {
                             Text(L.t("onTheWall").uppercased()).font(Theme.caps(9.5)).tracking(1.4).foregroundStyle(Theme.muted)
-                            Text(c.title).font(Theme.serif(12.5, italic: true)).lineLimit(1)
+                            Text(c.titleZh.flatMap { L.lang == .zh ? $0 : nil } ?? c.title).font(Theme.serif(12.5, italic: true)).lineLimit(1)
                         }
                     }
                     .buttonStyle(.plain)

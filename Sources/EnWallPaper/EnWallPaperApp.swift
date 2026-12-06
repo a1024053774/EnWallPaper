@@ -23,6 +23,18 @@ struct EnWallPaperApp: App {
     }
 }
 
+/// One clear pixel hosted in the persistent transparent window AppModel creates. Its only job is to keep
+/// `.translationTask` alive when no user-facing window is open (macOS 15–25 vend sessions only inside that closure).
+struct TranslationHostView: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .translationHook(model)
+    }
+}
+
 /// The menu-bar panel: what is on the wall, the controls to change it, and the gallery settings, without opening the window.
 struct MenuPanel: View {
     @EnvironmentObject var model: AppModel
@@ -50,6 +62,7 @@ struct MenuPanel: View {
         .frame(width: 320)
         .background(Theme.paper)
         .foregroundStyle(Theme.ink)
+        .id(model.uiLanguage)   // localized strings live in L.lang; rebuild the panel after a language switch
     }
 
     func openMain() {
