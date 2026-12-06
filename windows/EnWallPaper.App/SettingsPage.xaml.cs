@@ -1,6 +1,7 @@
 using EnWallPaper.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Navigation;
 using Windows.Storage.Pickers;
@@ -44,6 +45,9 @@ public sealed partial class SettingsPage : Page
         SelectTag(IntervalCombo, s.Interval);
         StartupToggle.IsOn = WindowsIntegration.LaunchAtLogin();
         SaveFolderBox.Text = s.SaveFolder;
+        HookPreview(LightWallCombo);
+        HookPreview(DarkWallCombo);
+        HookPreview(LightingCombo);
         UpdateBingVisibility();
         UpdateLocalFoldersText();
         FillCachePanel();
@@ -108,6 +112,20 @@ public sealed partial class SettingsPage : Page
         BingMonthCombo.Visibility = visible;
     }
 
+    private void HookPreview(ComboBox box)
+    {
+        foreach (var item in box.Items.OfType<ComboBoxItem>()) item.PointerEntered += PreviewPointerEntered;
+    }
+
+    private void PreviewPointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        if (sender is not ComboBoxItem { Tag: not null } item) return;
+        var prefix = item.Tag is Lighting ? "light" : "wall";
+        var name = item.Tag.ToString()!.ToLowerInvariant();
+        var path = Path.Combine(AppContext.BaseDirectory, "Previews", $"{prefix}-{name}.jpg");
+        if (File.Exists(path)) StylePreview.Source = new BitmapImage(new Uri(path));
+    }
+
     private static void FillEnums<T>(ComboBox box, T[] values) where T : struct
     {
         box.Items.Clear();
@@ -140,7 +158,11 @@ public sealed partial class SettingsPage : Page
         else return;
         var sourceOptionsChanged = next.BingMarket != old.BingMarket || next.BingMonth != old.BingMonth;
         await _controller.ChangeSettingsAsync(next, reloadSource: next.Source != old.Source || (next.Source == SourceID.Bing && sourceOptionsChanged));
+        if (box == LightWallCombo || box == DarkWallCombo || box == LightingCombo) PreviewPointerEntered(box.SelectedItem!, null!);
         if (box == BingMarketCombo) FillBingMonths(next.BingMarket, next.BingMonth);
+        HookPreview(LightWallCombo);
+        HookPreview(DarkWallCombo);
+        HookPreview(LightingCombo);
         UpdateBingVisibility();
         if ((Application.Current as App)?.Main is { } main)
         {
@@ -182,6 +204,9 @@ public sealed partial class SettingsPage : Page
         if (folder == null) return;
         var folders = _controller.Settings.LocalFolders.Concat([folder.Path]).Distinct().ToArray();
         await _controller.ChangeSettingsAsync(_controller.Settings with { LocalFolders = folders }, reloadSource: true);
+        HookPreview(LightWallCombo);
+        HookPreview(DarkWallCombo);
+        HookPreview(LightingCombo);
         UpdateBingVisibility();
         UpdateLocalFoldersText();
         FillCachePanel();

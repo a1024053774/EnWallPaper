@@ -13,6 +13,9 @@
             <ComboBox x:Name="DarkWallCombo" Header="深色展墙 Dark wall" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="LightingCombo" Header="打光 Lighting" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="CaptionCombo" Header="展签 Caption" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
+            <Border Width="360" Height="232" HorizontalAlignment="Left" CornerRadius="6" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1">
+                <Image x:Name="StylePreview" Stretch="UniformToFill" />
+            </Border>
             <StackPanel>
                 <TextBlock Text="画面缩放 Scale" />
                 <Slider x:Name="ScaleSlider" Minimum="0.6" Maximum="1.25" StepFrequency="0.1" ValueChanged="ScaleChanged" />
