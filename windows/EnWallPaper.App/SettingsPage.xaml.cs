@@ -2,6 +2,7 @@ using EnWallPaper.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Navigation;
 using Windows.Storage.Pickers;
@@ -17,6 +18,9 @@ public sealed partial class SettingsPage : Page
     public SettingsPage()
     {
         InitializeComponent();
+        ScaleSlider.AddHandler(PointerPressedEvent, new PointerEventHandler(ScalePointerPressed), true);
+        ScaleSlider.AddHandler(PointerReleasedEvent, new PointerEventHandler(ScalePointerReleased), true);
+        ScaleSlider.AddHandler(PointerCaptureLostEvent, new PointerEventHandler(ScalePointerReleased), true);
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -182,7 +186,18 @@ public sealed partial class SettingsPage : Page
         }
     }
 
-    private async void ScaleChanged(object sender, RangeBaseValueChangedEventArgs e)
+    private bool _scaleDragging;
+
+    private void ScalePointerPressed(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e) => _scaleDragging = true;
+
+    private void ScalePointerReleased(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        if (!_scaleDragging) return;
+        _scaleDragging = false;
+        _ = ApplyScaleAsync();
+    }
+
+    private async Task ApplyScaleAsync()
     {
         if (_loading || _controller == null) return;
         await _controller.ChangeSettingsAsync(_controller.Settings with { Scale = Math.Round(ScaleSlider.Value, 2) });
@@ -191,6 +206,12 @@ public sealed partial class SettingsPage : Page
             main.SettingsChanged();
             _ = main.ApplyCurrentAsync();
         }
+    }
+
+    private async void ScaleChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (_scaleDragging) return;
+        await ApplyScaleAsync();
     }
 
     private void StartupToggled(object sender, RoutedEventArgs e)

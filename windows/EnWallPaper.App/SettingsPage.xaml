@@ -18,7 +18,7 @@
             </Border>
             <StackPanel>
                 <TextBlock Text="画面缩放 Scale" />
-                <Slider x:Name="ScaleSlider" Minimum="0.6" Maximum="1.25" StepFrequency="0.1" ValueChanged="ScaleChanged" />
+                <Slider x:Name="ScaleSlider" Minimum="0.6" Maximum="1.25" StepFrequency="0.1" ValueChanged="ScaleChanged" PointerPressed="ScalePointerPressed" PointerReleased="ScalePointerReleased" PointerCaptureLost="ScalePointerReleased" />
             </StackPanel>
             <ComboBox x:Name="IntervalCombo" Header="自动更换 Interval" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ToggleSwitch x:Name="StartupToggle" Header="开机启动 Launch at login" Toggled="StartupToggled" />
