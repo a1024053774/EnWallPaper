@@ -121,7 +121,12 @@ switch (command)
     }
     case "compare":
     {
-        var refs = Path.Combine(Environment.CurrentDirectory, "..", "Resources", "Previews");
+        var refs = new[]
+        {
+            Path.Combine(Environment.CurrentDirectory, "Resources", "Previews"),
+            Path.Combine(Environment.CurrentDirectory, "..", "Resources", "Previews"),
+            Path.Combine(Environment.CurrentDirectory, "..", "..", "Resources", "Previews"),
+        }.FirstOrDefault(Directory.Exists) ?? Path.Combine(Environment.CurrentDirectory, "Resources", "Previews");
         CompareSheets(outDir, refs, Path.Combine(outDir, "compare-walls.jpg"), "wall", Enum.GetNames<GalleryStyle>());
         CompareSheets(outDir, refs, Path.Combine(outDir, "compare-lights.jpg"), "light", Enum.GetNames<Lighting>().Where(n => n != "Auto"));
         Console.WriteLine(Path.Combine(outDir, "compare-walls.jpg"));
