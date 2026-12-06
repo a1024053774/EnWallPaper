@@ -50,7 +50,7 @@ public sealed partial class MainWindow : Window
             if (recordHistory || artwork == null)
             {
                 _lastAutomatic = DateTimeOffset.Now;
-                await Controller.ChangeSettingsAsync(Controller.Settings with { LastChangeAt = _lastAutomatic });
+                await Controller.ChangeSettingsAsync(SettingsStore.Load() with { LastChangeAt = _lastAutomatic });
             }
             SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
         }
@@ -77,8 +77,11 @@ public sealed partial class MainWindow : Window
         try
         {
             var files = await Controller.StepAsync(delta);
-            _lastAutomatic = DateTimeOffset.Now;
-            await Controller.ChangeSettingsAsync(Controller.Settings with { LastChangeAt = _lastAutomatic });
+            if (files.Count > 0)
+            {
+                _lastAutomatic = DateTimeOffset.Now;
+                await Controller.ChangeSettingsAsync(SettingsStore.Load() with { LastChangeAt = _lastAutomatic });
+            }
             SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
         }
         catch (Exception ex) { SetStatus("失败 Failed：" + ex.Message); }
@@ -100,7 +103,7 @@ public sealed partial class MainWindow : Window
         {
             _lastAutomatic = DateTimeOffset.Now;
             _lastInterval = Controller.Settings.Interval;
-            _ = Controller.ChangeSettingsAsync(Controller.Settings with { LastChangeAt = _lastAutomatic });
+            _ = Controller.ChangeSettingsAsync(SettingsStore.Load() with { LastChangeAt = _lastAutomatic });
         }
     }
 
