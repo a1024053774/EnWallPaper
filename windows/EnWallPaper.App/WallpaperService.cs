@@ -91,7 +91,7 @@ public sealed class WallpaperController
                 Language = Settings.CaptionLanguage,
                 Scale = Settings.Scale,
             };
-            using var rendered = Composer.Render(bitmap, new CanvasSpec(new SizeD(width, height), scale), options,
+            using var rendered = Composer.Render(bitmap, new CanvasSpec(new SizeD(width / scale, height / scale), scale), options,
                 ArtworkPicker.CaptionFor(art, Settings.CaptionLanguage == CaptionLanguage.Original && art.TitleZh != null ? CaptionLanguage.ZhHans : Settings.CaptionLanguage));
             var file = Composer.SaveJpeg(rendered, AppPaths.Rendered);
             wallpaper.SetWallpaper(monitor, file);
