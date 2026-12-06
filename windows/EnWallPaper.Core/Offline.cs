@@ -25,7 +25,16 @@ public static class ThumbStore
         if (File.Exists(path)) return;
         var bytes = await Http.BytesAsync(url, cancellationToken);
         Directory.CreateDirectory(AppPaths.Thumbs);
-        await File.WriteAllBytesAsync(path, bytes, cancellationToken);
+        var temp = path + ".tmp";
+        try
+        {
+            await File.WriteAllBytesAsync(temp, bytes, cancellationToken);
+            File.Move(temp, path, true);
+        }
+        finally
+        {
+            if (File.Exists(temp)) File.Delete(temp);
+        }
     }
 }
 
