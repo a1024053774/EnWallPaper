@@ -40,6 +40,12 @@ public sealed partial class BrowsePage : Page
         LoadStatus.Text = $"{_all.Count} 幅 / works";
     }
 
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        if (_controller != null) _controller.ArtworksChanged -= ControllerArtworksChanged;
+        base.OnNavigatedFrom(e);
+    }
+
     private void ControllerArtworksChanged()
     {
         DispatcherQueue.TryEnqueue(() =>

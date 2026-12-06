@@ -27,7 +27,7 @@ public sealed partial class ExhibitionPage : Page
             var scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
             var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
             scroll.Content = panel;
-            foreach (var art in group.Take(80)) panel.Children.Add(Card(art));
+            foreach (var art in group) panel.Children.Add(Card(art));
             Rooms.Children.Add(scroll);
         }
     }
@@ -47,10 +47,13 @@ public sealed partial class ExhibitionPage : Page
         stack.Children.Add(new TextBlock { Text = item.Title, TextTrimming = TextTrimming.CharacterEllipsis, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 12 });
         stack.Children.Add(new TextBlock { Text = item.Artist, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 11, Opacity = .8 });
         frame.Child = stack;
-        frame.DoubleTapped += async (_, _) =>
+        var button = new Button { Padding = new Thickness(0), Background = null, BorderThickness = new Thickness(0), Content = frame, HorizontalAlignment = HorizontalAlignment.Left };
+        async void Apply()
         {
             if ((Application.Current as App)?.Main is { } main) await main.ApplyArtworkAsync(art);
-        };
-        return frame;
+        }
+        button.Click += (_, _) => Apply();
+        frame.DoubleTapped += (_, _) => Apply();
+        return button;
     }
 }
