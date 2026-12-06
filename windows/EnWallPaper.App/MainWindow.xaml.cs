@@ -44,7 +44,7 @@ public sealed partial class MainWindow : Window
         try
         {
             var files = await Controller.ApplyAsync(artwork, recordHistory);
-            _lastAutomatic = DateTimeOffset.Now;
+            if (recordHistory || artwork == null) _lastAutomatic = DateTimeOffset.Now;
             SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
         }
         catch (Exception ex)

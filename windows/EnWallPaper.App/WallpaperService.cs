@@ -8,7 +8,8 @@ public sealed class WallpaperController
 {
     public AppSettings Settings { get; private set; } = SettingsStore.Load();
     public IReadOnlyList<Artwork> Artworks { get; private set; } = [];
-    public Artwork? Current { get; private set; }
+    private Artwork? _current;
+    public Artwork? Current => _current ?? _history.FirstOrDefault()?.Art;
     private readonly List<HistoryEntry> _history = HistoryStore.Load();
     private DateTime _artworksLoadedDate = DateTime.MinValue;
     private bool _refreshingArtworks;
@@ -96,7 +97,7 @@ public sealed class WallpaperController
             wallpaper.SetWallpaper(monitor, file);
             applied.Add(file);
         }
-        Current = art;
+        _current = art;
         if (recordHistory)
         {
             HistoryStore.Add(art);
