@@ -370,12 +370,12 @@ internal static class LightingRenderer
                 break;
             case Lighting.Skylight: DrawSkylight(canvas, wall, ar, scale); break;
             case Lighting.Framing:
-                using (var p = new SKPaint { Color = new SKColor(0,0,0,100) }) canvas.DrawRect(wall.ToTop(h), p);
-                Radial(canvas, ar.MidX, ar.MidY, Math.Max(ar.Width, ar.Height) * .85f, new SKColor(255,240,205,65), new SKColor(255,240,205,0));
+                ShadeOutsideRect(canvas, wall, ar, new SKColor(21,18,15,188), scale);
+                Radial(canvas, ar.MidX, ar.MidY, Math.Max(ar.Width, ar.Height) * .62f, new SKColor(255,236,219,52), new SKColor(255,236,219,0));
                 DrawTrack(canvas, wall, [(float)ar.MidX], scale);
                 break;
             case Lighting.Vault: Linear(canvas, 0, 0, 0, (float)h, new SKColor(255,230,190,75), new SKColor(255,230,190,0)); break;
-            case Lighting.DarkSpot: Radial(canvas, ar.MidX, ar.MidY, ar.Width * .68f, new SKColor(255,235,200,115), new SKColor(255,235,200,0)); Vignette(canvas, wall, 190); DrawTrack(canvas, wall, [(float)ar.MidX], scale); break;
+            case Lighting.DarkSpot: ShadeOutsideEllipse(canvas, wall, ar, .78f, new SKColor(4,4,4,205), scale); Radial(canvas, ar.MidX, ar.MidY, ar.Width * .58f, new SKColor(255,215,179,92), new SKColor(255,215,179,0)); DrawTrack(canvas, wall, [(float)ar.MidX], scale); break;
             case Lighting.SideWindow: Linear(canvas, 0, 0, (float)wall.Width, 0, new SKColor(205,225,255,95), new SKColor(205,225,255,0)); break;
             case Lighting.Luminous: Radial(canvas, ar.MidX, ar.MidY, ar.Width * 1.05f, new SKColor(255,250,230,85), new SKColor(255,250,230,0)); break;
             case Lighting.Candle: Radial(canvas, ar.Left + ar.Width * .3f, ar.Bottom - ar.Height * .3f, Math.Max(ar.Width, ar.Height) * 1.15f, new SKColor(255,170,70,85), new SKColor(255,170,70,0)); Vignette(canvas, wall, 150); DrawCandle(canvas, ar, scale); break;
@@ -477,6 +477,30 @@ internal static class LightingRenderer
         Radial(canvas, x, y - 17 * uf, 55 * uf, new SKColor(255, 206, 158, 130), new SKColor(255, 140, 26, 0));
         using var flame = new SKPaint { Color = new SKColor(255, 246, 218), IsAntialias = true };
         canvas.DrawOval(x, y - 19 * uf, 3 * uf, 7 * uf, flame);
+    }
+
+
+    private static void ShadeOutsideRect(SKCanvas canvas, RectD wall, SKRect inner, SKColor color, double scale)
+    {
+        var rect = wall.ToTop(wall.Height);
+        using var paint = new SKPaint { Color = color, IsAntialias = true, ImageFilter = SKImageFilter.CreateBlur(2.5f * (float)scale, 2.5f * (float)scale) };
+        canvas.Save();
+        canvas.ClipRect(inner, SKClipOperation.Difference);
+        canvas.DrawRect(rect, paint);
+        canvas.Restore();
+    }
+
+    private static void ShadeOutsideEllipse(SKCanvas canvas, RectD wall, SKRect art, float spread, SKColor color, double scale)
+    {
+        var rect = wall.ToTop(wall.Height);
+        var rx = (art.Width * .50f + 40 * (float)scale) * spread;
+        var ry = (art.Height * .56f + 40 * (float)scale) * spread;
+        var cy = art.MidY + art.Height * .14f;
+        using var path = new SKPath { FillType = SKPathFillType.EvenOdd };
+        path.AddRect(rect);
+        path.AddOval(new SKRect(art.MidX - rx, cy - ry, art.MidX + rx, cy + ry));
+        using var paint = new SKPaint { Color = color, IsAntialias = true, ImageFilter = SKImageFilter.CreateBlur(34 * (float)scale, 34 * (float)scale), BlendMode = SKBlendMode.Multiply };
+        canvas.DrawPath(path, paint);
     }
 
     private static void Wash(SKCanvas canvas, RectD wall, double scale)
