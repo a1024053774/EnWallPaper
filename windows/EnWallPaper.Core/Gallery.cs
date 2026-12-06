@@ -355,26 +355,128 @@ internal static class LightingRenderer
         {
             case Lighting.Wash: Wash(canvas, wall, scale); break;
             case Lighting.Spot:
-                Radial(canvas, ar.MidX, Math.Max(0, ar.Top - ar.Height * .35f), ar.Width * .95f, new SKColor(255,240,205,105), new SKColor(255,240,205,0));
+            {
+                var n = SpotCount(artOuter);
+                var xs = Enumerable.Range(0, n).Select(i => (float)(ar.Left + ar.Width * (i + .5) / n)).ToArray();
+                foreach (var x in xs) Radial(canvas, x, ar.MidY - ar.Height * .14f, ar.Width / n * .72f + 40 * (float)scale, new SKColor(255,240,205,105), new SKColor(255,240,205,0));
                 Vignette(canvas, wall, 90);
+                DrawTrack(canvas, wall, xs, scale);
                 break;
+            }
             case Lighting.PictureLight:
-                Linear(canvas, ar.MidX, 0, ar.MidX, ar.Top + ar.Height * .7f, new SKColor(255,232,180,110), new SKColor(255,232,180,0));
+                Linear(canvas, ar.MidX, Math.Max(0, ar.Top - 80 * (float)scale), ar.MidX, ar.Top + ar.Height * .72f, new SKColor(255,232,180,110), new SKColor(255,232,180,0));
                 Vignette(canvas, wall, 55);
+                DrawPictureLamp(canvas, ar, scale);
                 break;
-            case Lighting.Skylight: GradientRect(canvas, wall, new SKColor(210,230,255,75), new SKColor(210,230,255,0), 0, h); break;
+            case Lighting.Skylight: DrawSkylight(canvas, wall, ar, scale); break;
             case Lighting.Framing:
                 using (var p = new SKPaint { Color = new SKColor(0,0,0,100) }) canvas.DrawRect(wall.ToTop(h), p);
                 Radial(canvas, ar.MidX, ar.MidY, Math.Max(ar.Width, ar.Height) * .85f, new SKColor(255,240,205,65), new SKColor(255,240,205,0));
+                DrawTrack(canvas, wall, [(float)ar.MidX], scale);
                 break;
             case Lighting.Vault: Linear(canvas, 0, 0, 0, (float)h, new SKColor(255,230,190,75), new SKColor(255,230,190,0)); break;
-            case Lighting.DarkSpot: Radial(canvas, ar.MidX, ar.MidY, ar.Width * .75f, new SKColor(255,235,200,115), new SKColor(255,235,200,0)); Vignette(canvas, wall, 150); break;
+            case Lighting.DarkSpot: Radial(canvas, ar.MidX, ar.MidY, ar.Width * .68f, new SKColor(255,235,200,115), new SKColor(255,235,200,0)); Vignette(canvas, wall, 190); DrawTrack(canvas, wall, [(float)ar.MidX], scale); break;
             case Lighting.SideWindow: Linear(canvas, 0, 0, (float)wall.Width, 0, new SKColor(205,225,255,95), new SKColor(205,225,255,0)); break;
             case Lighting.Luminous: Radial(canvas, ar.MidX, ar.MidY, ar.Width * 1.05f, new SKColor(255,250,230,85), new SKColor(255,250,230,0)); break;
-            case Lighting.Candle: Radial(canvas, ar.MidX, ar.Bottom + ar.Height * .4f, (float)(wall.Width * .65), new SKColor(255,170,70,85), new SKColor(255,170,70,0)); Vignette(canvas, wall, 90); break;
+            case Lighting.Candle: Radial(canvas, ar.Left + ar.Width * .3f, ar.Bottom - ar.Height * .3f, Math.Max(ar.Width, ar.Height) * 1.15f, new SKColor(255,170,70,85), new SKColor(255,170,70,0)); Vignette(canvas, wall, 150); DrawCandle(canvas, ar, scale); break;
             case Lighting.Cove: GradientRect(canvas, wall, new SKColor(255,245,225,85), new SKColor(255,245,225,0), 0, h * .35); break;
-            case Lighting.Hybrid: Draw(canvas, wall, artOuter, Lighting.Skylight, scale); Draw(canvas, wall, artOuter, Lighting.Spot, scale); break;
+            case Lighting.Hybrid: Draw(canvas, wall, artOuter, Lighting.Vault, scale); Draw(canvas, wall, artOuter, Lighting.Spot, scale); break;
         }
+    }
+
+    private static int SpotCount(RectD outer)
+    {
+        var aspect = outer.Width / outer.Height;
+        return aspect > 2.3 ? 3 : aspect > 1.35 ? 2 : 1;
+    }
+
+    private static double CeilingY(RectD bounds, double u) => 33 * u + 9 * u;
+
+    private static void DrawTrack(SKCanvas canvas, RectD bounds, IEnumerable<float> xs, double u)
+    {
+        var list = xs.ToArray();
+        if (list.Length == 0) return;
+        var uf = (float)u;
+        var top = (float)CeilingY(bounds, u);
+        using var body = new SKPaint { Color = new SKColor(28, 28, 30), IsAntialias = true };
+        using var rim = new SKPaint { Color = new SKColor(255, 255, 255, 42) };
+        var x0 = list.Min() - 70 * uf; var x1 = list.Max() + 70 * uf;
+        canvas.DrawRect(x0, top, x1 - x0, 5 * uf, body);
+        canvas.DrawRect(x0, top + 4.2f * uf, x1 - x0, .8f * uf, rim);
+        foreach (var x in list)
+        {
+            canvas.DrawRect(x - 1.5f * uf, top + 5 * uf, 3 * uf, 9 * uf, body);
+            using var path = new SKPath();
+            path.MoveTo(x - 8 * uf, top + 14 * uf);
+            path.LineTo(x + 8 * uf, top + 14 * uf);
+            path.LineTo(x + 10 * uf, top + 44 * uf);
+            path.LineTo(x - 10 * uf, top + 44 * uf);
+            path.Close();
+            canvas.DrawPath(path, body);
+            using var lens = new SKPaint { Color = new SKColor(255, 244, 222), IsAntialias = true };
+            canvas.DrawOval(x, top + 44 * uf, 8.5f * uf, 2.8f * uf, lens);
+            Radial(canvas, x, top + 44 * uf, 24 * uf, new SKColor(255, 226, 184, 100), new SKColor(255, 226, 184, 0));
+        }
+    }
+
+    private static void DrawPictureLamp(SKCanvas canvas, SKRect outer, double u)
+    {
+        var uf = (float)u;
+        var hoodW = Math.Clamp(outer.Width * .46f, 96 * uf, 420 * uf);
+        var hoodH = 11 * uf;
+        var arm = Math.Max(6 * uf, Math.Min(outer.Height * .075f, 32 * uf));
+        var x = outer.MidX;
+        var hoodY = outer.Top - arm - hoodH;
+        using var brass = new SKPaint { Color = new SKColor(184, 146, 74), IsAntialias = true };
+        using var dark = new SKPaint { Color = new SKColor(126, 94, 43), IsAntialias = true };
+        canvas.DrawRect(x - 2 * uf, hoodY - 4 * uf, 4 * uf, arm + 4 * uf, dark);
+        canvas.DrawRoundRect(x - hoodW / 2, hoodY, hoodW, hoodH, 5 * uf, 5 * uf, brass);
+        canvas.DrawRoundRect(x - hoodW / 2, hoodY + hoodH - 2.2f * uf, hoodW, 2.2f * uf, 2 * uf, 2 * uf, dark);
+        Radial(canvas, x, hoodY + hoodH, hoodW * .62f, new SKColor(255, 226, 184, 60), new SKColor(255, 226, 184, 0));
+    }
+
+    private static void DrawSkylight(SKCanvas canvas, RectD wall, SKRect outer, double u)
+    {
+        var width = (float)wall.Width; var height = (float)wall.Height;
+        Linear(canvas, 0, 0, width * .7f, height, new SKColor(238, 243, 255, 76), new SKColor(238, 243, 255, 0));
+        using var shade = new SKPaint
+        {
+            Shader = SKShader.CreateLinearGradient(new SKPoint(0, 0), new SKPoint(width, height), [new SKColor(0,0,0,0), new SKColor(26,28,32,82)], SKShaderTileMode.Clamp),
+            BlendMode = SKBlendMode.Multiply,
+        };
+        canvas.DrawRect(0, 0, width, height, shade);
+        var pw = Math.Max(outer.Width * .55f, width * .20f);
+        var ph = Math.Max(outer.Height * .75f, height * .42f);
+        var originX = outer.Left - pw * .55f;
+        var originY = outer.Top - ph * .10f;
+        var skew = pw * .55f;
+        var gap = 9 * (float)u;
+        using var panePaint = new SKPaint { Color = new SKColor(238, 243, 255, 48), BlendMode = SKBlendMode.Screen, IsAntialias = true, ImageFilter = SKImageFilter.CreateBlur(10 * (float)u, 10 * (float)u) };
+        for (var i = 0; i < 2; i++)
+        for (var j = 0; j < 3; j++)
+        {
+            var x0 = i * pw / 2; var y0 = j * ph / 3;
+            var w = pw / 2 - gap; var hh = ph / 3 - gap;
+            SKPoint Pt(float x, float y) => new(originX + x + skew * (y / ph), originY + y);
+            using var path = new SKPath();
+            path.MoveTo(Pt(x0, y0)); path.LineTo(Pt(x0 + w, y0)); path.LineTo(Pt(x0 + w, y0 + hh)); path.LineTo(Pt(x0, y0 + hh)); path.Close();
+            canvas.DrawPath(path, panePaint);
+        }
+    }
+
+    private static void DrawCandle(SKCanvas canvas, SKRect outer, double u)
+    {
+        var uf = (float)u;
+        var x = Math.Max(40 * uf, outer.Left - 70 * uf);
+        var y = outer.Bottom - outer.Height * .22f;
+        using var brass = new SKPaint { Color = new SKColor(184, 146, 74), IsAntialias = true };
+        using var wax = new SKPaint { Color = new SKColor(243, 234, 216), IsAntialias = true };
+        canvas.DrawRect(x - 9 * uf, y + 22 * uf, 18 * uf, 4 * uf, brass);
+        canvas.DrawRect(x - 2 * uf, y + 10 * uf, 4 * uf, 14 * uf, brass);
+        canvas.DrawRect(x - 3.5f * uf, y - 12 * uf, 7 * uf, 22 * uf, wax);
+        Radial(canvas, x, y - 17 * uf, 55 * uf, new SKColor(255, 206, 158, 130), new SKColor(255, 140, 26, 0));
+        using var flame = new SKPaint { Color = new SKColor(255, 246, 218), IsAntialias = true };
+        canvas.DrawOval(x, y - 19 * uf, 3 * uf, 7 * uf, flame);
     }
 
     private static void Wash(SKCanvas canvas, RectD wall, double scale)
