@@ -2,6 +2,22 @@
     x:Class="EnWallPaper.App.ExhibitionPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Page.Resources>
+        <ItemsPanelTemplate x:Key="HorizontalPanel">
+            <ItemsStackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+        <DataTemplate x:Key="ArtworkCardTemplate">
+            <Button Padding="0" Background="Transparent" BorderThickness="0" Click="CardClick" DoubleTapped="CardDoubleTapped">
+                <Border Width="210" Padding="12" Background="{Binding WallBrush}" CornerRadius="2">
+                    <StackPanel Spacing="5">
+                        <Image Source="{Binding Thumb}" Height="105" Stretch="Uniform" />
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="12" />
+                        <TextBlock Text="{Binding Artist}" TextTrimming="CharacterEllipsis" FontSize="11" Opacity=".8" />
+                    </StackPanel>
+                </Border>
+            </Button>
+        </DataTemplate>
+    </Page.Resources>
     <ScrollViewer Padding="24" VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="Rooms" Spacing="22" />
     </ScrollViewer>
