@@ -52,12 +52,12 @@ public sealed partial class HistoryPage : Page
     private void ApplyFilters()
     {
         if (_controller == null) return;
-        var query = SearchBox.Text.Trim().ToLowerInvariant();
+        var query = PainterNames.RemoveDiacritics(SearchBox.Text.Trim()).ToLowerInvariant();
         var source = SourceBox.SelectedIndex > 0 ? SourceBox.SelectedItem as string : null;
-        var normalized = PainterNames.RemoveDiacritics(query);
+        var normalized = query;
         var rows = _controller.History
             .Where(h => (source == null || h.Art.Source.ToString() == source) &&
-                (query.Length == 0 || PainterNames.RemoveDiacritics((h.Art.Title + " " + h.Art.TitleZh + " " + h.Art.Artist + " " + h.Art.ArtistZh).ToLowerInvariant()).Contains(normalized)))
+                (query.Length == 0 || PainterNames.RemoveDiacritics(h.Art.Title + " " + h.Art.TitleZh + " " + h.Art.Artist + " " + h.Art.ArtistZh).ToLowerInvariant().Contains(normalized)))
             .OrderByDescending(h => h.AppliedAt)
             .Select(h => new Row(h))
             .ToList();
