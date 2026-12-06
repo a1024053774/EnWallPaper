@@ -18,7 +18,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _lastAutomatic = Controller.History.Count == 0 ? DateTimeOffset.MinValue : Controller.History.Max(h => h.AppliedAt);
+        _lastAutomatic = Controller.Settings.LastChangeAt != default ? Controller.Settings.LastChangeAt : Controller.History.Count == 0 ? DateTimeOffset.MinValue : Controller.History.Max(h => h.AppliedAt);
         _lastInterval = Controller.Settings.Interval;
         ContentFrame.Navigate(typeof(BrowsePage), Controller);
         if (Controller.Settings.OfflinePackWanted) OfflinePack.Shared.Start();
@@ -47,7 +47,11 @@ public sealed partial class MainWindow : Window
         try
         {
             var files = await Controller.ApplyAsync(artwork, recordHistory);
-            if (recordHistory || artwork == null) _lastAutomatic = DateTimeOffset.Now;
+            if (recordHistory || artwork == null)
+            {
+                _lastAutomatic = DateTimeOffset.Now;
+                await Controller.ChangeSettingsAsync(Controller.Settings with { LastChangeAt = _lastAutomatic });
+            }
             SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
         }
         catch (Exception ex)
@@ -95,6 +99,7 @@ public sealed partial class MainWindow : Window
         {
             _lastAutomatic = DateTimeOffset.Now;
             _lastInterval = Controller.Settings.Interval;
+            _ = Controller.ChangeSettingsAsync(Controller.Settings with { LastChangeAt = _lastAutomatic });
         }
     }
 

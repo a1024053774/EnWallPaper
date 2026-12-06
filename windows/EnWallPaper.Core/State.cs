@@ -22,6 +22,7 @@ public sealed record AppSettings
     public IReadOnlyList<string> LocalFolders { get; init; } = [];
     public bool ChineseInterface { get; init; } = true;
     public bool OfflinePackWanted { get; init; }
+    public DateTimeOffset LastChangeAt { get; init; }
 }
 
 public static class SettingsStore
