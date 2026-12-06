@@ -2,11 +2,44 @@
 
 原生 macOS 壁纸软件：艺术画作 + 每日摄影，桌面上带一张"美术馆展签"式的作品介绍。
 
+## 截图
+
+画廊装裱后的桌面：作品完整挂在墙上，展签不压画。
+
+![画廊装裱桌面](docs/assets/readme/07-desktop-clean-zh-light.jpg)
+
+浏览页随系统深浅色切换：
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/08-browse-page-en-dark-optional.jpg">
+  <img alt="浏览页" src="docs/assets/readme/01-browse-page-zh-light.jpg">
+</picture>
+
+菜单栏面板不用打开主窗口就能换画、调展墙和灯光：
+
+![菜单栏面板](docs/assets/readme/06-menu-panel-zh-light.jpg)
+
+展厅、地图、历史和设置：
+
+![展厅](docs/assets/readme/02-galleries-zh-light.jpg)
+
+![按国家浏览的地图](docs/assets/readme/03-map-zh-light.jpg)
+
+![历史](docs/assets/readme/04-history-zh-light.jpg)
+
+![设置里的展墙悬停预览](docs/assets/readme/05-settings-wall-hover-zh-light.jpg)
+
+21 种展墙和 13 种固定灯光的样张拼图（第 14 种“跟随展墙”随所选墙面变化，未单独成图）（顺序均为文件名字母序，从左到右、从上到下）：
+
+![21 种展墙](docs/assets/readme/walls-sheet.jpg)
+
+![13 种固定灯光](docs/assets/readme/lights-sheet.jpg)
+
 ## 来源
 
 | 分组 | 来源 | 说明 |
 | --- | --- | --- |
-| 艺术 | 名画全集 | 百余位画家的约 2,600 幅代表作，目录随 App 打包（见下文） |
+| 艺术 | 名画全集 | 百余位画家的约 2,700 幅代表作，目录随 App 打包（见下文） |
 | 艺术 | 大都会、芝加哥、克利夫兰、荷兰国立博物馆 | 各馆开放 API，无需密钥 |
 | 摄影 | 国家地理 | 最新：每日一图页面 + 本年各月汇总文章（约 50 张，联网读取）；往期：在你的 Mac 上慢慢收集的历年每日一图（见下文）。按题材分类：野生动物、海洋、风光、星空与天象、人文、城市与建筑。国家地理没有公开 API，数据取自页面内嵌的 `window['__natgeo__']` JSON；网站改版时会失效 |
 | 摄影 | Bing 每日 | 默认最近 8 天（Bing 官方接口）；选年份、月份可看过去任意一个月（美国区从 2010 年 1 月起，其余 11 个地区从 2024 年 4 月起），数据来自开源存档 [Bing-Wallpaper-Archive](https://github.com/npanuhin/Bing-Wallpaper-Archive)。12 个地区可切换 |
