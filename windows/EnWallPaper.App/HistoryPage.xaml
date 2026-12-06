@@ -20,7 +20,7 @@
         <ListView x:Name="HistoryList" Grid.Row="1" SelectionMode="Single" DoubleTapped="ItemDoubleTapped">
             <ListView.ItemTemplate>
                 <DataTemplate>
-                    <Grid ColumnSpacing="12" Margin="0,6">
+                    <Grid ColumnSpacing="12" Margin="0,6" RightTapped="RowRightTapped">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="120" />
                             <ColumnDefinition Width="*" />
@@ -36,6 +36,15 @@
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>
+            <ListView.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" Margin="0,14,0,4" />
+                        </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+            </ListView.GroupStyle>
         </ListView>
     </Grid>
 </Page>

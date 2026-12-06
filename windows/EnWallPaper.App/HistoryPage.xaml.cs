@@ -27,6 +27,12 @@ public sealed partial class HistoryPage : Page
         ApplyFilters();
     }
 
+    private sealed class Group
+    {
+        public required string Name { get; init; }
+        public required List<Row> Items { get; init; }
+    }
+
     private sealed class Row
     {
         public HistoryEntry Entry { get; }
@@ -48,13 +54,25 @@ public sealed partial class HistoryPage : Page
         if (_controller == null) return;
         var query = SearchBox.Text.Trim().ToLowerInvariant();
         var source = SourceBox.SelectedIndex > 0 ? SourceBox.SelectedItem as string : null;
+        var normalized = PainterNames.RemoveDiacritics(query);
         var rows = _controller.History
             .Where(h => (source == null || h.Art.Source.ToString() == source) &&
-                (query.Length == 0 || (h.Art.Title + " " + h.Art.TitleZh + " " + h.Art.Artist).ToLowerInvariant().Contains(query)))
+                (query.Length == 0 || PainterNames.RemoveDiacritics((h.Art.Title + " " + h.Art.TitleZh + " " + h.Art.Artist + " " + h.Art.ArtistZh).ToLowerInvariant()).Contains(normalized)))
             .OrderByDescending(h => h.AppliedAt)
             .Select(h => new Row(h))
             .ToList();
-        HistoryList.ItemsSource = rows;
+        static string GroupName(DateTimeOffset at)
+        {
+            var day = at.ToLocalTime().Date;
+            var today = DateTime.Now.Date;
+            if (day == today) return "今天 Today";
+            if (day == today.AddDays(-1)) return "昨天 Yesterday";
+            var week = (int)today.DayOfWeek; if (week == 0) week = 7;
+            if (day >= today.AddDays(-(week - 1)) && day < today.AddDays(-1)) return "本周 This week";
+            return day.ToString("yyyy 年 M 月 / MMMM yyyy");
+        }
+        var groups = rows.GroupBy(r => GroupName(r.Entry.AppliedAt)).Select(g => new Group { Name = g.Key, Items = g.ToList() }).ToList();
+        HistoryList.ItemsSource = new Microsoft.UI.Xaml.Data.CollectionViewSource { Source = groups, IsSourceGrouped = true, ItemsPath = new Microsoft.UI.Xaml.PropertyPath("Items") }.View;
     }
 
     private async void ApplyClicked(object sender, RoutedEventArgs e) => await ApplySelected();
@@ -64,6 +82,17 @@ public sealed partial class HistoryPage : Page
     {
         if (HistoryList.SelectedItem is Row row && Application.Current is App app && app.Main != null)
             await app.Main.ApplyArtworkAsync(row.Entry.Art);
+    }
+
+    private void RowRightTapped(object sender, RightTappedRoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: Row row } element || _controller == null) return;
+        var menu = new MenuFlyout();
+        var delete = new MenuFlyoutItem { Text = "删除 Delete" };
+        delete.Click += async (_, _) => { await _controller.DeleteHistoryAsync(row.Entry); ApplyFilters(); };
+        menu.Items.Add(delete);
+        menu.ShowAt(element, e.GetPosition(element));
+        e.Handled = true;
     }
 
     private async void DeleteClicked(object sender, RoutedEventArgs e)
