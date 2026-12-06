@@ -78,6 +78,7 @@ public sealed partial class MainWindow : Window
         {
             var files = await Controller.StepAsync(delta);
             _lastAutomatic = DateTimeOffset.Now;
+            await Controller.ChangeSettingsAsync(Controller.Settings with { LastChangeAt = _lastAutomatic });
             SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
         }
         catch (Exception ex) { SetStatus("失败 Failed：" + ex.Message); }
