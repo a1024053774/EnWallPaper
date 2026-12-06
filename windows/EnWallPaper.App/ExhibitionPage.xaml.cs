@@ -152,7 +152,7 @@ public sealed partial class ExhibitionPage : Page
         var oldHeight = _lastHeight;
         _lastHeight = e.NewSize.Height;
         var version = ++_resizeVersion;
-        _ = RebuildAfterResizeAsync(version, oldHeight);
+        _ = RebuildAfterResizeAsync(version, Math.Max(520, oldHeight - 16));
     }
 
     private async Task RebuildAfterResizeAsync(int version, double oldHeight)
@@ -185,43 +185,37 @@ public sealed partial class ExhibitionPage : Page
             var target = Math.Max(0, pieces.Take(index).Sum(p => p.Width) + piece.Width / 2 - viewer.ViewportWidth / 2);
             viewer.ChangeView(target, null, null);
             await Task.Delay(100);
-            if (Corridor.ContainerFromItem(piece) is FrameworkElement) break;
+            if (FindScrollViewer(Corridor) != null) break;
         }
         if (viewer == null) return;
         for (var iteration = 0; iteration < 12; iteration++)
         {
-            if (Corridor.ContainerFromItem(piece) is FrameworkElement exact)
-            {
-                var x = exact.TransformToVisual(viewer).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
-                var delta = x + exact.ActualWidth / 2 - viewer.ViewportWidth / 2;
-                if (Math.Abs(delta) < 2) return;
-                viewer.ChangeView(Math.Max(0, viewer.HorizontalOffset + delta), null, null);
-                await Task.Delay(100);
-                continue;
-            }
-
-            FrameworkElement? anchor = null;
-            var anchorIndex = -1;
-            for (var radius = 1; radius < 160 && anchor == null; radius++)
-            {
-                foreach (var neighbor in new[] { index - radius, index + radius })
-                {
-                    if (neighbor < 0 || neighbor >= pieces.Count) continue;
-                    if (Corridor.ContainerFromItem(pieces[neighbor]) is FrameworkElement found)
-                    {
-                        anchor = found;
-                        anchorIndex = neighbor;
-                        break;
-                    }
-                }
-            }
-            if (anchor == null) return;
-            var ax = anchor.TransformToVisual(viewer).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
-            var anchorCenter = ax + anchor.ActualWidth / 2;
-            var estimated = anchorCenter + (index - anchorIndex) * piece.Width - viewer.ViewportWidth / 2;
-            if (Math.Abs(estimated) < 2) return;
-            viewer.ChangeView(Math.Max(0, viewer.HorizontalOffset + estimated), null, null);
+            var realized = new List<(ExhibitPiece Piece, FrameworkElement Element)>();
+            CollectPieces(Corridor, realized);
+            if (realized.Count == 0) return;
+            var exactIndex = realized.FindIndex(x => ReferenceEquals(x.Piece, piece));
+            var anchorIndex = exactIndex >= 0 ? exactIndex : realized.Select((x, i) => (x, i)).OrderBy(x => Math.Abs(pieces.IndexOf(x.x.Piece) - index)).First().i;
+            var anchorPiece = realized[anchorIndex].Piece;
+            var anchorElement = realized[anchorIndex].Element;
+            var anchorPieceIndex = pieces.IndexOf(anchorPiece);
+            if (anchorPieceIndex < 0) return;
+            var x = anchorElement.TransformToVisual(viewer).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
+            var center = x + anchorElement.ActualWidth / 2;
+            var widthScale = anchorPiece.Width <= 0 ? 1 : anchorElement.ActualWidth / anchorPiece.Width;
+            var delta = center + (index - anchorPieceIndex) * piece.Width * widthScale - viewer.ViewportWidth / 2;
+            if (Math.Abs(delta) < 2 && exactIndex >= 0) return;
+            viewer.ChangeView(Math.Max(0, viewer.HorizontalOffset + delta), null, null);
             await Task.Delay(120);
+        }
+    }
+
+    private static void CollectPieces(DependencyObject root, List<(ExhibitPiece Piece, FrameworkElement Element)> found)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is FrameworkElement element && element.DataContext is ExhibitPiece piece) found.Add((piece, element));
+            CollectPieces(child, found);
         }
     }
 
