@@ -208,7 +208,8 @@ struct StylePicker: View {
     func cell<V: View>(on: Bool, name: String, help: String, @ViewBuilder _ tile: () -> V, action: @escaping () -> Void) -> some View {
         VStack(spacing: 6) {
             tile().overlay(Rectangle().stroke(Theme.ink.opacity(on ? 0.9 : 0), lineWidth: 1).padding(-3))
-            Text(name).font(.system(size: 10.5)).lineLimit(1).fixedSize()
+            Text(name).font(.system(size: 10.5)).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
+                .frame(width: 62).fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(on ? Theme.ink : Theme.muted)
         }
         .contentShape(Rectangle())

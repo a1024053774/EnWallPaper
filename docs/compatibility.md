@@ -11,7 +11,7 @@
 | Translation 框架整体（`import Translation`） | macOS 15 | `#if canImport(Translation)` + `if #available(macOS 15, *)` | macOS 14：无法翻译展签。设置里展签语言菜单只保留"原文"，并说明原因；名画全集自带的中文标题是目录数据（Wikidata），不是翻译，仍然正常显示 |
 | `LanguageAvailability` | macOS 15 | 同上 | 同上 |
 | `.translationTask`（SwiftUI） | macOS 15 | 同上 | macOS 14：视图原样返回，不挂翻译任务 |
-| `TranslationSession(installedSource:target:)` | macOS 26 | macOS 15–25 没有直接创建 session 的方法；session 只存在于 `.translationTask` 的闭包里。`Translator.translate` 把待译字符串暂存（stash），返回 `.needsSession`；App 常驻一个 1×1 透明宿主窗口，主窗口关闭后 `.translationTask` 仍然活着，闭包内用拿到的 session 把暂存字符串译入缓存（`drain`），随后只在该次译文确实属于当前壁纸时按缓存重渲染 | macOS 15–25：展签翻译是**两阶段**的——第一次设壁纸先用原文，闭包完成后再重渲染成译文；macOS 26+ 则在 `translate` 内同步完成。功能等价，时序不同 |
+| `TranslationSession(installedSource:target:)` | macOS 26 | macOS 15–25 没有直接创建 session 的方法；session 只存在于 `.translationTask` 的闭包里。`Translator.translate` 把待译字符串暂存（stash），返回 `.needsSession`；`.translationTask` 挂在一直存在的菜单栏标签视图上，主窗口关闭后仍能触发，闭包内用拿到的 session 把暂存字符串译入缓存（`drain`），只有这次翻译确实完成后才重渲染壁纸 | macOS 15–25：展签翻译是**两阶段**的——第一次设壁纸先用原文，闭包完成后再重渲染成译文；macOS 26+ 则在 `translate` 内同步完成。功能等价，时序不同 |
 | `TranslationSession.Configuration` | macOS 15 | `AppModel.translationConfig` 改用自有类型 `Translator.Request`（两个 BCP-47 字符串），在 `MainView` 的 `translationHook` 里（`if #available(macOS 15, *)` 内）转换成 `TranslationSession.Configuration` | 模型层不再依赖 macOS 15+ 类型，macOS 14 可编译运行 |
 
 语言包未安装时三个系统层级的行为一致：返回 `.needsDownload`，界面触发 `.translationTask`，系统弹出"下载翻译语言"对话框；下载完成后闭包把暂存内容译入缓存并重渲染。

@@ -42,9 +42,8 @@ extension View {
     /// Runs SwiftUI's translation task when the model asks for it. The Translation framework is macOS 15+, so on
     /// macOS 14 the view is returned untouched (labels fall back to the original text; see docs/compatibility.md).
     /// On macOS 15–25 the closure's session is the only way to translate: it downloads the pack if missing
-    /// (prepareTranslation) and then translates everything Translator stashed (drain). This hook lives in the app's
-    /// persistent transparent host window rather than in MainView, so closing the main window does not strand requests.
-    /// On macOS 26+ translation happens synchronously inside Translator and the closure only ever downloads a missing pack.
+    /// (prepareTranslation) and then translates everything Translator stashed (drain). On macOS 26+ translation
+    /// happens synchronously inside Translator and the closure only ever downloads a missing pack.
     @ViewBuilder
     func translationHook(_ model: AppModel) -> some View {
         if #available(macOS 15, *) {
@@ -53,8 +52,8 @@ extension View {
                                                  target: Locale.Language(identifier: $0.target))
             }) { session in
                 if let request = model.translationConfig {
-                    let keys = await Translator.shared.drain(using: session, request: request)
-                    await model.translationReady(translatedKeys: keys)
+                    let result = await Translator.shared.drain(using: session, request: request)
+                    await model.translationReady(refresh: result.prepared, redrawWallpaper: result.translatedAll)
                 }
             }
         } else {

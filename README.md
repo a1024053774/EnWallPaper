@@ -1,45 +1,18 @@
 # EnWallPaper
 
-原生 macOS 壁纸软件：艺术画作 + 每日摄影，桌面上带一张"美术馆展签"式的作品介绍。
-
-## 截图
-
-画廊装裱后的桌面：作品完整挂在墙上，展签不压画。
-
-![画廊装裱桌面](docs/assets/readme/07-desktop-clean-zh-light.jpg)
-
-浏览页随系统深浅色切换：
+原生 macOS 壁纸软件：艺术画作 + 每日摄影，桌面上带一张"美术馆展签"式的作品介绍。[产品页](https://a1024053774.github.io/EnWallPaper/)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/08-browse-page-en-dark-optional.jpg">
-  <img alt="浏览页" src="docs/assets/readme/01-browse-page-zh-light.jpg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-dark.jpg">
+  <img src="docs/assets/readme/hero-light.jpg" width="1600" alt="画廊装裱桌面：梵高《星夜》挂在展墙上，旁边有一张作品介绍">
 </picture>
 
-菜单栏面板不用打开主窗口就能换画、调展墙和灯光：
-
-![菜单栏面板](docs/assets/readme/06-menu-panel-zh-light.jpg)
-
-展厅、地图、历史和设置：
-
-![展厅](docs/assets/readme/02-galleries-zh-light.jpg)
-
-![按国家浏览的地图](docs/assets/readme/03-map-zh-light.jpg)
-
-![历史](docs/assets/readme/04-history-zh-light.jpg)
-
-![设置里的展墙悬停预览](docs/assets/readme/05-settings-wall-hover-zh-light.jpg)
-
-21 种展墙和 13 种固定灯光的样张拼图（第 14 种“跟随展墙”随所选墙面变化，未单独成图）（顺序均为文件名字母序，从左到右、从上到下）：
-
-![21 种展墙](docs/assets/readme/walls-sheet.jpg)
-
-![13 种固定灯光](docs/assets/readme/lights-sheet.jpg)
 
 ## 来源
 
 | 分组 | 来源 | 说明 |
 | --- | --- | --- |
-| 艺术 | 名画全集 | 百余位画家的约 2,700 幅代表作，目录随 App 打包（见下文） |
+| 艺术 | 名画全集 | 117 位画家的 2,738 幅代表作，目录随 App 打包（见下文） |
 | 艺术 | 大都会、芝加哥、克利夫兰、荷兰国立博物馆 | 各馆开放 API，无需密钥 |
 | 摄影 | 国家地理 | 最新：每日一图页面 + 本年各月汇总文章（约 50 张，联网读取）；往期：在你的 Mac 上慢慢收集的历年每日一图（见下文）。按题材分类：野生动物、海洋、风光、星空与天象、人文、城市与建筑。国家地理没有公开 API，数据取自页面内嵌的 `window['__natgeo__']` JSON；网站改版时会失效 |
 | 摄影 | Bing 每日 | 默认最近 8 天（Bing 官方接口）；选年份、月份可看过去任意一个月（美国区从 2010 年 1 月起，其余 11 个地区从 2024 年 4 月起），数据来自开源存档 [Bing-Wallpaper-Archive](https://github.com/npanuhin/Bing-Wallpaper-Archive)。12 个地区可切换 |
@@ -75,6 +48,24 @@
 - 按国家看：浏览页的「地图」和筛选栏里的「国家」菜单（名画全集等有画家信息的来源）。地图上每个国家一个圆点，大小按作品数；点国家看它的画家和作品，点画家回到浏览页并筛到这位画家。画家按艺术史通常归入的画派、用今天的国家划分；和第二个国家关系很深的（出生或主要在那里创作）两边都列，例如毕加索 → 西班牙、法国，夏加尔 → 白俄罗斯、法国。对照表在 `Sources/WallCore/Countries.swift`，`wallcheck --countries` 检查名画全集里每位画家都有国家
 - 界面语言：中文 / English；跟随系统深浅色；登录时启动
 - App 图标由 `swift scripts/make-icon.swift` 生成（夜蓝展墙、射灯、金框里的夜景），再用 `iconutil` 转成 `Resources/AppIcon.icns`
+
+## 看看界面
+
+| 浏览（版面） | 展厅 |
+| --- | --- |
+| <img src="docs/assets/readme/browse.jpg" width="760" alt="浏览页：星夜大图、作品档案和底部作品带"> | <img src="docs/assets/readme/exhibition.jpg" width="760" alt="展厅：作品挂在展墙上横向走过"> |
+| 地图 | 历史 |
+| <img src="docs/assets/readme/map.jpg" width="760" alt="地图：按国家看名画全集"> | <img src="docs/assets/readme/history.jpg" width="760" alt="历史：按时间分组的上墙记录"> |
+| 菜单栏面板 | 设置里的展墙预览 |
+| <img src="docs/assets/readme/menu-panel.jpg" width="760" alt="菜单栏面板：当前作品、切换、展墙和接下来"> | <img src="docs/assets/readme/settings-preview.jpg" width="760" alt="设置：鼠标停在展墙上显示预览"> |
+
+二十一面墙，白天和夜里各有气质：
+
+<img src="docs/assets/readme/walls-collage.jpg" width="1600" alt="四面展墙拼贴：灰绿、亚麻金框、墨绿、夜蓝">
+
+十四种光，落在墙、画框和画面上：
+
+<img src="docs/assets/readme/lights-collage.jpg" width="1600" alt="四种打光拼贴：射灯、画灯、烛光、自然混光">
 
 ## 数据来源与版权
 
@@ -137,7 +128,7 @@ swift build --product wallcheck && .build/debug/wallcheck evidence/wallcheck
 
 ## 名画全集
 
-百余位画家的约 2,700 幅代表作（每位最多 28 幅，按维基百科语言版本数排序；很有名的作品不受上限），元数据来自 Wikidata（CC0），图片来自维基共享资源。
+117 位画家的 2,738 幅代表作（每位最多 28 幅，按维基百科语言版本数排序；维基百科语言版本 ≥ 15 的名作不受上限），元数据来自 Wikidata（CC0），图片来自维基共享资源。
 线上查询 Wikidata 会超时，所以目录离线生成、随 App 打包；查询走 QLever 的 Wikidata 镜像（官方查询服务当时限流），
 生成一次约 3 分钟。不逐张下载检查图片（几千次请求会触发维基共享资源的限流，HTTP 429），而是用维基共享资源接口每次查 50 张图的尺寸：
 超过 10 亿像素的扫描件（如 Google Art Project 版《星夜》，44567×35291）任何尺寸的缩略图都取不到，就换用同一作品的其他图片。
@@ -148,17 +139,31 @@ python3 scripts/build-catalog.py   # 生成 Sources/WallCore/Resources/masterpie
 
 浏览时可按年代（世纪）、画家、流派、题材筛选；有中文名的作品直接用 Wikidata 的中文标题。
 
-目录已按新规则全量重建：除油画、版画、素描外也收湿壁画、壁画、组画、三联画、祭坛画、水彩；
-维基百科语言版本 ≥ 15 的作品不受每位 28 幅的上限；只有超大扫描件的作品改用它自己维基共享资源分类里最大的可缩放图片。
-
 ## 让 AI 帮你加名画
 
-名画不全时，不用重新编译 App，也不用克隆这个仓库。把下面这句直接贴给你的 AI 编码助手（Claude Code、Codex、Devin 等）：
+App 里带着一个命令行助手：
 
-> 请用 `/Applications/EnWallPaper.app/Contents/Helpers/wallart` 把我说的名画加入 EnWallPaper：先 `search --json` 找 Wikidata 候选，核对画家和年份后 `add <QID> --json`；失败时把退出码和原因告诉我。我要加：……
+```
+/Applications/EnWallPaper.app/Contents/Helpers/wallart
+```
 
-如果 App 放在别的位置，`wallart` 也在 `EnWallPaper.app/Contents/Helpers/wallart`。运行中的 App 会在几秒内发现新作品；它会带「用户添加」标记，可以筛选，也可以在作品页或 `wallart remove <QID>` 删除。
-`wallart --help` 打印完整用法；加 `--json` 的输出适合助手读取。查询只用 Wikidata 和维基共享资源的公开接口，不需要密钥。
+（从 `build/` 运行时，把 `/Applications` 换成 `build`。）它能查 Wikidata、把作品写进 `~/Library/Application Support/EnWallPaper/catalogs/user-added.json`；App 正在运行时，几秒后新作品就会出现在"名画全集"里，并带有"自加"标记，可筛选和删除。默认输出给人看，加 `--json` 输出给 Agent 读；失败时返回非零并说明原因。
+
+```bash
+wallart search 四使徒 --json   # 中文或英文搜候选
+wallart add Q829270 --json     # 添加一个或多个 QID
+wallart list --json            # 查看自加目录
+wallart remove Q829270 --json  # 删除
+```
+
+可以直接把下面这段粘给支持命令行的 AI：
+
+> 用 EnWallPaper 自带的 `/Applications/EnWallPaper.app/Contents/Helpers/wallart` 帮我往名画全集添加作品。先用 `wallart search <作品名> --json` 找候选，确认是画作后用 `wallart add <QID> --json` 添加；我说“去掉”时用 `wallart remove <QID> --json`。不要改其他文件。命令失败时把它的输出原样告诉我。
+
+它只接受绘画、版画、素描等作品；重复添加会拒绝；主图是维基共享资源无法缩放的超大扫描件时，会改用该作品分类里最大的可缩放图片，找不到就明确报错。这里不提供 App 内聊天、LLM、MCP、App Intents 或 Shortcuts 接口——命令行就是给本机 AI Agent 用的边界。
+
+除油画、版画、素描外，目录也收湿壁画、壁画、组画、三联画、祭坛画和水彩；因此补上了丢勒《四使徒》、博斯《干草车》、达·芬奇《最后的晚餐》《抱银鼠的女子》等旧目录漏掉的代表作。
+
 
 ## 国家地理往期
 

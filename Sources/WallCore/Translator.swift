@@ -34,18 +34,12 @@ public actor Translator {
     private var cache: [String: String] = [:]
     private var stashed: [(text: String, key: String, source: String, target: String)] = []
 
-    /// Cache key for one source string and language pair. Public so the app can tell whether a finished
-    /// closure-side pass translated the caption of the wallpaper currently on the wall.
-    public static func key(_ text: String, from source: String, to target: String) -> String {
-        "\(source)>\(target)|\(text)"
-    }
-
     public func translate(_ texts: [String], from source: String, to target: String) async -> Outcome {
         let src = Locale.Language(identifier: source), dst = Locale.Language(identifier: target)
         if src.languageCode == dst.languageCode && (src.script == dst.script || src.script == nil || dst.script == nil) {
             return .same
         }
-        let key = { (t: String) in Self.key(t, from: source, to: target) }
+        let key = { (t: String) in "\(source)>\(target)|\(t)" }
         if texts.allSatisfy({ cache[key($0)] != nil }) {
             return .translated(texts.map { cache[key($0)]! })
         }
@@ -71,14 +65,10 @@ public actor Translator {
         } else if #available(macOS 15, *) {
             switch await LanguageAvailability().status(from: src, to: dst) {
             case .installed:
-                for t in texts where cache[key(t)] == nil && !stashed.contains(where: { $0.key == key(t) }) {
-                    stashed.append((t, key(t), source, target))
-                }
+                for t in texts where cache[key(t)] == nil { stashed.append((t, key(t), source, target)) }
                 return .needsSession(source)
             case .supported:
-                for t in texts where cache[key(t)] == nil && !stashed.contains(where: { $0.key == key(t) }) {
-                    stashed.append((t, key(t), source, target))
-                }
+                for t in texts where cache[key(t)] == nil { stashed.append((t, key(t), source, target)) }
                 return .needsDownload(source)
             default: return .unsupported
             }
@@ -89,24 +79,21 @@ public actor Translator {
 
     /// macOS 15–25 path: inside `.translationTask`'s closure, download the pack if needed and translate the stashed
     /// strings of this pair into the cache. Strings of another source language stay stashed for their own pass.
-    /// Returns the cache keys that were newly translated. A cancelled language-pack download therefore returns an
-    /// empty set, which the caller uses to avoid immediately asking for the same download again.
+    /// `prepared` is false when the user cancels the pack download (so callers do not immediately ask again);
+    /// `translatedAll` is false when any string failed (so callers do not loop a wallpaper re-render forever).
     @available(macOS 15, *)
-    @discardableResult
-    public func drain(using session: TranslationSession, request: Request) async -> Set<String> {
+    public func drain(using session: TranslationSession, request: Request) async -> (prepared: Bool, translatedAll: Bool) {
         do { try await session.prepareTranslation() } catch {
             NSLog("EnWallPaper translation prepare failed: %@", String(describing: error))
+            return (false, false)
         }
         let mine = stashed.filter { $0.source == request.source && $0.target == request.target }
         stashed.removeAll { $0.source == request.source && $0.target == request.target }
-        var translated: Set<String> = []
+        var failed = 0
         for item in mine {
-            if let r = try? await session.translate(item.text).targetText {
-                cache[item.key] = r
-                translated.insert(item.key)
-            }
+            if let r = try? await session.translate(item.text).targetText { cache[item.key] = r } else { failed += 1 }
         }
-        return translated
+        return (true, failed == 0)
     }
 
     /// Forget cached translations (used when a language pack was removed or the system state changed).

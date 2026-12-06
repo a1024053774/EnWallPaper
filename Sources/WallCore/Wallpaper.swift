@@ -23,18 +23,6 @@ public enum Wallpaper {
             .appendingPathComponent("EnWallPaper/rendered")
     }()
 
-    /// The source strings of `art`'s caption that translation is asked to translate. Catalogue Chinese titles are
-    /// already data, so in that case only the wall text is translated.
-    public static func translationTexts(for art: Artwork, language: CaptionLanguage) -> [String] {
-        let c = Caption(art)
-        guard language != .original else { return [] }
-        if language == .zhHans, art.titleZh != nil {
-            guard let s = c.summary, !s.isEmpty else { return [] }
-            return [s]
-        }
-        return [c.title, c.summary ?? ""].filter { !$0.isEmpty }
-    }
-
     /// Builds the wall label in the requested language. Falls back to the source text when translation is unavailable.
     public static func caption(for art: Artwork, language: CaptionLanguage) async -> (Caption, Translator.Outcome?) {
         var c = Caption(art)
