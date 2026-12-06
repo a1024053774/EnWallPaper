@@ -74,7 +74,8 @@ public sealed class TrayPanelWindow : Window
         _loading = true;
         stack.Children.Add(MakeEnumCombo("来源", Enum.GetValues<SourceID>(), _controller.Settings.Source, v => Change(s => s with { Source = (SourceID)v }, true)));
         stack.Children.Add(MakeEnumCombo("展示", Enum.GetValues<FitMode>(), _controller.Settings.Fit, v => Change(s => s with { Fit = (FitMode)v })));
-        stack.Children.Add(MakeWallCombo());
+        stack.Children.Add(MakeWallCombo("浅墙 Light", true));
+        stack.Children.Add(MakeWallCombo("深墙 Dark", false));
         stack.Children.Add(MakeEnumCombo("打光", Enum.GetValues<Lighting>(), _controller.Settings.Lighting, v => Change(s => s with { Lighting = (Lighting)v })));
         stack.Children.Add(MakeEnumCombo("自动", Enum.GetValues<ChangeInterval>(), _controller.Settings.Interval, v => Change(s => s with { Interval = (ChangeInterval)v })));
         _loading = false;
@@ -139,19 +140,20 @@ public sealed class TrayPanelWindow : Window
         return box;
     }
 
-    private ComboBox MakeWallCombo()
+    private ComboBox MakeWallCombo(string label, bool light)
     {
-        var box = new ComboBox { Header = "展墙 Wall", HorizontalAlignment = HorizontalAlignment.Stretch };
+        var box = new ComboBox { Header = label, HorizontalAlignment = HorizontalAlignment.Stretch };
         box.Items.Add(new ComboBoxItem { Content = "Auto", Tag = null });
         foreach (var value in Enum.GetValues<GalleryStyle>()) box.Items.Add(new ComboBoxItem { Content = value.ToString(), Tag = value });
-        box.SelectedItem = _controller.Settings.LightWall is { } selectedWall
+        var current = light ? _controller.Settings.LightWall : _controller.Settings.DarkWall;
+        box.SelectedItem = current is { } selectedWall
             ? box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, selectedWall))
             : box.Items[0];
         box.SelectionChanged += async (_, _) =>
         {
             if (_loading) return;
             GalleryStyle? wall = box.SelectedItem is ComboBoxItem { Tag: GalleryStyle style } ? style : null;
-            await Change(s => s with { LightWall = wall, DarkWall = wall });
+            await Change(s => light ? s with { LightWall = wall } : s with { DarkWall = wall });
         };
         return box;
     }
