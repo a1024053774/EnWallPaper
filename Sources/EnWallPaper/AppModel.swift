@@ -178,7 +178,7 @@ final class AppModel: ObservableObject {
         return r
     }
 
-    func clearFilters() { genreFilter = nil; movementFilter = nil; eraFilter = nil; artistFilter = nil; countryFilter = nil; query = "" }
+    func clearFilters() { genreFilter = nil; movementFilter = nil; eraFilter = nil; artistFilter = nil; countryFilter = nil; userOnly = false; query = "" }
 
     /// Countries of the painters in the list, with how many works each has, most first (computed when the list loads).
     private(set) var countries: [(Countries.Country, Int)] = []

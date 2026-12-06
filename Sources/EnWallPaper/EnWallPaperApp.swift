@@ -52,6 +52,7 @@ struct MenuPanel: View {
         .frame(width: 320)
         .background(Theme.paper)
         .foregroundStyle(Theme.ink)
+        .id(model.uiLanguage)   // localized strings live in L.lang; rebuild the panel after a language switch
     }
 
     func openMain() {
