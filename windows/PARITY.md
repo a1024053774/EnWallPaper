@@ -21,7 +21,7 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 摄影题材分类（ wildlife / ocean / landscape / sky / culture / places ） | `Sources/WallCore/Sources.swift` (`PhotoKind`) | 同一关键词打分规则 | 已完成 |
 | 艺术题材、流派、年代解析与归一化 | `Sources/WallCore/Sources.swift`、`Curator.swift` (`Genre`、`Movement`、`Era`) | 同一规则和测试用例 | 已完成 |
 | 本地文件夹来源，递归读取图片 | `Sources/WallCore/Sources.swift` (`Local`) | 默认 `%USERPROFILE%\Pictures` / Windows 壁纸目录的可配置文件夹，支持 jpg/jpeg/png/tif/tiff/webp（HEIC 视解码支持另列） | 部分完成（默认读取 Pictures 和 Windows 壁纸目录，可添加本地文件夹；编辑界面未做） |
-| 本地图片可编辑作者、名称、日期、出处、描述，本机保存不改图片 | `Sources/WallCore/Sources.swift` (`LocalNote(s)`) | `%APPDATA%\EnWallPaper\local-notes.json`，同 JSON 结构 | 部分完成（Core 存取已实现；编辑界面未做） |
+| 本地图片可编辑作者、名称、日期、出处、描述，本机保存不改图片 | `Sources/WallCore/Sources.swift` (`LocalNote(s)`) | `%APPDATA%\EnWallPaper\local-notes.json`，同 JSON 结构；Browse 本地作品提供编辑对话框 | 已完成（真实 UI 验证编辑标题/作者、写入 local-notes.json、浏览页立即刷新） |
 | 各来源列表磁盘缓存，打开先显示、后台刷新 | `Sources/WallCore/Sources.swift` (`ListCache`)、`EnWallPaper/AppModel.swift` | `%LOCALAPPDATA%\EnWallPaper\lists\<key>.json` | 已完成（磁盘缓存先显示并后台刷新；离线失败回退缓存） |
 | HTTP User-Agent、缓存、超时、429 按 Retry-After | `Sources/WallCore/Sources.swift` (`HTTP`)、`EnWallPaper/Offline.swift` | 统一 `HttpClient`：`EnWallPaper/0.1 (personal Windows wallpaper app)`；429 读取 Retry-After | 部分完成（已实现请求头与 Retry-After；缓存管理未做） |
 | 名画中文画家名跨来源补全（博物馆作品也能搜“梵高”） | `Sources/WallCore/Sources.swift` (`PainterNames`) | 从名画目录建立规范化画家名→中文名表 | 已完成 |

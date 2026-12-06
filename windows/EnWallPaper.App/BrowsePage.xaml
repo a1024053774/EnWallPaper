@@ -40,6 +40,7 @@
                     <TextBlock x:Name="HeroTitle" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" />
                     <TextBlock x:Name="HeroMeta" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                     <TextBlock x:Name="HeroSummary" TextWrapping="Wrap" LineHeight="24" />
+                    <Button x:Name="EditNoteButton" Content="编辑信息 Edit info" Click="EditNoteClicked" HorizontalAlignment="Left" Visibility="Collapsed" />
                     <TextBlock x:Name="LoadStatus" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </ScrollViewer>

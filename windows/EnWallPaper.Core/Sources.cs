@@ -618,6 +618,19 @@ public static class LocalNotes
 {
     public static string FilePath => Path.Combine(AppPaths.RoamingData, "local-notes.json");
 
+    public static LocalNote For(Artwork art)
+    {
+        var key = art.ImageUrl.IsFile ? art.ImageUrl.LocalPath : art.ImageUrl.ToString();
+        return All().TryGetValue(key, out var note) ? note : new LocalNote
+        {
+            Title = art.Title,
+            Artist = art.Artist ?? "",
+            Date = art.Date ?? "",
+            Summary = art.Summary ?? "",
+            Credit = art.Credit ?? "",
+        };
+    }
+
     public static Dictionary<string, LocalNote> All()
     {
         try

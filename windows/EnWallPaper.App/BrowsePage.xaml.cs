@@ -2,6 +2,7 @@ using EnWallPaper.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using Windows.System;
 
@@ -109,6 +110,43 @@ public sealed partial class BrowsePage : Page
         HeroTitle.Text = item?.Title ?? "没有结果 No result";
         HeroMeta.Text = item?.Meta ?? "";
         HeroSummary.Text = item?.Summary ?? "";
+        EditNoteButton.Visibility = item?.Art.Source == SourceID.Local ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void EditNoteClicked(object sender, RoutedEventArgs e)
+    {
+        if (ItemsList.SelectedItem is not ArtworkItem item || item.Art.Source != SourceID.Local || _controller == null) return;
+        var note = LocalNotes.For(item.Art);
+        var artist = new TextBox { Header = "作者 Artist", Text = note.Artist };
+        var title = new TextBox { Header = "名称 Title", Text = note.Title };
+        var date = new TextBox { Header = "日期 Date", Text = note.Date };
+        var credit = new TextBox { Header = "出处 Collection", Text = note.Credit };
+        var summary = new TextBox { Header = "描述 Description", Text = note.Summary, AcceptsReturn = true, Height = 120, TextWrapping = TextWrapping.Wrap };
+        var panel = new StackPanel { Spacing = 10, MinWidth = 430 };
+        panel.Children.Add(new TextBlock { Text = item.Art.ImageUrl.LocalPath, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray) });
+        foreach (var child in new FrameworkElement[] { artist, title, date, credit, summary }) panel.Children.Add(child);
+        panel.Children.Add(new TextBlock { Text = "只保存在本机，不改动图片文件。Saved locally; the image file is not changed.", TextWrapping = TextWrapping.Wrap });
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "编辑信息 Edit info",
+            Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
+            PrimaryButtonText = "保存 Save",
+            CloseButtonText = "取消 Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        LocalNotes.Save(new LocalNote
+        {
+            Artist = artist.Text.Trim(),
+            Title = title.Text.Trim(),
+            Date = date.Text.Trim(),
+            Credit = credit.Text.Trim(),
+            Summary = summary.Text.Trim(),
+        }, item.Art);
+        _all = await _controller.EnsureArtworksAsync(refresh: true);
+        FillFilters();
+        ApplyFilters();
     }
 
     private async void ApplyClicked(object sender, RoutedEventArgs e) => await ApplySelected();
