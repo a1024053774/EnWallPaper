@@ -34,7 +34,6 @@ struct MainView: View {
         .focusEffectDisabled()
         .onAppear { keys.value = keys.value ?? NSEvent.addLocalMonitorForEvents(matching: .keyDown) { handleKey($0) } }
         .onDisappear { if let m = keys.value { NSEvent.removeMonitor(m); keys.value = nil } }
-        .translationHook(model)
         .id(model.uiLanguage)   // re-render every string when the interface language changes
     }
 }
@@ -53,8 +52,8 @@ extension View {
                                                  target: Locale.Language(identifier: $0.target))
             }) { session in
                 if let request = model.translationConfig {
-                    await Translator.shared.drain(using: session, request: request)
-                    await model.translationReady()
+                    let result = await Translator.shared.drain(using: session, request: request)
+                    await model.translationReady(refresh: result.prepared, redrawWallpaper: result.translatedAll)
                 }
             }
         } else {

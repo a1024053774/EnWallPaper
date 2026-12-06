@@ -157,9 +157,7 @@ struct Detail: View {
             let (c, n) = await Wallpaper.caption(for: art, language: model.labelLanguage)
             caption.value = c; note.value = n
             // macOS 15–25: the pack is installed and only the .translationTask closure can translate; kick it off.
-            if case .needsSession(let src) = n {
-                model.translationConfig = Translator.Request(source: src, target: model.labelLanguage.rawValue)
-            }
+            if case .needsSession(let src) = n { model.requestTranslation(from: src) }
         }
     }
 
@@ -316,9 +314,7 @@ struct Detail: View {
         case .needsDownload(let src):
             HStack(spacing: 10) {
                 Text(L.t("needsDownload")).font(.system(size: 11)).foregroundStyle(Theme.muted)
-                Button(L.t("download")) {
-                    model.translationConfig = Translator.Request(source: src, target: model.labelLanguage.rawValue)
-                }
+                Button(L.t("download")) { model.requestTranslation(from: src) }
                 .buttonStyle(QuietButtonStyle(active: true))
             }
             .padding(.top, 10)

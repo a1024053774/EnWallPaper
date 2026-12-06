@@ -79,16 +79,21 @@ public actor Translator {
 
     /// macOS 15–25 path: inside `.translationTask`'s closure, download the pack if needed and translate the stashed
     /// strings of this pair into the cache. Strings of another source language stay stashed for their own pass.
+    /// `prepared` is false when the user cancels the pack download (so callers do not immediately ask again);
+    /// `translatedAll` is false when any string failed (so callers do not loop a wallpaper re-render forever).
     @available(macOS 15, *)
-    public func drain(using session: TranslationSession, request: Request) async {
+    public func drain(using session: TranslationSession, request: Request) async -> (prepared: Bool, translatedAll: Bool) {
         do { try await session.prepareTranslation() } catch {
             NSLog("EnWallPaper translation prepare failed: %@", String(describing: error))
+            return (false, false)
         }
         let mine = stashed.filter { $0.source == request.source && $0.target == request.target }
         stashed.removeAll { $0.source == request.source && $0.target == request.target }
+        var failed = 0
         for item in mine {
-            if let r = try? await session.translate(item.text).targetText { cache[item.key] = r }
+            if let r = try? await session.translate(item.text).targetText { cache[item.key] = r } else { failed += 1 }
         }
+        return (true, failed == 0)
     }
 
     /// Forget cached translations (used when a language pack was removed or the system state changed).

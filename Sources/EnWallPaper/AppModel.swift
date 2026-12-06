@@ -112,6 +112,8 @@ final class AppModel: ObservableObject {
     @Published var busy = false
     @Published var toast: String?
     @Published var translationConfig: Translator.Request?
+    /// Whether the outstanding translation pass belongs to the wallpaper (not only to a caption being browsed).
+    private var translationRedrawsWallpaper = false
     /// Bumped when a closure-side translation pass finishes, so the browse page recomputes its caption from the cache.
     @Published var translationGen = 0
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -313,26 +315,39 @@ final class AppModel: ObservableObject {
 
     // MARK: wallpaper actions
 
+    /// Renders without touching history or the automatic-change clock; `apply` adds those user-action effects.
+    private func render(_ art: Artwork) async throws -> ApplyResult {
+        var o = ApplyOptions()
+        o.fit = fit; o.position = labelPosition; o.language = labelLanguage; o.scale = artScale
+        (o.style, o.lighting) = hanging(for: art)
+        return try await Wallpaper.apply(art, options: o)
+    }
+
+    func requestTranslation(from source: String, affectsWallpaper: Bool = false) {
+        translationRedrawsWallpaper = translationRedrawsWallpaper || affectsWallpaper
+        translationConfig = Translator.Request(source: source, target: labelLanguage.rawValue)
+    }
+
+    private func noteTranslation(_ outcome: Translator.Outcome?, affectsWallpaper: Bool) {
+        switch outcome {
+        case .needsDownload(let src), .needsSession(let src): requestTranslation(from: src, affectsWallpaper: affectsWallpaper)
+        default: break
+        }
+    }
+
     func apply(_ art: Artwork) async {
         guard !busy else { return }
         busy = true
         defer { busy = false }
-        var o = ApplyOptions()
-        o.fit = fit; o.position = labelPosition; o.language = labelLanguage; o.scale = artScale
-        (o.style, o.lighting) = hanging(for: art)
         do {
-            let r = try await Wallpaper.apply(art, options: o)
+            let r = try await render(art)
             current = art
             lastChange = Date().timeIntervalSince1970
             history.removeAll { $0.art.id == art.id }
             history.insert(HistoryEntry(art: art, appliedAt: Date()), at: 0)
             if history.count > 2000 { history.removeLast(history.count - 2000) }   // searchable, so keep plenty
             saveHistory()
-            switch r.translationNote {
-            case .needsDownload(let src), .needsSession(let src):
-                translationConfig = Translator.Request(source: src, target: labelLanguage.rawValue)
-            default: break
-            }
+            noteTranslation(r.translationNote, affectsWallpaper: true)
             show(L.t("applied"))
         } catch {
             show(error.localizedDescription)
@@ -404,9 +419,18 @@ final class AppModel: ObservableObject {
     }
     static func setWallPref(_ key: String, _ s: GalleryStyle?) { UserDefaults.standard.set(s?.rawValue ?? "curated", forKey: key) }
 
-    /// Re-renders the current wallpaper after a display setting changed.
+    /// Re-renders the current wallpaper after a display setting or translation changed. This is not a new user
+    /// wallpaper action: it must not rewrite history or postpone the next automatic change.
     func reapply() async {
-        if let c = current { await apply(c) }
+        guard let c = current, !busy else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            let r = try await render(c)
+            noteTranslation(r.translationNote, affectsWallpaper: true)
+        } catch {
+            show(error.localizedDescription)
+        }
     }
 
     /// Display settings change from the settings page and the menu-bar panel alike; either way the desktop shows it at once.
@@ -460,12 +484,15 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// The `.translationTask` closure finished: packs downloaded, stashed strings translated into the cache.
-    /// Do not clear the cache here — on macOS 15–25 the closure is what fills it.
-    func translationReady() async {
+    /// The `.translationTask` closure finished. Browse captions always refresh after a prepared pass; the wallpaper
+    /// is re-rendered only when this pass was requested for it and every string translated. A cancelled download or a
+    /// failed string leaves the original text in place instead of looping into another download/render request.
+    func translationReady(refresh: Bool, redrawWallpaper: Bool) async {
         translationConfig = nil
-        translationGen += 1
-        await reapply()
+        if refresh { translationGen += 1 }
+        let redraw = redrawWallpaper && translationRedrawsWallpaper
+        translationRedrawsWallpaper = false
+        if redraw { await reapply() }
     }
 
     private func tick() async {

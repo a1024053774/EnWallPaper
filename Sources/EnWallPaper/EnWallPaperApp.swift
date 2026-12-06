@@ -17,7 +17,9 @@ struct EnWallPaperApp: App {
         MenuBarExtra {
             MenuPanel().environmentObject(model)
         } label: {
-            Image(systemName: "photo.artframe")
+            // The menu-bar label is the one view that stays mounted when the main window is closed; macOS 15–25
+            // can translate only inside this task's closure, so the hook lives here rather than in MainView.
+            Image(systemName: "photo.artframe").translationHook(model)
         }
         .menuBarExtraStyle(.window)
     }
