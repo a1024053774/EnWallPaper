@@ -85,4 +85,14 @@ public class PortedRuleTests
     }
 
     private static (GalleryStyle, Lighting) Pair(Curator.Pick pick) => (pick.Style, pick.Lighting);
+    [Fact]
+    public void CountryTableMatchesMacRules()
+    {
+        Assert.Equal(["ES", "FR"], Countries.Of("Pablo Picasso"));
+        Assert.Equal(["NL", "FR"], Countries.Of("vincent van gogh"));
+        Assert.Equal(["BY", "FR"], Countries.Of("Marc Chagall"));
+        Assert.Equal(["BE"], Countries.Of("Peter Paul Rubens"));
+        Assert.Equal(["CN"], Countries.Of(new Artwork { Id = "x", Source = SourceID.Masterpieces, Title = "x", ImageUrl = new Uri("file:///x.jpg"), Movement = "Chinese Painting" }));
+    }
+
 }

@@ -69,6 +69,8 @@ public sealed partial class BrowsePage : Page
         Fill(GenreBox, _all.Select(a => a.Genre), "全部题材 All genres");
         Fill(MovementBox, _all.Select(a => a.Movement), "全部流派 All movements");
         Fill(ArtistBox, _all.Select(a => a.ArtistZh ?? a.Artist), "全部画家 All artists");
+        Fill(CenturyBox, _all.Select(Century), "全部世纪 All centuries");
+        Fill(CountryBox, _all.SelectMany(Countries.Of).Distinct().Select(id => Countries.Label(id, true) + " " + Countries.Label(id, false)), "全部国家 All countries");
     }
 
     private void FiltersChanged(object sender, object e) => ApplyFilters();
@@ -83,6 +85,8 @@ public sealed partial class BrowsePage : Page
             if (Selected(GenreBox) is { } g && a.Genre != g) return false;
             if (Selected(MovementBox) is { } m && a.Movement != m) return false;
             if (Selected(ArtistBox) is { } artist && (a.ArtistZh ?? a.Artist) != artist) return false;
+            if (Selected(CenturyBox) is { } century && Century(a) != century) return false;
+            if (Selected(CountryBox) is { } country && !Countries.Of(a).Select(id => Countries.Label(id, true) + " " + Countries.Label(id, false)).Contains(country)) return false;
             if (query.Length == 0) return true;
             var haystack = PainterNames.RemoveDiacritics(string.Join(' ', a.Title, a.TitleZh, a.Artist, a.ArtistZh, a.Movement, a.Date)).ToLowerInvariant();
             return haystack.Contains(PainterNames.RemoveDiacritics(query).ToLowerInvariant());
@@ -94,6 +98,8 @@ public sealed partial class BrowsePage : Page
         if (_visible.Count > 0) ItemsList.SelectedIndex = 0;
         else Show(null);
     }
+
+    private static string? Century(Artwork a) => a.Year == null ? null : $"{a.Year.Value / 100 + 1} 世纪 Century";
 
     private void SelectionChanged(object sender, SelectionChangedEventArgs e) => Show(ItemsList.SelectedItem as ArtworkItem);
 

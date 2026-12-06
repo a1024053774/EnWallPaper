@@ -133,6 +133,14 @@ switch (command)
         Console.WriteLine(Path.Combine(outDir, "compare-lights.jpg"));
         break;
     }
+    case "countries":
+    {
+        var missing = Masterpieces.Load().Where(a => a.Artist != null && Countries.Of(a).Length == 0)
+            .GroupBy(a => a.Artist!).Select(g => g.Key).OrderBy(x => x).ToArray();
+        Console.WriteLine($"painters missing country: {missing.Length}");
+        foreach (var artist in missing.Take(200)) Console.WriteLine(artist);
+        return missing.Length == 0 ? 0 : 1;
+    }
     case "sources":
     {
         foreach (var source in Enum.GetValues<SourceID>().Where(s => s != SourceID.Local))
@@ -147,7 +155,7 @@ switch (command)
         break;
     }
     default:
-        Console.Error.WriteLine("usage: EnWallPaper.Check [once|walls|lights|compare|sources] [outDir] [artwork id/title]");
+        Console.Error.WriteLine("usage: EnWallPaper.Check [once|walls|lights|compare|countries|sources] [outDir] [artwork id/title]");
         return 2;
 }
 return 0;

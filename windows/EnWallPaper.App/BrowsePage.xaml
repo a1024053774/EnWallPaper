@@ -11,16 +11,20 @@
         <Grid Grid.Row="0" ColumnSpacing="10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2*" />
-                <ColumnDefinition Width="1*" />
-                <ColumnDefinition Width="1*" />
-                <ColumnDefinition Width="1*" />
+                <ColumnDefinition Width="*.8" />
+                <ColumnDefinition Width="*.8" />
+                <ColumnDefinition Width="*.8" />
+                <ColumnDefinition Width="*.8" />
+                <ColumnDefinition Width="*.8" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBox x:Name="SearchBox" Grid.Column="0" PlaceholderText="搜索画家、作品 / Search" TextChanged="FiltersChanged" />
             <ComboBox x:Name="GenreBox" Grid.Column="1" Header="题材" SelectionChanged="FiltersChanged" />
             <ComboBox x:Name="MovementBox" Grid.Column="2" Header="流派" SelectionChanged="FiltersChanged" />
             <ComboBox x:Name="ArtistBox" Grid.Column="3" Header="画家" SelectionChanged="FiltersChanged" />
-            <Button Grid.Column="4" Content="上墙 Apply" Click="ApplyClicked" VerticalAlignment="Bottom" />
+            <ComboBox x:Name="CenturyBox" Grid.Column="4" Header="世纪" SelectionChanged="FiltersChanged" />
+            <ComboBox x:Name="CountryBox" Grid.Column="5" Header="国家" SelectionChanged="FiltersChanged" />
+            <Button Grid.Column="6" Content="上墙 Apply" Click="ApplyClicked" VerticalAlignment="Bottom" />
         </Grid>
 
         <Grid Grid.Row="1" ColumnSpacing="18">
