@@ -649,8 +649,13 @@ internal static class LightingRenderer
     private static SKBitmap InvertMask(SKBitmap mask)
     {
         var inverted = new SKBitmap(mask.Width, mask.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
-        for (var y = 0; y < mask.Height; y++)
-        for (var x = 0; x < mask.Width; x++) inverted.SetPixel(x, y, new SKColor(255, 255, 255, (byte)(255 - mask.GetPixel(x, y).Alpha)));
+        var source = mask.GetPixelSpan();
+        var target = inverted.GetPixelSpan();
+        for (var i = 0; i < source.Length; i += 4)
+        {
+            var alpha = (byte)(255 - source[i + 3]);
+            target[i] = alpha; target[i + 1] = alpha; target[i + 2] = alpha; target[i + 3] = alpha;
+        }
         return inverted;
     }
 
@@ -660,11 +665,15 @@ internal static class LightingRenderer
         canvas.ClipRect(clip);
         if (excluding is { } ex) canvas.ClipRect(ex, SKClipOperation.Difference);
         using var colored = new SKBitmap(mask.Width, mask.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
-        for (var y = 0; y < mask.Height; y++)
-        for (var x = 0; x < mask.Width; x++)
+        var source = mask.GetPixelSpan();
+        var target = colored.GetPixelSpan();
+        for (var i = 0; i < source.Length; i += 4)
         {
-            var alpha = (byte)(mask.GetPixel(x, y).Alpha * color.Alpha / 255);
-            colored.SetPixel(x, y, new SKColor(color.Red, color.Green, color.Blue, alpha));
+            var alpha = source[i + 3] * color.Alpha / 255;
+            target[i] = (byte)(color.Red * alpha / 255);
+            target[i + 1] = (byte)(color.Green * alpha / 255);
+            target[i + 2] = (byte)(color.Blue * alpha / 255);
+            target[i + 3] = (byte)alpha;
         }
         using var paint = new SKPaint { BlendMode = blend, IsAntialias = true };
         canvas.DrawBitmap(colored, wall, paint);
