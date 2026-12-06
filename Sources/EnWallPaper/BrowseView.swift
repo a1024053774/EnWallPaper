@@ -38,7 +38,7 @@ struct BrowseView: View {
     /// filters move to a second row instead of crushing the newspaper masthead and the artwork area.
     var header: some View {
         ViewThatFits(in: .horizontal) {
-            headerFull
+            headerFull.fixedSize(horizontal: true, vertical: false)
             headerCompact
         }
     }
