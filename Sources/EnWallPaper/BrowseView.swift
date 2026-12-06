@@ -34,41 +34,47 @@ struct BrowseView: View {
         }
     }
 
-    /// Section title and edition note on the left, the index (filters) on the right.
+    /// Section title and edition note first, then the index on its own line. A single row compressed the source
+    /// title into vertical fragments at the minimum window width in English; two rows keep every control readable.
     var header: some View {
-        HStack(alignment: .lastTextBaseline, spacing: 22) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(L.source(model.source)).font(Theme.serif(26, weight: .bold))
-                HStack(spacing: 8) {
-                    Paren(text: "\(model.visible.count) \(L.t(model.source.group == .art ? "works" : "pictures"))")
-                    Text(L.sourceNote(model.source)).font(Theme.serif(12, italic: true)).foregroundStyle(Theme.muted)
-                    if model.visible.count > 1 {
-                        Text(L.lang == .zh ? "← → 翻阅 · ↩ 设为壁纸" : "← → browse · ↩ set as wallpaper")
-                            .font(.system(size: 10.5)).foregroundStyle(Theme.faint)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .lastTextBaseline, spacing: 22) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(L.source(model.source)).font(Theme.serif(26, weight: .bold)).fixedSize()
+                    HStack(spacing: 8) {
+                        Paren(text: "\(model.visible.count) \(L.t(model.source.group == .art ? "works" : "pictures"))")
+                        Text(L.sourceNote(model.source)).font(Theme.serif(12, italic: true)).foregroundStyle(Theme.muted)
+                        if model.visible.count > 1 {
+                            Text(L.lang == .zh ? "← → 翻阅 · ↩ 设为壁纸" : "← → browse · ↩ set as wallpaper")
+                                .font(.system(size: 10.5)).foregroundStyle(Theme.faint)
+                        }
                     }
                 }
-            }
-            Spacer(minLength: 12)
-            HStack(spacing: 12) {
-                Button(L.lang == .zh ? "版面" : "Page") { model.exhibition = false; model.showMap = false }
-                    .buttonStyle(QuietButtonStyle(active: !model.exhibition && !model.showMap))
-                Button(L.lang == .zh ? "展厅" : "Galleries") { model.exhibition = true; model.showMap = false }
-                    .buttonStyle(QuietButtonStyle(active: model.exhibition && !model.showMap))
-                if model.countries.count > 1 {
-                    Button(L.t("map")) { model.showMap = true }.buttonStyle(QuietButtonStyle(active: model.showMap))
+                Spacer(minLength: 12)
+                HStack(spacing: 12) {
+                    Button(L.lang == .zh ? "版面" : "Page") { model.exhibition = false; model.showMap = false }
+                        .buttonStyle(QuietButtonStyle(active: !model.exhibition && !model.showMap))
+                    Button(L.lang == .zh ? "展厅" : "Galleries") { model.exhibition = true; model.showMap = false }
+                        .buttonStyle(QuietButtonStyle(active: model.exhibition && !model.showMap))
+                    if model.countries.count > 1 {
+                        Button(L.t("map")) { model.showMap = true }.buttonStyle(QuietButtonStyle(active: model.showMap))
+                    }
                 }
+                .fixedSize()
             }
-            Rectangle().fill(Theme.hairline).frame(width: 1, height: 14)
-            if model.source == .bing {
-                IndexMenu(title: L.t("region"), current: L.market(BingMarket.all.first { $0.id == model.bingMarket } ?? BingMarket.all[0]),
-                          options: BingMarket.all.map { ($0.id, L.market($0)) }) { if let m = $0 { model.bingMarket = m } }
-                bingMonths
+            HStack(spacing: 12) {
+                if model.source == .bing {
+                    IndexMenu(title: L.t("region"), current: L.market(BingMarket.all.first { $0.id == model.bingMarket } ?? BingMarket.all[0]),
+                              options: BingMarket.all.map { ($0.id, L.market($0)) }) { if let m = $0 { model.bingMarket = m } }
+                    bingMonths
+                }
+                if model.items.count > 12 { SearchField(text: $model.query) }
+                if !model.items.isEmpty { index }
+                Spacer(minLength: 0)
+                Button { Task { await model.reload() } } label: { Image(systemName: "arrow.clockwise") }
+                    .buttonStyle(QuietButtonStyle())
+                    .help(L.t("refresh"))
             }
-            if model.items.count > 12 { SearchField(text: $model.query) }
-            if !model.items.isEmpty { index }
-            Button { Task { await model.reload() } } label: { Image(systemName: "arrow.clockwise") }
-                .buttonStyle(QuietButtonStyle())
-                .help(L.t("refresh"))
         }
     }
 

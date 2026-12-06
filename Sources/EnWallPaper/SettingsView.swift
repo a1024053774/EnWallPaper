@@ -357,12 +357,12 @@ struct SizeSlider: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            if !compact { Text(L.t("small")).font(.system(size: 11)).foregroundStyle(Theme.muted) }
+            if !compact { Text(L.t("small")).font(.system(size: 11)).foregroundStyle(Theme.muted).fixedSize() }
             Slider(value: Binding(get: { live.value ?? value }, set: { live.value = $0 }), in: 0.6...1.25, step: 0.05) { editing in
                 if !editing, let v = live.value { value = v; live.value = nil }
             }
             .frame(width: compact ? 120 : 180)
-            if !compact { Text(L.t("large")).font(.system(size: 11)).foregroundStyle(Theme.muted) }
+            if !compact { Text(L.t("large")).font(.system(size: 11)).foregroundStyle(Theme.muted).fixedSize() }
             Text("\(Int(((live.value ?? value) * 100).rounded()))%").font(.system(size: 11).monospacedDigit()).frame(width: 38, alignment: .trailing)
             if !compact, (live.value ?? value) != 1 {
                 Button(L.t("reset")) { value = 1 }.buttonStyle(QuietButtonStyle(active: true))
