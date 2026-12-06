@@ -10,16 +10,16 @@ struct EnWallPaperApp: App {
         Window("EnWallPaper", id: "main") {
             MainView()
                 .environmentObject(model)
+                .translationHook(model)
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1240, height: 800)
 
         MenuBarExtra {
-            MenuPanel().environmentObject(model).id(model.uiLanguage)
+            // A menu-bar label is not in a window and cannot host SwiftUI's translation task; the visible panel can.
+            MenuPanel().environmentObject(model).id(model.uiLanguage).translationHook(model)
         } label: {
-            // The menu-bar label is the one view that stays mounted when the main window is closed; macOS 15–25
-            // can translate only inside this task's closure, so the hook lives here rather than in MainView.
-            Image(systemName: "photo.artframe").translationHook(model)
+            Image(systemName: "photo.artframe")
         }
         .menuBarExtraStyle(.window)
     }

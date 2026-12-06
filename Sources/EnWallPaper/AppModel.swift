@@ -114,6 +114,8 @@ final class AppModel: ObservableObject {
     @Published var translationConfig: Translator.Request?
     /// Whether the outstanding translation pass belongs to the wallpaper (not only to a caption being browsed).
     private var translationRedrawsWallpaper = false
+    /// Main window and menu panel can both be visible; only one of their translation tasks may run a pass.
+    private var translationPassInFlight = false
     /// Bumped when a closure-side translation pass finishes, so the browse page recomputes its caption from the cache.
     @Published var translationGen = 0
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -330,9 +332,19 @@ final class AppModel: ObservableObject {
 
     private func noteTranslation(_ outcome: Translator.Outcome?, affectsWallpaper: Bool) {
         switch outcome {
-        case .needsDownload(let src), .needsSession(let src): requestTranslation(from: src, affectsWallpaper: affectsWallpaper)
+        case .needsDownload(let src), .needsSession(let src):
+            requestTranslation(from: src, affectsWallpaper: affectsWallpaper)
+        case .translated:
+            translationGen += 1   // direct macOS 26+ passes fill the cache without a closure; refresh open captions too
         default: break
         }
+    }
+
+    /// The two visible UI surfaces both carry `.translationTask`; the first task to reach the model owns the pass.
+    func claimTranslationPass() -> Bool {
+        guard !translationPassInFlight else { return false }
+        translationPassInFlight = true
+        return true
     }
 
     func apply(_ art: Artwork) async {
@@ -489,6 +501,7 @@ final class AppModel: ObservableObject {
     /// failed string leaves the original text in place instead of looping into another download/render request.
     func translationReady(refresh: Bool, redrawWallpaper: Bool) async {
         translationConfig = nil
+        translationPassInFlight = false
         if refresh { translationGen += 1 }
         let redraw = redrawWallpaper && translationRedrawsWallpaper
         translationRedrawsWallpaper = false

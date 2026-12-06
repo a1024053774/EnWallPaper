@@ -51,7 +51,7 @@ extension View {
                 TranslationSession.Configuration(source: Locale.Language(identifier: $0.source),
                                                  target: Locale.Language(identifier: $0.target))
             }) { session in
-                if let request = model.translationConfig {
+                if let request = model.translationConfig, model.claimTranslationPass() {
                     let result = await Translator.shared.drain(using: session, request: request)
                     await model.translationReady(refresh: result.prepared, redrawWallpaper: result.translatedAll)
                 }
