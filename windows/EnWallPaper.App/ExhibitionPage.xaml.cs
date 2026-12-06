@@ -5,13 +5,15 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Navigation;
+using System.ComponentModel;
 
 namespace EnWallPaper.App;
 
 public enum ExhibitPieceKind { Sign, Door, Work }
 
-public sealed class ExhibitPiece
+public sealed class ExhibitPiece : INotifyPropertyChanged
 {
+    private double _aspect = .8;
     public required ExhibitPieceKind Kind { get; init; }
     public double Height { get; init; } = 620;
     public string Title { get; init; } = "";
@@ -32,6 +34,20 @@ public sealed class ExhibitPiece
     public double FrameW { get; init; }
     public double MatW { get; init; }
 
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public double Aspect
+    {
+        get => _aspect;
+        set
+        {
+            if (value <= 0 || Math.Abs(_aspect - value) < .0001) return;
+            _aspect = value;
+            foreach (var name in new[] { nameof(FrameWidth), nameof(FrameHeight), nameof(FrameLeft), nameof(FrameTop), nameof(TrackWidth), nameof(TrackLeft), nameof(GlowWidth), nameof(GlowHeight), nameof(GlowLeft), nameof(GlowTop), nameof(LabelLeft), nameof(LabelTop) })
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        }
+    }
+
     public double FloorHeight => Height * .13;
     public double WallHeight => Height - FloorHeight - 3;
     public double FloorRectangleHeight => Math.Max(0, FloorHeight - 3);
@@ -44,8 +60,10 @@ public sealed class ExhibitPiece
     public double SlotWidth => BoxWidth + Surround * 2;
     public double CenterX => 60 + SlotWidth / 2;
     public double CenterY => Height * .87 * .5;
-    public double FrameWidth => SlotWidth;
-    public double FrameHeight => BoxHeight + Surround * 2;
+    public double PictureWidth => Aspect > BoxWidth / BoxHeight ? BoxWidth : BoxHeight * Aspect;
+    public double PictureHeight => PictureWidth / Aspect;
+    public double FrameWidth => PictureWidth + Surround * 2;
+    public double FrameHeight => PictureHeight + Surround * 2;
     public double FrameLeft => CenterX - FrameWidth / 2;
     public double FrameTop => CenterY - FrameHeight / 2;
     public double TrackWidth => FrameWidth + 120;
@@ -106,8 +124,7 @@ public sealed partial class ExhibitionPage : Page
         Corridor.ItemsSource = pieces;
         await Task.Delay(250);
         if (_controller.Current is { } current && pieces.FirstOrDefault(p => p.Art?.Id == current.Id) is { } piece)
-            await CenterOn(pieces, piece);
-    }
+            await CenterOn(pieces, piece);    }
 
     private double PieceHeight()
     {
@@ -132,32 +149,80 @@ public sealed partial class ExhibitionPage : Page
     private void ExhibitionSizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (_works == null || Math.Abs(e.NewSize.Height - _lastHeight) < 1) return;
+        var oldHeight = _lastHeight;
         _lastHeight = e.NewSize.Height;
         var version = ++_resizeVersion;
-        _ = RebuildAfterResizeAsync(version);
+        _ = RebuildAfterResizeAsync(version, oldHeight);
     }
 
-    private async Task RebuildAfterResizeAsync(int version)
+    private async Task RebuildAfterResizeAsync(int version, double oldHeight)
     {
+        var oldOffset = FindScrollViewer(Corridor)?.HorizontalOffset ?? 0;
         await Task.Delay(300);
         if (version != _resizeVersion || _works == null) return;
-        var pieces = BuildPieces(_works, PieceHeight());
+        var height = PieceHeight();
+        var pieces = BuildPieces(_works, height);
         Corridor.ItemsSource = pieces;
         await Task.Delay(150);
-        if (version != _resizeVersion) return;
-        var wanted = _selected ?? _controller?.Current;
-        if (wanted != null && pieces.FirstOrDefault(p => p.Art?.Id == wanted.Id) is { } piece) await CenterOn(pieces, piece);
+        if (version != _resizeVersion || oldHeight <= 0) return;
+        FindScrollViewer(Corridor)?.ChangeView(Math.Max(0, oldOffset * height / oldHeight), null, null);
     }
 
     private async Task CenterOn(List<ExhibitPiece> pieces, ExhibitPiece piece)
     {
-        Corridor.ScrollIntoView(piece);
-        await Task.Delay(150);
-        if (Corridor.ContainerFromItem(piece) is not FrameworkElement container) return;
-        if (FindScrollViewer(Corridor) is not { } viewer || viewer.ViewportWidth <= 0) return;
-        var x = container.TransformToVisual(viewer).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
-        var delta = x + container.ActualWidth / 2 - viewer.ViewportWidth / 2;
-        viewer.ChangeView(Math.Max(0, viewer.HorizontalOffset + delta), null, null);
+        var index = pieces.IndexOf(piece);
+        if (index < 0) return;
+        ScrollViewer? viewer = null;
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            viewer ??= FindScrollViewer(Corridor);
+            if (viewer is not { ViewportWidth: > 0 })
+            {
+                viewer = null;
+                await Task.Delay(100);
+                continue;
+            }
+            var target = Math.Max(0, pieces.Take(index).Sum(p => p.Width) + piece.Width / 2 - viewer.ViewportWidth / 2);
+            viewer.ChangeView(target, null, null);
+            await Task.Delay(100);
+            if (Corridor.ContainerFromItem(piece) is FrameworkElement) break;
+        }
+        if (viewer == null) return;
+        for (var iteration = 0; iteration < 12; iteration++)
+        {
+            if (Corridor.ContainerFromItem(piece) is FrameworkElement exact)
+            {
+                var x = exact.TransformToVisual(viewer).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
+                var delta = x + exact.ActualWidth / 2 - viewer.ViewportWidth / 2;
+                if (Math.Abs(delta) < 2) return;
+                viewer.ChangeView(Math.Max(0, viewer.HorizontalOffset + delta), null, null);
+                await Task.Delay(100);
+                continue;
+            }
+
+            FrameworkElement? anchor = null;
+            var anchorIndex = -1;
+            for (var radius = 1; radius < 160 && anchor == null; radius++)
+            {
+                foreach (var neighbor in new[] { index - radius, index + radius })
+                {
+                    if (neighbor < 0 || neighbor >= pieces.Count) continue;
+                    if (Corridor.ContainerFromItem(pieces[neighbor]) is FrameworkElement found)
+                    {
+                        anchor = found;
+                        anchorIndex = neighbor;
+                        break;
+                    }
+                }
+            }
+            if (anchor == null) return;
+            var ax = anchor.TransformToVisual(viewer).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
+            var anchorCenter = ax + anchor.ActualWidth / 2;
+            var estimated = anchorCenter + (index - anchorIndex) * piece.Width - viewer.ViewportWidth / 2;
+            if (Math.Abs(estimated) < 2) return;
+            viewer.ChangeView(Math.Max(0, viewer.HorizontalOffset + estimated), null, null);
+            await Task.Delay(120);
+        }
     }
 
     private static ScrollViewer? FindScrollViewer(DependencyObject root)
@@ -200,7 +265,7 @@ public sealed partial class ExhibitionPage : Page
         var look = style.Look();
         var dark = IsDark(look.Wall);
         var item = art == null ? null : new ArtworkItem(art);
-        return new ExhibitPiece
+        var piece = new ExhibitPiece
         {
             Kind = kind,
             Height = height,
@@ -222,6 +287,16 @@ public sealed partial class ExhibitionPage : Page
             FrameW = look.FrameW,
             MatW = look.MatW,
         };
+        if (item?.Thumb is { } thumb)
+        {
+            void UpdateAspect()
+            {
+                if (thumb.PixelWidth > 0 && thumb.PixelHeight > 0) piece.Aspect = (double)thumb.PixelWidth / thumb.PixelHeight;
+            }
+            thumb.ImageOpened += (_, _) => UpdateAspect();
+            UpdateAspect();
+        }
+        return piece;
     }
 
     private static bool IsDark(uint rgb)
