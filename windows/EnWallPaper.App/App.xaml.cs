@@ -27,6 +27,7 @@ public partial class App : Application
             _showSignal.Set();
             return;
         }
+        Directory.CreateDirectory(EnWallPaper.Core.AppPaths.LocalCache);
         File.WriteAllText(InstancePidFile, Environment.ProcessId.ToString());
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {
@@ -57,7 +58,7 @@ public partial class App : Application
                 {
                     if (Main == null) return;
                     var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(Main);
-                    ShowWindow(hwnd, 9);
+                    if (IsIconic(hwnd)) ShowWindow(hwnd, 9);
                     SetForegroundWindow(hwnd);
                     Main.Activate();
                 });
@@ -107,6 +108,7 @@ public partial class App : Application
     [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int dwProcessId);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint hWnd);
     [DllImport("user32.dll")] private static extern bool ShowWindow(nint hWnd, int nCmdShow);
+    [DllImport("user32.dll")] private static extern bool IsIconic(nint hWnd);
 
     private sealed class ActionCommand : ICommand
     {
