@@ -10,6 +10,7 @@ public partial class App : Application
     private TaskbarIcon? _trayIcon;
     private bool _quitting;
     private static Mutex? _instanceMutex;
+    private static EventWaitHandle? _showSignal;
     internal MainWindow? Main => _window as MainWindow;
 
     public App()
@@ -22,6 +23,15 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _window = new MainWindow();
+        var dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        Task.Run(() =>
+        {
+            while (true)
+            {
+                _showSignal!.WaitOne();
+                dispatcher.TryEnqueue(() => Main?.Activate());
+            }
+        });
         _trayIcon = new TaskbarIcon
         {
             ToolTipText = "EnWallPaper",
