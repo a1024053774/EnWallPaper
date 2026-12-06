@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="EnWallPaper.App/EnWallPaper.App.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="EnWallPaper.Check/EnWallPaper.Check.csproj" />
+  <Project Path="EnWallPaper.Core.Tests/EnWallPaper.Core.Tests.csproj" />
+  <Project Path="EnWallPaper.Core/EnWallPaper.Core.csproj" />
+</Solution>

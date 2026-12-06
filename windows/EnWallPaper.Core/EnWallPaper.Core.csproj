@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\Sources\WallCore\Resources\masterpieces.json" Link="Resources\masterpieces.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,4 @@
+**/bin/
+**/obj/
+artifacts/
+pr-body-draft.md
