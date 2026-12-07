@@ -29,16 +29,16 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 策展规则：画家→流派→年代→来源挑展墙和灯 | `Sources/WallCore/Curator.swift` | `Curator` 原样移植；单元测试预期取自 macOS 规则 | 已完成 |
 | 展墙 21 种（浅 10、深 11）和深浅 counterpart 映射 | `Sources/WallCore/Gallery.swift`、`Themes.swift` | `GalleryStyle` / `WallTone` / recipes 原样移植；SkiaSharp 绘制墙面纹理、画框、衬卡 | 部分完成（21 种 recipes、墙色、画框/衬卡、主要纹理已与 macOS `wallcheck --styles` 同尺寸对照；噪声/木纹/砖缝仍非逐像素一致） |
 | 打光 14 种（跟随展墙、关、洗墙、射灯、画灯、天光等） | `Sources/WallCore/Lights.swift` | `Lighting` 原样移植；用 SkiaSharp 渐变、混合模式、模糊 mask 实现，宽画 2–3 盏射灯 | 部分完成（14 种枚举、模糊 mask、明暗墙自适应、宽画多灯、Wash 筒灯、DarkSpot 轨道灯、窗形光和顶部光带已按 macOS 参考补齐；细部柔边仍未逐像素追平） |
-| 画廊装裱：完整显示作品，不被屏幕裁切 | `Sources/WallCore/Gallery.swift` | `FitMode.matte`；每屏按物理像素和 DPI scale 渲染 | 部分完成（已完整挂画；每块屏按 `MonitorFromRect` 匹配自己的 DPI，实机多屏未验证） |
+| 画廊装裱：完整显示作品，不被屏幕裁切 | `Sources/WallCore/Gallery.swift` | `FitMode.matte`；每屏按物理像素和 DPI scale 渲染 | 已完成（IddCx 虚拟屏 + 物理屏双屏实测，100%/150% 缩放均完整挂画且展签未裁切） |
 | 画面铺满屏幕（cover，裁切边缘） | `Sources/WallCore/Composer.swift` | `FitMode.fill`，与 macOS 相同居中 cover | 已完成 |
 | 画作大小 60%–125%，松手重画 | `Sources/WallCore/Gallery.swift`、`EnWallPaper/SettingsView.swift` | 设置页滑块映射 0.7–1.4 并持久化；托盘滑块和自动重画未做 | 已完成（范围 60%–125%；真实 UI 验证拖动中不重画、松开只重画一次） |
 | 展签内容：艺术家、斜体标题、年代、说明、版权行 | `Sources/WallCore/Composer.swift`、`Gallery.swift` (`WallLabel`) | SkiaSharp 文本排版；Windows 自带 Georgia/Times New Roman 对应衬线，Microsoft YaHei 对应中文 | 已完成（题名斜体、年份正体、机构大写加字距、行数和间距按 WallLabel；Floater+Monet、Brick+Starry 展签放大对照已生成） |
 | 展签位置四角、底部居中、不显示 | `Sources/WallCore/Model.swift`、`Composer.swift`、`Hanging.swift` | 同一 `CaptionPosition` 规则 | 已完成（xUnit 覆盖全部位置 × 5 种屏幕 × 8 种纵横比矩阵） |
 | 展签不压画；空间不足换边或精简 | `Sources/WallCore/Hanging.swift` | `Hanger` 布局算法原样移植并用参考几何做单元测试 | 已完成 |
-| 墙面深浅跟随系统；系统切换即时重画 | `Sources/WallCore/Themes.swift`、`EnWallPaper/AppModel.swift` | 读 `AppsUseLightTheme` 并选浅/深展墙；记录上次主题，只有主题真正变化才在 UI 线程重画 | 已完成（真实桌面验证 light→dark→light 重画；非主题设置事件不重画的计数证据仍缺） |
+| 墙面深浅跟随系统；系统切换即时重画 | `Sources/WallCore/Themes.swift`、`EnWallPaper/AppModel.swift` | 读 `AppsUseLightTheme` 并选浅/深展墙；记录上次主题，只有主题真正变化才在 UI 线程重画 | 已完成（仪器化计数：鼠标/壁纸事件各 5 次修复后 0 次重画，5 次主题切换各重画 1 次） |
 | 浅色/深色可分别固定展墙或“按作品” | `Sources/EnWallPaper/AppModel.swift`、`SettingsView.swift` | 设置页分别有 Light wall / Dark wall；托盘固定二者相同 | 已完成（设置页真实验证；托盘分别控制已实现） |
-| 设置壁纸到每一块显示器 | `Sources/WallCore/Wallpaper.swift` | `IDesktopWallpaper` COM 按 monitor ID 分别设置；渲染文件放 `%LOCALAPPDATA%`，每次应用后保留当前组和最近 4 张 | 部分完成（1 屏真实验证；20 次连续快速 Next/Random 后 rendered=5 且桌面/历史/托盘一致；多屏仍未验证） |
-| 每块屏幕按物理分辨率和缩放比例渲染 | `Sources/WallCore/Wallpaper.swift` (`NSScreen` frame/backingScaleFactor) | 枚举显示器物理像素、DPI/scale 和工作区，换算逻辑 Canvas 后按 backing scale 渲染 | 部分完成（逻辑坐标 × backing scale、每屏工作区上下留白已实现并有纯函数测试；底部任务栏桌面截图已验证，自动隐藏/多分辨率实机未验证） |
+| 设置壁纸到每一块显示器 | `Sources/WallCore/Wallpaper.swift` | `IDesktopWallpaper` COM 按 monitor ID 分别设置；渲染文件放 `%LOCALAPPDATA%`，每次应用后保留当前组和最近 4 张 | 已完成（IddCx 双屏实测同时输出 1920×1080 和 1600×1200 两张并分别上墙；20 次连续快速 Next/Random 后 rendered=5 且桌面/历史/托盘一致） |
+| 每块屏幕按物理分辨率和缩放比例渲染 | `Sources/WallCore/Wallpaper.swift` (`NSScreen` frame/backingScaleFactor) | 枚举显示器物理像素、DPI/scale 和工作区，换算逻辑 Canvas 后按 backing scale 渲染 | 已完成（100% 1920×1080 与 150% 1600×1200 双屏截图核对展签位置/大小；自动隐藏、顶部、左侧任务栏截图均已验证） |
 | 保存未合成原图到图片\\EnWallPaper，可改目录 | `Sources/WallCore/Wallpaper.swift` (`save`) | 复制缓存原图，清理非法文件名字符并自动加序号 | 已完成（真实 UI 验证保存到可配置目录） |
 | 自动更换：15 分钟 / 1 / 3 / 6 小时 / 每天 | `Sources/EnWallPaper/AppModel.swift` (`Interval`、`tick`) | 主窗口每分钟计时；避开最近 10 张；每日来源当天新图的精确语义未完全对齐 | 已完成（真实桌面验证过期 15 分钟计时在首个分钟 tick 自动换图并更新时间；其余档位共用同一计时） |
 | 历史最多 2000 条 | `Sources/EnWallPaper/AppModel.swift` | `%APPDATA%\EnWallPaper\history.json`，同结构、坏条目逐条跳过 | 已完成（真实 UI 验证写入；坏条目容错已有） |
@@ -57,7 +57,7 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | “地图”视图：国家圆点、点国家看画家和作品 | `Sources/EnWallPaper/CountryMapView.swift` | 本轮不做。Windows 无无需密钥的内置离线地图；以后可评估 WebView2 + 离线国界数据，不接需要密钥的地图服务。国家筛选本身保留 | 不适用 |
 | 展签系统离线翻译：原文/中/英/日/法/德 | `Sources/WallCore/Translator.swift`、`Wallpaper.swift` | 本轮不做。Windows 没有等价系统离线翻译 API；展签显示原文。名画目录自带 Wikidata 中文标题时中文界面照常显示。以后若 Windows 提供等价能力再对齐 | 不适用 |
 | 界面语言中文 / English | `Sources/EnWallPaper/L10n.swift` | WinUI 资源字典/代码内双语字符串，设置即时切换 | 已完成（macOS `L10n.swift` 表移植为单语中文/English，界面和展签语言可即时独立切换；真实 UI 中英来回切换验证） |
-| 登录时启动 | `Sources/EnWallPaper/AppModel.swift` (`SMAppService`) | 写/删 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\EnWallPaper` | 部分完成（设置页写入/删除 Run 值已真实验证；重启登录验证未做） |
+| 登录时启动 | `Sources/EnWallPaper/AppModel.swift` (`SMAppService`) | 写/删 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\EnWallPaper` | 部分完成（设置页写入/删除 Run 值已真实验证；真实重启登录不测，主人决定） |
 | 离线包：名画全集和国家地理往期缩略图，并发 3、429 暂停、可暂停/续下 | `Sources/EnWallPaper/Offline.swift` | 名画缩略图离线包；国家地理往期因往期收集本轮不做而为空。以后接往期后复用同一机制 | 已完成（真实 UI 验证 2645 总数、并发下载进度、暂停/恢复状态；429 由统一 HTTP 层 Retry-After 处理） |
 | 缓存管理：缩略图/原图/来源列表占用显示和单独清理 | `Sources/EnWallPaper/Offline.swift` | `%LOCALAPPDATA%\EnWallPaper\thumbs/originals/lists` 分项统计和清理 | 已完成（四类占用显示/清理；清缩略图会停离线包） |
 | 设置页悬停展墙/灯光时显示预渲染预览 | `Sources/EnWallPaper/SettingsView.swift`、`Resources/Previews/` | 可引用仓库同一预览图（打包引用，不复制到 `windows/`）；后续验证样式后再接 hover 预览 | 已完成（真实 UI 验证 Brick 墙和 Candle 灯预览） |
