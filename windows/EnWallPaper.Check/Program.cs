@@ -131,6 +131,91 @@ static void CompareSheet(string windowsDir, string referenceDir, string outFile,
     data.SaveTo(stream);
 }
 
+
+static bool ContainsRect(RectD outer, RectD inner) =>
+    inner.MinX >= outer.MinX - .5 && inner.MaxX <= outer.MaxX + .5 && inner.MinY >= outer.MinY - .5 && inner.MaxY <= outer.MaxY + .5;
+
+static int LayoutCheck()
+{
+    var screens = new[] { ("16:10", 1512.0, 982.0), ("16:9", 1920.0, 1080.0), ("21:9", 3440.0, 1440.0), ("9:16", 1080.0, 1920.0), ("4:3", 1024.0, 768.0) };
+    var aspects = new[] { .5, .62, .75, 1.0, 1.33, 1.6, 2.0, 3.0 };
+    var surrounds = new[] { Surround.None, Surround.Uniform(.06), new Surround(.16, .16, .2, .16) };
+    var label = new Hanger.LabelMetrics(250, 230, 64);
+    var failures = 0; var cases = 0; var compact = 0;
+    foreach (var (name, width, height) in screens)
+    {
+        var wall = new RectD(0, 70, width, height - 70 - 33);
+        foreach (var aspect in aspects)
+        foreach (var surround in surrounds)
+        foreach (var (mw, mh) in new[] { (.86, .84), (.96, .96), (.5, .5) })
+        foreach (var position in Enum.GetValues<CaptionPosition>())
+        {
+            cases++;
+            var h = Hanger.Hang(wall, aspect, surround, mw, mh, label, position);
+            var problems = new List<string>();
+            if (h.Label is { } l && l.Inset(.5, .5).Intersects(h.Outer)) problems.Add("label overlaps frame");
+            if (!ContainsRect(wall, h.Outer)) problems.Add("frame off wall");
+            if (h.Label is { } ll && !ContainsRect(wall, ll)) problems.Add("label off wall");
+            var floor = .35 * Math.Min(1, mh / .84);
+            if (h.Picture.Height < wall.Height * floor && h.Picture.Width < wall.Width * floor) problems.Add($"picture too small {(int)h.Picture.Width}x{(int)h.Picture.Height}");
+            if ((position == CaptionPosition.Off) != (h.Label == null)) problems.Add("label presence wrong");
+            if (h.CompactLabel) compact++;
+            if (problems.Count != 0)
+            {
+                failures++;
+                if (failures <= 12) Console.WriteLine($"   ✗ {name} aspect={aspect} max={mw} pos={position} surround={surround.Top}: {string.Join(", ", problems)}");
+            }
+        }
+    }
+    Console.WriteLine($"layout: {cases} cases, {failures} failed, {compact} used compact label");
+    return failures;
+}
+
+static int CuratorCheck()
+{
+    static Artwork Art(string? artist, string? date = null, string? movement = null, SourceID source = SourceID.Masterpieces) =>
+        new() { Id = "t", Source = source, Title = "t", Artist = artist, Date = date, ImageUrl = new Uri("https://x/y.jpg"), Movement = movement };
+    var cases = new[]
+    {
+        ("Van Gogh → midnight + spot", Art("Vincent van Gogh", "1889"), GalleryStyle.Midnight, Lighting.Spot),
+        ("Rembrandt → salon + lamp", Art("Rembrandt", "1642"), GalleryStyle.Salon, Lighting.PictureLight),
+        ("Hokusai → washi", Art("Katsushika Hokusai", "c. 1831"), GalleryStyle.Washi, Lighting.Wash),
+        ("Mondrian → white cube", Art("Piet Mondrian", "1930"), GalleryStyle.WhiteCube, Lighting.Wash),
+        ("Monet → floater", Art("Claude Monet", "1899"), GalleryStyle.Floater, Lighting.Wash),
+        ("unknown baroque → salon", Art("Anonymous", "1650", movement: "Baroque"), GalleryStyle.Salon, Lighting.PictureLight),
+        ("unknown 16th c. → salon (era)", Art(null, "16th century"), GalleryStyle.Salon, Lighting.PictureLight),
+        ("unknown 1925 → white cube (era)", Art(null, "ca. 1925"), GalleryStyle.WhiteCube, Lighting.Wash),
+        ("Bing photo → darkroom", Art(null, "2026-12-01", source: SourceID.Bing), GalleryStyle.Darkroom, Lighting.Spot),
+    };
+    var failed = 0;
+    foreach (var (name, art, style, light) in cases)
+    {
+        var pick = Curator.Recommend(art);
+        if (pick.Style != style || pick.Lighting != light) { failed++; Console.WriteLine($"   ✗ {name}: got {pick.Style}/{pick.Lighting}"); }
+    }
+    var years = new (string? Text, int? Want)[] { ("ca. 1528", 1528), ("1882–83", 1882), ("16th century", 1550), ("c. 1831", 1831), ("十七世纪", null), ("17 世纪", 1650), (null, null), ("undated", null) };
+    foreach (var (text, want) in years)
+        if (Era.YearFrom(text) != want) { failed++; Console.WriteLine($"   ✗ year({text ?? "nil"}) = {Era.YearFrom(text)}, want {want}"); }
+    var toneCases = 0;
+    foreach (var st in Enum.GetValues<GalleryStyle>())
+    {
+        foreach (var tone in Enum.GetValues<WallTone>())
+        {
+            toneCases++;
+            if (st.AdaptedTo(tone).Tone() != tone) { failed++; Console.WriteLine($"   ✗ {st}.AdaptedTo({tone}) = {st.AdaptedTo(tone)}"); }
+        }
+        toneCases++;
+        if (st.Counterpart().Tone() == st.Tone()) { failed++; Console.WriteLine($"   ✗ counterpart of {st} is {st.Counterpart()}, same tone"); }
+    }
+    foreach (var (a, tone, want) in new[] { (GalleryStyle.Salon, WallTone.Light, GalleryStyle.Linen), (GalleryStyle.Darkroom, WallTone.Light, GalleryStyle.WhiteCube), (GalleryStyle.Washi, WallTone.Dark, GalleryStyle.Slats), (GalleryStyle.Midnight, WallTone.Dark, GalleryStyle.Midnight) })
+    {
+        toneCases++;
+        if (a.AdaptedTo(tone) != want) { failed++; Console.WriteLine($"   ✗ {a} in {tone} = {a.AdaptedTo(tone)}, want {want}"); }
+    }
+    Console.WriteLine($"curator: {cases.Length + years.Length + toneCases} cases, {failed} failed");
+    return failed;
+}
+
 var command = args.Length > 0 ? args[0] : "once";
 var outDir = args.Length > 1 ? args[1] : Path.Combine(Environment.CurrentDirectory, "artifacts");
 var canvas = new CanvasSpec(new SizeD(1512, 982), 1, 33, 70);
@@ -234,13 +319,22 @@ switch (command)
         }
         break;
     }
+    case "layout":
+    {
+        var failures = LayoutCheck() + CuratorCheck();
+        return failures == 0 ? 0 : 1;
+    }
     case "countries":
     {
-        var missing = Masterpieces.Load().Where(a => a.Artist != null && Countries.Of(a).Length == 0)
-            .GroupBy(a => a.Artist!).Select(g => g.Key).OrderBy(x => x).ToArray();
-        Console.WriteLine($"painters missing country: {missing.Length}");
-        foreach (var artist in missing.Take(200)) Console.WriteLine(artist);
-        return missing.Length == 0 ? 0 : 1;
+        var items = Masterpieces.Load();
+        var artists = items.Where(a => a.Artist != null).Select(a => a.Artist!).ToHashSet();
+        var missing = items.Where(a => Countries.Of(a).Length == 0 && a.Artist != null).Select(a => a.Artist!).ToHashSet().OrderBy(x => x).ToArray();
+        var unknown = items.SelectMany(Countries.Of).Where(c => Countries.CountryById(c) == null).ToHashSet();
+        var byCountry = items.SelectMany(a => Countries.Of(a).Select(c => (Country: c, Art: a))).GroupBy(x => x.Country).ToDictionary(g => g.Key, g => g.Count());
+        Console.WriteLine($"countries: {byCountry.Count}, painters: {artists.Count}, without country: {missing.Length}, unknown codes: {unknown.Count}");
+        foreach (var row in byCountry.OrderByDescending(x => x.Value)) Console.WriteLine($"   {row.Key} {Countries.Label(row.Key, true)} {row.Value}");
+        foreach (var artist in missing) Console.WriteLine($"   ✗ no country: {artist}");
+        return missing.Length == 0 && unknown.Count == 0 ? 0 : 1;
     }
     case "archive":
     {
@@ -264,7 +358,7 @@ switch (command)
         break;
     }
     default:
-        Console.Error.WriteLine("usage: EnWallPaper.Check [once|walls|lights|compare|countries|sources|archive] [outDir] [artwork id/title]");
+        Console.Error.WriteLine("usage: EnWallPaper.Check [once|walls|lights|compare|layout|countries|sources|archive] [outDir] [artwork id/title]");
         return 2;
 }
 return 0;

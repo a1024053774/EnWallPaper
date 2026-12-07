@@ -36,6 +36,7 @@ jobs:
           dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- walls artifacts/check
           dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- lights artifacts/check
           dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- compare artifacts/check
+          dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- layout artifacts/check
           dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- countries artifacts/check
 
       - name: Publish self-contained x64
