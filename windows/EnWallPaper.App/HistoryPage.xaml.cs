@@ -10,6 +10,7 @@ namespace EnWallPaper.App;
 public sealed partial class HistoryPage : Page
 {
     private WallpaperController? _controller;
+    private List<(string Name, int Count)> _groupShapes = [];
 
     public HistoryPage()
     {
@@ -77,7 +78,42 @@ public sealed partial class HistoryPage : Page
             return day.ToString(L10n.Chinese ? "yyyy 年 M 月" : "MMMM yyyy");
         }
         var groups = rows.GroupBy(r => GroupName(r.Entry.AppliedAt)).Select(g => new Group { Name = g.Key, Items = g.ToList() }).ToList();
+        _groupShapes = groups.Select(g => (g.Name, g.Items.Count)).ToList();
+        UpdateStickyHeader(0);
         HistoryList.ItemsSource = new Microsoft.UI.Xaml.Data.CollectionViewSource { Source = groups, IsSourceGrouped = true, ItemsPath = new Microsoft.UI.Xaml.PropertyPath("Items") }.View;
+    }
+
+
+    private void HistoryLoaded(object sender, RoutedEventArgs e)
+    {
+        if (FindDescendant<ScrollViewer>(HistoryList) is { } viewer) viewer.ViewChanged += (_, args) => UpdateStickyHeader(viewer.VerticalOffset);
+    }
+
+    private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T found) return found;
+            if (FindDescendant<T>(child) is { } nested) return nested;
+        }
+        return null;
+    }
+
+    private void UpdateStickyHeader(double offset)
+    {
+        const double headerHeight = 32;
+        const double rowHeight = 84;
+        var current = _groupShapes.FirstOrDefault().Name;
+        var y = 0.0;
+        foreach (var group in _groupShapes)
+        {
+            var end = y + headerHeight + group.Count * rowHeight;
+            if (offset < end) { current = group.Name; break; }
+            y = end;
+        }
+        StickyHeaderText.Text = current;
+        StickyHeader.Visibility = _groupShapes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private async void ApplyClicked(object sender, RoutedEventArgs e) => await ApplySelected();

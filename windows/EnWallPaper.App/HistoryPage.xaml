@@ -17,10 +17,11 @@
             <ComboBox x:Name="SourceBox" Grid.Column="1" Header="来源" SelectionChanged="FiltersChanged" />
             <Button Grid.Column="2" x:Name="ApplyButton" Content="设为壁纸" Click="ApplyClicked" VerticalAlignment="Bottom" />
         </Grid>
-        <ListView x:Name="HistoryList" Grid.Row="1" SelectionMode="Single" DoubleTapped="ItemDoubleTapped">
+        <Grid Grid.Row="1">
+            <ListView x:Name="HistoryList" SelectionMode="Single" DoubleTapped="ItemDoubleTapped" Loaded="HistoryLoaded">
             <ListView.ItemTemplate>
                 <DataTemplate>
-                    <Grid ColumnSpacing="12" Margin="0,6" RightTapped="RowRightTapped">
+                    <Grid ColumnSpacing="12" Height="84" RightTapped="RowRightTapped">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="120" />
                             <ColumnDefinition Width="*" />
@@ -36,15 +37,27 @@
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="MinHeight" Value="84" />
+                    <Setter Property="Padding" Value="0" />
+                </Style>
+            </ListView.ItemContainerStyle>
             <ListView.GroupStyle>
                 <GroupStyle>
                     <GroupStyle.HeaderTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" Margin="0,14,0,4" />
+                            <Border Height="32" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+                            </Border>
                         </DataTemplate>
                     </GroupStyle.HeaderTemplate>
                 </GroupStyle>
             </ListView.GroupStyle>
         </ListView>
+            <Border x:Name="StickyHeader" Height="32" VerticalAlignment="Top" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}" IsHitTestVisible="False">
+                <TextBlock x:Name="StickyHeaderText" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+            </Border>
+        </Grid>
     </Grid>
 </Page>
