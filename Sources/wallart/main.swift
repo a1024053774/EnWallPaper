@@ -42,6 +42,9 @@ func wikidata(_ query: [String: String]) async throws -> JSON {
     guard let root = try await HTTP.json(HTTP.url("https://www.wikidata.org/w/api.php", q)) as? JSON else {
         throw SourceError.badResponse("wikidata")
     }
+    if let err = root.o("error") {
+        throw SourceError.badResponse("wikidata error: \(err.s("info") ?? err.s("code") ?? "unknown")")
+    }
     return root
 }
 
