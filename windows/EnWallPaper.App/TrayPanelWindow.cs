@@ -25,6 +25,8 @@ public sealed class TrayPanelWindow : Window
     private readonly TextBlock _status;
     private bool _loading;
     private StackPanel? _upNextPanel;
+    private Image? _currentImage;
+    private TextBlock? _currentText;
     private int _upNextRun;
 
     public TrayPanelWindow(WallpaperController controller, Action apply, Action previous, Action next, Action save, Action open, Action quit, string status)
@@ -45,14 +47,17 @@ public sealed class TrayPanelWindow : Window
         if (_controller.Current is { } current)
         {
             var currentImage = new Image { Height = 108, Stretch = Stretch.UniformToFill };
+            _currentImage = currentImage;
             try { currentImage.Source = new BitmapImage(current.ThumbUrl ?? current.ImageUrl); } catch { }
             stack.Children.Add(currentImage);
-            stack.Children.Add(new TextBlock
+            var currentText = new TextBlock
             {
-                Text = (current.ArtistZh ?? current.Artist ?? "") + Environment.NewLine + (current.TitleZh ?? current.Title),
+                Text = CurrentText(current),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 12,
-            });
+            };
+            _currentText = currentText;
+            stack.Children.Add(currentText);
         }
         _status = new TextBlock { Text = status, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray) };
         stack.Children.Add(_status);
@@ -105,6 +110,21 @@ public sealed class TrayPanelWindow : Window
         {
             if (args.WindowActivationState == WindowActivationState.Deactivated) HidePanel();
         };
+        _controller.CurrentChanged += ControllerCurrentChanged;
+        Closed += (_, _) => _controller.CurrentChanged -= ControllerCurrentChanged;
+    }
+
+    private void ControllerCurrentChanged() => DispatcherQueue.TryEnqueue(RefreshCurrent);
+
+    private static string CurrentText(Artwork current) =>
+        ((L10n.Chinese ? current.ArtistZh ?? current.Artist : current.Artist) ?? "") + Environment.NewLine + (L10n.Chinese ? current.TitleZh ?? current.Title : current.Title);
+
+    private void RefreshCurrent()
+    {
+        if (_controller.Current is not { } current) return;
+        if (_currentText != null) _currentText.Text = CurrentText(current);
+        if (_currentImage != null) try { _currentImage.Source = new BitmapImage(current.ThumbUrl ?? current.ImageUrl); } catch { }
+        _ = FillUpNext(_upNextPanel ?? new StackPanel());
     }
 
     private async Task FillUpNext(StackPanel panel)
@@ -195,7 +215,7 @@ public sealed class TrayPanelWindow : Window
 
     private static Button MakeButton(string text, Action action)
     {
-        var button = new Button { Content = text, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var button = new Button { Content = text, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(4, 0, 4, 0) };
         button.Click += (_, _) => action();
         return button;
     }

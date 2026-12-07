@@ -107,6 +107,7 @@ static void CompareSheet(string windowsDir, string referenceDir, string outFile,
         if (source == null) continue;
         rows.Add((name, reference, windows, source.Width / 2, source.Height / 2));
     }
+    if (rows.Count == 0) rows.Add(("no macOS wall reference; wall comparison skipped", null, null, 420, 40));
     var width = rows.Max(r => r.CellW) * 2 + pad * 3;
     var height = rows.Sum(r => r.CellH + label + pad) + pad;
     using var sheet = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
@@ -183,7 +184,8 @@ switch (command)
     {
         var refs = args.Length > 2 ? args[2] : Path.Combine(Environment.CurrentDirectory, "Resources", "Previews");
         var referenceFiles = Directory.Exists(refs) ? Directory.GetFiles(refs, "*.jpg").Select(Path.GetFileNameWithoutExtension).Where(n => n != "_sheet").Cast<string>().OrderBy(n => n).ToArray() : [];
-        CompareSheet(outDir, refs, Path.Combine(outDir, "compare-walls.jpg"), referenceFiles.Where(n => n.StartsWith("light-") || n.StartsWith("dark-")));
+        var hasMacReferences = referenceFiles.Any(n => n.StartsWith("light-") && n.Count(c => c == '-') >= 2);
+        CompareSheet(outDir, refs, Path.Combine(outDir, "compare-walls.jpg"), hasMacReferences ? referenceFiles.Where(n => n.StartsWith("light-") || n.StartsWith("dark-")) : Enumerable.Empty<string>());
         var lampNames = referenceFiles.Any(n => n.StartsWith("lamp-")) ? referenceFiles.Where(n => n.StartsWith("lamp-")) : referenceFiles.Where(n => n.StartsWith("light-"));
         CompareSheet(outDir, refs, Path.Combine(outDir, "compare-lights.jpg"), lampNames);
         CompareSheet(outDir, refs, Path.Combine(outDir, "compare-extra.jpg"), referenceFiles.Where(n => !n.StartsWith("light-") && !n.StartsWith("dark-") && !n.StartsWith("lamp-")));

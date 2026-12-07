@@ -17,6 +17,17 @@ internal static class WindowsIntegration
         catch { return true; }
     }
 
+
+    public static bool SystemUsesLightTheme()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(PersonalizeKey);
+            return key?.GetValue("SystemUsesLightTheme") is not 0;
+        }
+        catch { return IsLightTheme(); }
+    }
+
     public static bool LaunchAtLogin()
     {
         using var key = Registry.CurrentUser.OpenSubKey(RunKey);

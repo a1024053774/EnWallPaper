@@ -16,6 +16,7 @@ public sealed class WallpaperController
 
     public IReadOnlyList<HistoryEntry> History => _history;
     public event Action? ArtworksChanged;
+    public event Action? CurrentChanged;
 
     public async Task<IReadOnlyList<Artwork>> EnsureArtworksAsync(bool refresh = false)
     {
@@ -116,6 +117,7 @@ public sealed class WallpaperController
         }
         Composer.PruneRendered(AppPaths.Rendered, applied);
         _current = art;
+        CurrentChanged?.Invoke();
         if (recordHistory)
         {
             HistoryStore.Add(art);

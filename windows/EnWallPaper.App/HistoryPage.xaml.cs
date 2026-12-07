@@ -39,8 +39,9 @@ public sealed partial class HistoryPage : Page
     private sealed class Row
     {
         public HistoryEntry Entry { get; }
-        public string Title => string.IsNullOrWhiteSpace(Entry.Art.TitleZh) ? Entry.Art.Title : Entry.Art.TitleZh!;
-        public string Meta => string.Join(" · ", new[] { Entry.Art.ArtistZh ?? Entry.Art.Artist, Entry.Art.Date, Entry.Art.Source.ToString(), Entry.AppliedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm") }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        public string DeleteText => L10n.T("delete");
+        public string Title => L10n.Chinese && !string.IsNullOrWhiteSpace(Entry.Art.TitleZh) ? Entry.Art.TitleZh! : Entry.Art.Title;
+        public string Meta => string.Join(" · ", new[] { (L10n.Chinese ? Entry.Art.ArtistZh ?? Entry.Art.Artist : Entry.Art.Artist), Entry.Art.Date, Entry.Art.Source.ToString(), Entry.AppliedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm") }.Where(x => !string.IsNullOrWhiteSpace(x)));
         public string Day => Entry.AppliedAt.ToLocalTime().ToString("dddd, MMM d");
         public BitmapImage? Thumb { get; }
         public Row(HistoryEntry entry)
@@ -56,10 +57,11 @@ public sealed partial class HistoryPage : Page
     {
         if (_controller == null) return;
         var query = PainterNames.RemoveDiacritics(SearchBox.Text.Trim()).ToLowerInvariant();
-        var source = SourceBox.SelectedIndex > 0 ? SourceBox.SelectedItem as string : null;
+        var sourceName = SourceBox.SelectedIndex > 0 ? SourceBox.SelectedItem as string : null;
+        var source = sourceName == null ? (SourceID?)null : Enum.GetValues<SourceID>().FirstOrDefault(s => L10n.Source(s) == sourceName);
         var normalized = query;
         var rows = _controller.History
-            .Where(h => (source == null || h.Art.Source.ToString() == source) &&
+            .Where(h => (source == null || h.Art.Source == source) &&
                 (query.Length == 0 || PainterNames.RemoveDiacritics(h.Art.Title + " " + h.Art.TitleZh + " " + h.Art.Artist + " " + h.Art.ArtistZh).ToLowerInvariant().Contains(normalized)))
             .OrderByDescending(h => h.AppliedAt)
             .Select(h => new Row(h))

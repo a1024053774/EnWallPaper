@@ -87,8 +87,11 @@ public partial class App : Application
             var light = WindowsIntegration.IsLightTheme();
             if (light == _lastLightTheme) return;
             _lastLightTheme = light;
-            if (_trayGlyph != null) _trayGlyph.Foreground = TrayForeground();
-            if (Main != null) _ = Main.ApplyCurrentAsync();
+            Main?.DispatcherQueue.TryEnqueue(() =>
+            {
+                if (_trayGlyph != null) _trayGlyph.Foreground = TrayForeground();
+                _ = Main.ApplyCurrentAsync();
+            });
         };
         _window.Closed += (_, args) =>
         {
@@ -104,7 +107,7 @@ public partial class App : Application
 
 
     private static Microsoft.UI.Xaml.Media.Brush TrayForeground() =>
-        new Microsoft.UI.Xaml.Media.SolidColorBrush(WindowsIntegration.IsLightTheme() ? Microsoft.UI.Colors.Black : Microsoft.UI.Colors.White);
+        new Microsoft.UI.Xaml.Media.SolidColorBrush(WindowsIntegration.SystemUsesLightTheme() ? Microsoft.UI.Colors.Black : Microsoft.UI.Colors.White);
 
     public void QuitApplication()
     {

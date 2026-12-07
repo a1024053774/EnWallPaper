@@ -107,6 +107,8 @@ public sealed partial class ExhibitionPage : Page
     public ExhibitionPage()
     {
         InitializeComponent();
+        PlaqueApplyButton.Content = L10n.T("setWallpaper");
+        PlaqueCloseButton.Content = L10n.T("close");
         SizeChanged += ExhibitionSizeChanged;
     }
 
@@ -119,6 +121,8 @@ public sealed partial class ExhibitionPage : Page
         catch { return; }
 
         _works = works;
+        for (var wait = 0; wait < 10 && ActualHeight <= 100; wait++) await Task.Delay(100);
+        await Task.Delay(180);
         _lastHeight = ActualHeight;
         var pieces = BuildPieces(works, PieceHeight());
         Corridor.ItemsSource = pieces;
@@ -182,8 +186,8 @@ public sealed partial class ExhibitionPage : Page
                 await Task.Delay(100);
                 continue;
             }
-            var target = Math.Max(0, pieces.Take(index).Sum(p => p.Width) + piece.Width / 2 - viewer.ViewportWidth / 2);
-            viewer.ChangeView(target, null, null);
+            var target = Math.Max(0, pieces.Take(index).Sum(p => p.Width) + piece.CenterX - viewer.ViewportWidth / 2);
+            viewer.ChangeView(target, null, null, true);
             await Task.Delay(100);
             if (FindScrollViewer(Corridor) != null) break;
         }
@@ -200,14 +204,14 @@ public sealed partial class ExhibitionPage : Page
             var anchorPieceIndex = pieces.IndexOf(anchorPiece);
             if (anchorPieceIndex < 0) return;
             var x = anchorElement.TransformToVisual(viewer).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
-            var center = x + anchorElement.ActualWidth / 2;
             var widthScale = anchorPiece.Width <= 0 ? 1 : anchorElement.ActualWidth / anchorPiece.Width;
+            var center = x + anchorPiece.CenterX * widthScale;
             var logicalDistance = index > anchorPieceIndex
                 ? pieces.Skip(anchorPieceIndex).Take(index - anchorPieceIndex).Sum(p => p.Width) * widthScale
                 : -pieces.Skip(index).Take(anchorPieceIndex - index).Sum(p => p.Width) * widthScale;
             var delta = center + logicalDistance - viewer.ViewportWidth / 2;
             if (Math.Abs(delta) < 2 && exactIndex >= 0) return;
-            viewer.ChangeView(Math.Max(0, viewer.HorizontalOffset + delta), null, null);
+            viewer.ChangeView(Math.Max(0, viewer.HorizontalOffset + delta), null, null, true);
             await Task.Delay(120);
         }
     }
@@ -241,7 +245,7 @@ public sealed partial class ExhibitionPage : Page
         if (works.Any(a => a.Source.Group() == SourceGroup.Art && a.Year != null))
         {
             groups = works.GroupBy(a => a.Year == null ? int.MaxValue : Era.Bucket(a.Year.Value)).OrderBy(g => g.Key)
-                .Select(g => (g.Key == int.MaxValue ? L10n.Chinese ? "年代不详" : "Undated" : $"{g.Key / 100 + 1} 世纪 Century", g.OrderBy(a => a.Year ?? 0).ToList()));
+                .Select(g => (g.Key == int.MaxValue ? L10n.Chinese ? "年代不详" : "Undated" : L10n.Chinese ? $"{g.Key / 100 + 1} 世纪" : $"{g.Key / 100 + 1}th century", g.OrderBy(a => a.Year ?? 0).ToList()));
         }
         else if (works.Any(a => a.Genre != null))
         {
@@ -253,7 +257,7 @@ public sealed partial class ExhibitionPage : Page
         return groups.Select(g =>
         {
             var style = g.Works.Count == 0 ? GalleryStyle.Floater : g.Works.Select(a => Curator.Recommend(a).Style).GroupBy(s => s).OrderByDescending(x => x.Count()).First().Key;
-            return new Room(g.Title, $"{g.Works.Count} 件 works", style, g.Works);
+            return new Room(g.Title, L10n.Chinese ? $"{g.Works.Count} 件作品" : $"{g.Works.Count} works", style, g.Works);
         }).ToList();
     }
 
@@ -270,9 +274,9 @@ public sealed partial class ExhibitionPage : Page
             Title = kind == ExhibitPieceKind.Sign ? room?.Title ?? "" : item?.Title ?? "",
             Artist = item?.Artist ?? "",
             Date = art?.Date ?? "",
-            RoomNumber = kind == ExhibitPieceKind.Sign ? $"第 {number} 展厅 ROOM {number}" : "",
+            RoomNumber = kind == ExhibitPieceKind.Sign ? L10n.Chinese ? $"第 {number} 展厅" : $"ROOM {number}" : "",
             Subtitle = room?.Subtitle ?? "",
-            StyleName = kind == ExhibitPieceKind.Sign ? $"{style} · 策展选择 CURATOR" : "",
+            StyleName = kind == ExhibitPieceKind.Sign ? L10n.Chinese ? $"{style} · 策展选择" : $"{style} · CURATOR" : "",
             Thumb = item?.Thumb,
             WallBrush = ExhibitPiece.Brush(look.Wall),
             FloorBrush = ExhibitPiece.Brush(look.Floor.Bottom),

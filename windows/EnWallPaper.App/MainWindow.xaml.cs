@@ -107,13 +107,17 @@ public sealed partial class MainWindow : Window
 
     public async Task ApplyCurrentAsync()
     {
-        if (Controller.Current == null) return;
-        if (_applying)
+        await _wallpaperGate.WaitAsync();
+        _applying = true;
+        try
         {
-            _rerenderCurrent = true;
-            return;
+            if (Controller.Current != null) await ApplyArtworkCoreAsync(Controller.Current, recordHistory: false);
         }
-        await ApplyArtworkAsync(Controller.Current, recordHistory: false);
+        finally
+        {
+            _applying = false;
+            _wallpaperGate.Release();
+        }
     }
 
     public async Task PreviousAsync() => await StepAsync(-1);

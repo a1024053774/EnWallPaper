@@ -32,7 +32,7 @@
                             <TextBlock Text="{Binding Meta}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding Day}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" FontSize="12" />
                         </StackPanel>
-                        <Button Grid.Column="2" Content="删除" Tag="{Binding}" Click="DeleteClicked" VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Content="{Binding DeleteText}" Tag="{Binding}" Click="DeleteClicked" VerticalAlignment="Center" />
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>
