@@ -66,6 +66,15 @@ final class AppModel: ObservableObject {
     @Published var labelLanguage: CaptionLanguage = Pref.get("labelLanguage", .zhHans) { didSet { Pref.set("labelLanguage", labelLanguage); redraw() } }
     @Published var uiLanguage: UILanguage = Pref.get("uiLanguage", .zh) { didSet { Pref.set("uiLanguage", uiLanguage); L.lang = uiLanguage; roomsCache = nil } }
     @Published var interval: Interval = Pref.get("interval", .off) { didSet { Pref.set("interval", interval); lastChange = Date().timeIntervalSince1970 } }
+    /// The screens "set as wallpaper", automatic changes and display settings act on: one screen's id, or nil for all.
+    @Published var targetDisplay: String? = UserDefaults.standard.string(forKey: "targetDisplay") {
+        didSet {
+            UserDefaults.standard.set(targetDisplay, forKey: "targetDisplay")
+            if let d = displays.first(where: { $0.id == targetDisplay }) { UserDefaults.standard.set(d.name, forKey: "targetDisplayName") }
+            current = targetDisplay.map { hung[$0] } ?? history.first?.art
+        }
+    }
+    @Published private(set) var displays = Display.connected
     @Published var saveFolder: String = Pref.get("saveFolder", FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("EnWallPaper").path) { didSet { Pref.set("saveFolder", saveFolder) } }
     @Published var localFolders: [String] = Pref.getList("localFolders", ["/System/Library/Desktop Pictures"]) {
@@ -104,7 +113,10 @@ final class AppModel: ObservableObject {
     private var picks: [String: GalleryStyle] = [:]     // curator's wall per work id; ~0.06 ms each, thousands per render
 
     // Wallpaper state
+    /// The work on the target screen; with all screens as the target, the one set last.
     @Published var current: Artwork?
+    /// The work on each screen, by display id, so a display setting redraws every screen with its own picture.
+    @Published private(set) var hung: [String: Artwork] = [:]
     @Published var history: [HistoryEntry] = []
     @Published var busy = false
     @Published var toast: String?
@@ -197,7 +209,11 @@ final class AppModel: ObservableObject {
     init() {
         L.lang = uiLanguage
         loadHistory()
-        current = history.first?.art
+        loadHung()
+        current = targetDisplay.map { hung[$0] } ?? history.first?.art
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.displays = Display.connected }
+        }
         Task { await reload() }
         OfflinePack.shared.resumeIfWanted()
         // The app follows the Mac's appearance, so its effective appearance changes when the system switches.
@@ -270,27 +286,52 @@ final class AppModel: ObservableObject {
 
     // MARK: wallpaper actions
 
+    /// Connected screens the next wallpaper goes to; empty while the chosen screen is unplugged.
+    var targets: Set<String> { Set(displays.map(\.id).filter { targetDisplay == nil || $0 == targetDisplay }) }
+
+    /// "All screens", a screen's name, or the remembered name of one that is not connected.
+    func displayName(_ id: String?) -> String {
+        guard let id else { return L.t("allDisplays") }
+        if let d = displays.first(where: { $0.id == id }) { return d.name }
+        return "\(UserDefaults.standard.string(forKey: "targetDisplayName") ?? "?") (\(L.t("notConnected")))"
+    }
+
+    func isOnWall(_ art: Artwork) -> Bool { displays.contains { hung[$0.id]?.id == art.id } }
+
     func apply(_ art: Artwork) async {
         guard !busy else { return }
+        let to = targets
+        guard !to.isEmpty else { show(displayName(targetDisplay)); return }
         busy = true
         defer { busy = false }
-        var o = ApplyOptions()
-        o.fit = fit; o.position = labelPosition; o.language = labelLanguage; o.scale = artScale
-        (o.style, o.lighting) = hanging(for: art)
         do {
-            let r = try await Wallpaper.apply(art, options: o)
-            current = art
-            lastChange = Date().timeIntervalSince1970
+            try await hang(art, on: to)
+            if targets == to { current = art }
             history.removeAll { $0.art.id == art.id }
             history.insert(HistoryEntry(art: art, appliedAt: Date()), at: 0)
             if history.count > 2000 { history.removeLast(history.count - 2000) }   // searchable, so keep plenty
             saveHistory()
-            if case .needsDownload(let src) = r.translationNote {
-                translationConfig = .init(source: Locale.Language(identifier: src), target: Locale.Language(identifier: labelLanguage.rawValue))
-            }
-            show(L.t("applied"))
+            showApplied(to)
         } catch {
             show(error.localizedDescription)
+        }
+    }
+
+    private func showApplied(_ screens: Set<String>) {
+        let names = displays.filter { screens.contains($0.id) }.map(\.name)
+        show(names.count < displays.count ? "\(L.t("applied")) · \(names.joined(separator: ", "))" : L.t("applied"))
+    }
+
+    private func hang(_ art: Artwork, on screens: Set<String>) async throws {
+        var o = ApplyOptions()
+        o.fit = fit; o.position = labelPosition; o.language = labelLanguage; o.scale = artScale
+        (o.style, o.lighting) = hanging(for: art)
+        let r = try await Wallpaper.apply(art, options: o, to: screens)
+        for s in screens { hung[s] = art }
+        saveHung()
+        lastChange = Date().timeIntervalSince1970
+        if case .needsDownload(let src) = r.translationNote {
+            translationConfig = .init(source: Locale.Language(identifier: src), target: Locale.Language(identifier: labelLanguage.rawValue))
         }
     }
 
@@ -301,7 +342,11 @@ final class AppModel: ObservableObject {
         guard let fresh = items.first(where: { $0.id == art.id }) else { return }
         selected = fresh
         if let i = history.firstIndex(where: { $0.art.id == art.id }) { history[i].art = fresh; saveHistory() }
-        if current?.id == art.id { current = fresh; await apply(fresh) }
+        if current?.id == art.id { current = fresh }
+        let showing = hung.filter { $0.value.id == art.id }.map(\.key)
+        for s in showing { hung[s] = fresh }
+        saveHung()
+        await reapply(on: Set(showing).intersection(displays.map(\.id)))
     }
 
     /// The wall and light a work will hang with under the current settings.
@@ -359,13 +404,36 @@ final class AppModel: ObservableObject {
     }
     static func setWallPref(_ key: String, _ s: GalleryStyle?) { UserDefaults.standard.set(s?.rawValue ?? "curated", forKey: key) }
 
-    /// Re-renders the current wallpaper after a display setting changed.
-    func reapply() async {
-        if let c = current { await apply(c) }
+    /// Re-renders the target screens, each with the work it already shows, after a display setting changed.
+    func reapply() async { await reapply(on: targets) }
+
+    private func reapply(on screens: Set<String>) async {
+        guard !busy else { return }
+        // A screen plugged in since the last change has no work of its own yet; as one of "all screens" it gets the current one.
+        let works = screens.compactMap { s in (hung[s] ?? (targetDisplay == nil ? current : nil)).map { (s, $0) } }
+        guard !works.isEmpty else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            for (art, group) in Dictionary(grouping: works, by: \.1) { try await hang(art, on: Set(group.map(\.0))) }
+            showApplied(screens)
+        } catch {
+            show(error.localizedDescription)
+        }
     }
 
     /// Display settings change from the settings page and the menu-bar panel alike; either way the desktop shows it at once.
-    private func redraw() { Task { await reapply() } }
+    /// Changes in quick succession are drawn once, and one made while a wallpaper is being set is drawn after it.
+    private func redraw() {
+        redrawTask?.cancel()
+        redrawTask = Task {
+            repeat { try? await Task.sleep(for: .milliseconds(300)) } while busy && !Task.isCancelled
+            guard !Task.isCancelled else { return }
+            redrawTask = nil        // from here on a newer change must not cancel the download under way
+            await reapply()
+        }
+    }
+    private var redrawTask: Task<Void, Never>?
 
     /// ← / → in the browse page: the previous or next work in the list (wrapping), without changing the wallpaper.
     /// A random work from the list, avoiding the last few wallpapers.
@@ -422,7 +490,7 @@ final class AppModel: ObservableObject {
     }
 
     private func tick() async {
-        guard let next = nextChangeDate, Date() >= next, !busy else { return }
+        guard let next = nextChangeDate, Date() >= next, !busy, !targets.isEmpty else { return }
         if source.isDaily && interval == .daily {
             await reload()           // pick up the new picture of the day
             if let today = visible.first { selected = today; await apply(today) }
@@ -456,6 +524,20 @@ final class AppModel: ObservableObject {
         // Entry by entry: one that no longer decodes (say, from a source this build does not have) is skipped instead of
         // emptying the whole history, which the next save would then write over the file.
         history = ((try? JSONDecoder().decode([Lenient<HistoryEntry>].self, from: data)) ?? []).compactMap(\.value)
+    }
+
+    private var hungFile: URL { historyFile.deletingLastPathComponent().appendingPathComponent("on-the-wall.json") }
+
+    private func loadHung() {
+        if let data = try? Data(contentsOf: hungFile) {
+            hung = ((try? JSONDecoder().decode([String: Lenient<Artwork>].self, from: data)) ?? [:]).compactMapValues(\.value)
+        } else if let last = history.first?.art {
+            for d in displays { hung[d.id] = last }     // before screens could be chosen, every one got the same work
+        }
+    }
+
+    private func saveHung() {
+        if let data = try? JSONEncoder().encode(hung) { try? data.write(to: hungFile, options: .atomic) }
     }
 
     private func saveHistory() {

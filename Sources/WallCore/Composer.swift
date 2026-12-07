@@ -60,7 +60,7 @@ public enum Composer {
 
         guard let out = ctx.makeImage() else { throw CocoaError(.fileWriteUnknown) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        // A fresh name every time: macOS ignores setDesktopImageURL with a URL it already shows.
+        // A fresh name every time: macOS keeps showing the old picture when a name is reused, even when two names alternate.
         let file = directory.appendingPathComponent("wall-\(Int(Date().timeIntervalSince1970 * 1000))-\(W)x\(H).jpg")
         let rep = NSBitmapImageRep(cgImage: out)
         guard let data = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.92]) else {
