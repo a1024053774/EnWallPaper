@@ -26,8 +26,8 @@ public sealed class WallpaperController
     {
         get
         {
-            if (Settings.TargetMonitorId is { } target && _hung.TryGetValue(target, out var hung)) return hung.Art;
-            if (Settings.TargetMonitorId != null) return _history.FirstOrDefault()?.Art;
+            if (Settings.TargetMonitorId is { } target)
+                return _hung.TryGetValue(target, out var hung) ? hung.Art : null;
             return _current ?? _history.FirstOrDefault()?.Art;
         }
     }

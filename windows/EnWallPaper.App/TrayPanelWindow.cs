@@ -44,20 +44,25 @@ public sealed class TrayPanelWindow : Window
         };
         var stack = new StackPanel { Spacing = 10 };
         stack.Children.Add(new TextBlock { Text = "EnWallPaper", FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+        var currentImage = new Image { Height = 108, Stretch = Stretch.UniformToFill };
+        _currentImage = currentImage;
+        stack.Children.Add(currentImage);
+        var currentText = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = 12,
+        };
+        _currentText = currentText;
+        stack.Children.Add(currentText);
         if (_controller.Current is { } current)
         {
-            var currentImage = new Image { Height = 108, Stretch = Stretch.UniformToFill };
-            _currentImage = currentImage;
             try { currentImage.Source = new BitmapImage(current.ThumbUrl ?? current.ImageUrl); } catch { }
-            stack.Children.Add(currentImage);
-            var currentText = new TextBlock
-            {
-                Text = CurrentText(current),
-                TextWrapping = TextWrapping.Wrap,
-                FontSize = 12,
-            };
-            _currentText = currentText;
-            stack.Children.Add(currentText);
+            currentText.Text = CurrentText(current);
+        }
+        else
+        {
+            currentImage.Visibility = Visibility.Collapsed;
+            currentText.Visibility = Visibility.Collapsed;
         }
         _status = new TextBlock { Text = status, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray) };
         stack.Children.Add(_status);
@@ -122,7 +127,15 @@ public sealed class TrayPanelWindow : Window
 
     private void RefreshCurrent()
     {
-        if (_controller.Current is not { } current) return;
+        if (_controller.Current is not { } current)
+        {
+            if (_currentImage != null) _currentImage.Visibility = Visibility.Collapsed;
+            if (_currentText != null) _currentText.Visibility = Visibility.Collapsed;
+            _ = FillUpNext(_upNextPanel ?? new StackPanel());
+            return;
+        }
+        if (_currentImage != null) _currentImage.Visibility = Visibility.Visible;
+        if (_currentText != null) _currentText.Visibility = Visibility.Visible;
         if (_currentText != null) _currentText.Text = CurrentText(current);
         if (_currentImage != null) try { _currentImage.Source = new BitmapImage(current.ThumbUrl ?? current.ImageUrl); } catch { }
         _ = FillUpNext(_upNextPanel ?? new StackPanel());
