@@ -206,8 +206,24 @@ func search(_ query: String) async {
                                    "uselang": lang, "type": "item", "limit": "8"])
     } catch { fatal("search failed: \(error.localizedDescription)") }
     let qids = root.a("search").compactMap { $0.s("id") }
+    // A painter search first finds the person, not their works. Use Wikidata's statement index for creators
+    // (`haswbstatement:P170=Q…`) so "Claude Monet" returns works by Monet rather than portraits of him.
+    var probeIDs: [String] = []
+    do {
+        let direct = try await entities(qids)
+        let painters = qids.filter { qid in direct[qid].map { claimIDs($0, "P31").contains("Q5") } ?? false }
+        for painter in painters.prefix(2) {
+            let reverse = try await wikidata(["action": "query", "list": "search",
+                                              "srsearch": "haswbstatement:P170=\(painter)",
+                                              "srlimit": "8"])
+            probeIDs += reverse.o("query")?.a("search").compactMap { $0.s("title") } ?? []
+        }
+    } catch {
+        fatal("metadata lookup failed: \(error.localizedDescription)")
+    }
+    probeIDs = uniquePreservingOrder(probeIDs + qids)
     let candidates: [Candidate]
-    do { candidates = try await probe(qids).filter { probe0 in probe0.title != nil } } catch {
+    do { candidates = try await probe(probeIDs).filter { probe0 in probe0.title != nil } } catch {
         fatal("metadata lookup failed: \(error.localizedDescription)")
     }
     // Only works whose type the catalogue accepts; the rest (cities, people) are noise for this purpose.
