@@ -66,7 +66,7 @@ extension View {
                 // A newer generation can appear while the old one is draining. Wait for that drain's cancellation/
                 // completion instead of dropping this request; otherwise a same-pair generation would never run.
                 while !model.claimTranslationPass(request) {
-                    if Task.isCancelled { return }
+                    if Task.isCancelled || model.translationConfig != request { return }
                     try? await Task.sleep(nanoseconds: 100_000_000)
                 }
                 if Task.isCancelled {
