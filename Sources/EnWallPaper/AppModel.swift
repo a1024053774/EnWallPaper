@@ -620,9 +620,12 @@ final class AppModel: ObservableObject {
         let redraw = result.translatedAll && translationRedrawsWallpaper
             && translationWallpaper?.generation == request.generation
             && !(translationWallpaper?.artworkIDs.isDisjoint(with: onWallIDs) ?? true)
+        let affectedIDs = translationWallpaper?.artworkIDs ?? []
+        let affectedScreens = Set(hung.filter { affectedIDs.contains($0.value.id) }.map(\.key))
+            .intersection(displays.map(\.id))
         translationRedrawsWallpaper = false
         translationWallpaper = nil
-        if redraw { await reapply() }
+        if redraw { await reapply(on: affectedScreens.isEmpty ? targets : affectedScreens) }
     }
 
     private func tick() async {
