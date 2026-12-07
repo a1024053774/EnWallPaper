@@ -139,8 +139,7 @@ struct HistoryCard: View {
     @StateObject private var hover = Box(false)
 
     var art: Artwork { entry.art }
-    /// Only the latest entry is on the wall; earlier showings of the same work are just history.
-    var onWall: Bool { model.current?.id == art.id && model.history.first?.id == entry.id }
+    var onWall: Bool { model.isOnWall(art) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {

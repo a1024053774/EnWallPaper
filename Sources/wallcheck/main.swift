@@ -343,6 +343,7 @@ if args.count > 1 && args[1] == "--natgeo-archive" { Task {
     if let p = photos.last { print("   sample: \(p.title) | \(p.credit) | \(p.caption.prefix(90))") }
     exit(bad == 0 ? 0 : 1)
 }; RunLoop.main.run() }
+if args.count > 1 && args[1] == "--desktop" { Task { exit(await desktopCheck() == 0 ? 0 : 1) }; RunLoop.main.run() }
 if args.count > 2 && args[1] == "--styles" {
     // --styles <dir> [--scale 2] [--art-scale 0.8]: --scale 2 renders the laptop-size samples at Retina resolution,
     // --art-scale hangs the wall samples at that 画作大小 setting (both used for the product page's desktop).
