@@ -43,7 +43,8 @@ struct SettingsView: View {
                         PositionPicker(selection: $model.labelPosition)
                     }
                     Self.row(L.t("labelLanguage"), note: translationNote) {
-                        picker(selection: $model.labelLanguage, options: translationLanguages) { L.language($0) }
+                        picker(selection: Binding(get: { model.effectiveLabelLanguage }, set: { model.labelLanguage = $0 }),
+                               options: translationLanguages) { L.language($0) }
                     }
                 }
                 OfflineSection()
