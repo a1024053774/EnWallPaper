@@ -23,6 +23,27 @@ public sealed record AppSettings
     public bool ChineseInterface { get; init; } = true;
     public bool OfflinePackWanted { get; init; }
     public DateTimeOffset LastChangeAt { get; init; }
+    public string? TargetMonitorId { get; init; }
+    public string? TargetMonitorName { get; init; }
+}
+
+public sealed record HungEntry(Artwork Art, string? RenderedFile, DateTimeOffset AppliedAt);
+
+public static class HungStore
+{
+    public static string FilePath => Path.Combine(AppPaths.RoamingData, "hung.json");
+
+    public static Dictionary<string, HungEntry> Load(string? filePath = null)
+    {
+        var path = filePath ?? FilePath;
+        try { return JsonSerializer.Deserialize<Dictionary<string, HungEntry>>(File.ReadAllText(path), AppPaths.JsonOptions) ?? []; }
+        catch { return []; }
+    }
+
+    public static void Save(Dictionary<string, HungEntry> entries, string? filePath = null)
+    {
+        JsonFileStore.WriteAtomic(filePath ?? FilePath, JsonSerializer.Serialize(entries, AppPaths.JsonOptions));
+    }
 }
 
 public static class JsonFileStore

@@ -16,6 +16,7 @@ public sealed partial class MainWindow : Window
     private DateTimeOffset _lastAutomatic = DateTimeOffset.MinValue;
     private string _status = "";
     private ChangeInterval _lastInterval = ChangeInterval.Off;
+    private int _redrawVersion;
 
     public MainWindow()
     {
@@ -76,7 +77,7 @@ public sealed partial class MainWindow : Window
             if (_rerenderCurrent && Controller.Current != null)
             {
                 _rerenderCurrent = false;
-                await ApplyArtworkCoreAsync(Controller.Current, recordHistory: false);
+                await Controller.RedrawTargetedAsync();
             }
         }
         finally
@@ -97,12 +98,43 @@ public sealed partial class MainWindow : Window
                 _lastAutomatic = DateTimeOffset.Now;
                 await Controller.ChangeSettingsAsync(SettingsStore.Load() with { LastChangeAt = _lastAutomatic });
             }
-            SetStatus(L10n.Chinese ? $"已设置到 {files.Count} 块显示器。" : $"Applied to {files.Count} monitor(s)");
+            SetStatus(files.Count == 0 && !Controller.HasConnectedTarget
+                ? Controller.DisplayName(Controller.Settings.TargetMonitorId)
+                : L10n.Chinese ? $"已设置到 {files.Count} 块显示器。" : $"Applied to {files.Count} monitor(s)");
         }
         catch (Exception ex)
         {
             SetStatus((L10n.Chinese ? "失败：" : "Failed: ") + ex.Message);
         }
+    }
+
+
+    public void RequestRedraw()
+    {
+        var version = Interlocked.Increment(ref _redrawVersion);
+        _ = RedrawWhenReadyAsync(version);
+    }
+
+    private async Task RedrawWhenReadyAsync(int version)
+    {
+        await Task.Delay(300);
+        if (version != _redrawVersion) return;
+        await _wallpaperGate.WaitAsync();
+        try
+        {
+            if (version != _redrawVersion) return;
+            _applying = true;
+            try
+            {
+                var files = await Controller.RedrawTargetedAsync();
+                SetStatus(files.Count == 0 && !Controller.HasConnectedTarget
+                    ? Controller.DisplayName(Controller.Settings.TargetMonitorId)
+                    : L10n.Chinese ? $"已设置到 {files.Count} 块显示器。" : $"Applied to {files.Count} monitor(s)");
+            }
+            catch (Exception ex) { SetStatus((L10n.Chinese ? "失败：" : "Failed: ") + ex.Message); }
+            finally { _applying = false; }
+        }
+        finally { _wallpaperGate.Release(); }
     }
 
     public async Task ApplyCurrentAsync()
@@ -179,7 +211,7 @@ public sealed partial class MainWindow : Window
             ChangeInterval.Daily => now - _lastAutomatic >= TimeSpan.FromHours(24),
             _ => false,
         };
-        if (!due) return;
+        if (!due || !Controller.HasConnectedTarget) return;
         _lastAutomatic = now;
         await ApplyArtworkAsync();
     }

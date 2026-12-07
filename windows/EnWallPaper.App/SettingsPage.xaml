@@ -5,6 +5,8 @@
     <ScrollViewer Padding="24">
         <StackPanel MaxWidth="760" Spacing="16">
             <TextBlock x:Name="TitleText" Text="设置" FontSize="28" FontWeight="SemiBold" />
+            <ComboBox x:Name="TargetCombo" Header="应用到" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
+            <TextBlock x:Name="TargetNote" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             <ComboBox x:Name="SourceCombo" Header="来源" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="BingMarketCombo" Header="Bing 地区" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="BingMonthCombo" Header="Bing 月份" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />

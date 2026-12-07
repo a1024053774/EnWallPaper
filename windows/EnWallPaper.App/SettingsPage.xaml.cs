@@ -29,6 +29,7 @@ public sealed partial class SettingsPage : Page
         _controller = (WallpaperController)e.Parameter;
         _loading = true;
         LocalizeStatic();
+        FillTargetDisplays();
         FillSources();
         FillBingMarkets();
         FillLanguageCombos();
@@ -75,6 +76,8 @@ public sealed partial class SettingsPage : Page
     private void LocalizeStatic()
     {
         TitleText.Text = L10n.T("settings");
+        TargetCombo.Header = L10n.Chinese ? "应用到" : "Apply To";
+        TargetNote.Text = L10n.Chinese ? "设为壁纸、自动更换和下面的画面设置只作用于所选屏幕。" : "New wallpapers, automatic changes and the picture settings below act on this choice only.";
         SourceCombo.Header = L10n.T("sources");
         UiLanguageCombo.Header = L10n.T("uiLanguage");
         CaptionLanguageCombo.Header = L10n.T("labelLanguage");
@@ -90,6 +93,23 @@ public sealed partial class SettingsPage : Page
         AddFolderButton.Content = L10n.T("add");
         ApplyNowButton.Content = L10n.T("setWallpaper");
         CaptionNote.Text = L10n.Chinese ? "展签使用作品原文或目录中已有的中文标题。" : "Labels use the original text or Chinese titles already in the catalogue.";
+    }
+
+
+    private void FillTargetDisplays()
+    {
+        if (_controller == null) return;
+        var displays = _controller.GetDisplays();
+        TargetCombo.Items.Clear();
+        TargetCombo.Items.Add(new ComboBoxItem { Content = L10n.Chinese ? "全部屏幕" : "All Screens", Tag = "" });
+        foreach (var display in displays) TargetCombo.Items.Add(new ComboBoxItem { Content = display.Name, Tag = display.Id });
+        var target = _controller.Settings.TargetMonitorId;
+        if (target != null && displays.All(d => d.Id != target))
+            TargetCombo.Items.Add(new ComboBoxItem { Content = _controller.DisplayName(target), Tag = target });
+        TargetCombo.SelectedItem = TargetCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, target ?? "")) ?? TargetCombo.Items[0];
+        var useful = displays.Count > 1 || target != null;
+        TargetCombo.Visibility = useful ? Visibility.Visible : Visibility.Collapsed;
+        TargetNote.Visibility = useful ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void FillLanguageCombos()
@@ -210,6 +230,7 @@ public sealed partial class SettingsPage : Page
         var next = old;
         if (box == UiLanguageCombo) next = old with { ChineseInterface = UiLanguageCombo.SelectedItem is ComboBoxItem { Tag: true } };
         else if (box == CaptionLanguageCombo) next = old with { CaptionLanguage = EnumValue(CaptionLanguageCombo, old.CaptionLanguage) };
+        else if (box == TargetCombo) next = old with { TargetMonitorId = TargetCombo.SelectedItem is ComboBoxItem { Tag: string id } && id.Length > 0 ? id : null };
         else if (box == SourceCombo) next = old with { Source = EnumValue(SourceCombo, old.Source) };
         else if (box == FitCombo) next = old with { Fit = EnumValue(FitCombo, old.Fit) };
         else if (box == LightWallCombo) next = old with { LightWall = WallValue(LightWallCombo) };
@@ -232,7 +253,7 @@ public sealed partial class SettingsPage : Page
         if ((Application.Current as App)?.Main is { } main)
         {
             main.SettingsChanged();
-            if (box != SourceCombo && box != IntervalCombo) _ = main.ApplyCurrentAsync();
+            if (box != SourceCombo && box != IntervalCombo && box != TargetCombo) main.RequestRedraw();
         }
     }
 
@@ -254,7 +275,7 @@ public sealed partial class SettingsPage : Page
         if ((Application.Current as App)?.Main is { } main)
         {
             main.SettingsChanged();
-            _ = main.ApplyCurrentAsync();
+            main.RequestRedraw();
         }
     }
 
@@ -316,7 +337,7 @@ public sealed partial class SettingsPage : Page
             var text = new TextBlock { Text = $"{cacheName}: {usage.Bytes / 1024.0 / 1024.0:0.0} MB · {usage.Files}", VerticalAlignment = VerticalAlignment.Center };
             var button = new Button { Content = L10n.T("clear"), Tag = usage.Name };
             Grid.SetColumn(button, 1);
-            button.Click += async (_, _) => { if ((string)button.Tag == "thumbnails") OfflinePack.Shared.Stop(); CacheManager.Clear((string)button.Tag); if ((string)button.Tag == "thumbnails" && _controller != null) { try { await _controller.ChangeSettingsAsync(SettingsStore.Load() with { OfflinePackWanted = false }); } catch { } } FillCachePanel(); };
+            button.Click += async (_, _) => { if ((string)button.Tag == "thumbnails") OfflinePack.Shared.Stop(); CacheManager.Clear((string)button.Tag, (string)button.Tag == "rendered" ? _controller?.RenderedFilesInUse() : null); if ((string)button.Tag == "thumbnails" && _controller != null) { try { await _controller.ChangeSettingsAsync(SettingsStore.Load() with { OfflinePackWanted = false }); } catch { } } FillCachePanel(); };
             row.Children.Add(text);
             row.Children.Add(button);
             CachePanel.Children.Add(row);

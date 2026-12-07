@@ -29,6 +29,45 @@ public class StorageTests
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void HungEntriesRoundTripWithStableMonitorKeys()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "enwallpaper-hung-test-" + Guid.NewGuid());
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "hung.json");
+            var art = new Artwork { Id = "masterpieces:test", Source = SourceID.Masterpieces, Title = "Test", ImageUrl = new Uri("https://example.com/a.jpg") };
+            HungStore.Save(new Dictionary<string, HungEntry> { ["stable-monitor"] = new(art, "wall.jpg", DateTimeOffset.UnixEpoch) }, path);
+            var loaded = HungStore.Load(path);
+            Assert.True(loaded.ContainsKey("stable-monitor"));
+            Assert.Equal("masterpieces:test", loaded["stable-monitor"].Art.Id);
+            Assert.Equal("wall.jpg", loaded["stable-monitor"].RenderedFile);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void RenderedPruneKeepsEveryCurrentMonitorFile()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "enwallpaper-render-test-" + Guid.NewGuid());
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var files = Enumerable.Range(0, 10).Select(i =>
+            {
+                var f = Path.Combine(dir, $"wall-{i}.jpg");
+                File.WriteAllText(f, "x");
+                File.SetLastWriteTimeUtc(f, DateTime.UnixEpoch.AddMinutes(i));
+                return f;
+            }).ToArray();
+            Composer.PruneRendered(dir, [files[0], files[9]]);
+            Assert.True(File.Exists(files[0]));
+            Assert.True(File.Exists(files[9]));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
 }
 
 public class MonitorMatcherTests

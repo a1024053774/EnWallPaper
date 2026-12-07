@@ -95,7 +95,7 @@ public partial class App : Application
             Main?.DispatcherQueue.TryEnqueue(() =>
             {
                 if (systemChanged && _trayGlyph != null) _trayGlyph.Foreground = TrayForeground();
-                if (appChanged) _ = Main.ApplyCurrentAsync();
+                if (appChanged) Main.RequestRedraw();
             });
         };
         _window.Closed += (_, args) =>

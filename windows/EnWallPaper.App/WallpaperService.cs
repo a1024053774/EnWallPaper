@@ -3,20 +3,76 @@ using EnWallPaper.Core;
 
 namespace EnWallPaper.App;
 
+public sealed record DisplayTarget(string Id, string Name, int Width, int Height, double Scale, double TopInset, double BottomInset);
+
 /// Stateful wallpaper pipeline used by both the tray panel and the main window.
 public sealed class WallpaperController
 {
     public AppSettings Settings { get; private set; } = SettingsStore.Load();
     public IReadOnlyList<Artwork> Artworks { get; private set; } = [];
     private Artwork? _current;
-    public Artwork? Current => _current ?? _history.FirstOrDefault()?.Art;
     private readonly List<HistoryEntry> _history = HistoryStore.Load();
+    private readonly Dictionary<string, HungEntry> _hung = HungStore.Load();
     private DateTime _artworksLoadedDate = DateTime.MinValue;
     private bool _refreshingArtworks;
 
     public IReadOnlyList<HistoryEntry> History => _history;
+    public IReadOnlyDictionary<string, HungEntry> Hung => _hung;
     public event Action? ArtworksChanged;
     public event Action? CurrentChanged;
+
+    public Artwork? Current
+    {
+        get
+        {
+            if (Settings.TargetMonitorId is { } target && _hung.TryGetValue(target, out var hung)) return hung.Art;
+            if (Settings.TargetMonitorId != null) return _history.FirstOrDefault()?.Art;
+            return _current ?? _history.FirstOrDefault()?.Art;
+        }
+    }
+
+    public IReadOnlyList<DisplayTarget> GetDisplays()
+    {
+        using var wallpaper = new DesktopWallpaper();
+        return EnumerateDisplays(wallpaper);
+    }
+
+    public bool HasConnectedTarget => TargetDisplays(GetDisplays()).Count > 0;
+
+    public string DisplayName(string? id)
+    {
+        if (id == null) return L10n.Chinese ? "全部屏幕" : "All Screens";
+        var connected = GetDisplays().FirstOrDefault(d => d.Id == id);
+        if (connected != null) return connected.Name;
+        return (Settings.TargetMonitorName ?? "?") + (L10n.Chinese ? "（未连接）" : " (not connected)");
+    }
+
+    private List<DisplayTarget> TargetDisplays(IReadOnlyList<DisplayTarget> displays) =>
+        displays.Where(d => Settings.TargetMonitorId == null || d.Id == Settings.TargetMonitorId).ToList();
+
+    private static List<DisplayTarget> EnumerateDisplays(DesktopWallpaper wallpaper)
+    {
+        var displays = new List<DisplayTarget>();
+        var count = wallpaper.GetMonitorDevicePathCount();
+        for (uint i = 0; i < count; i++)
+        {
+            var monitor = wallpaper.GetMonitorDevicePathAt(i);
+            RECT rect;
+            try { rect = wallpaper.GetMonitorRect(monitor); }
+            catch (COMException) { continue; }
+            if (rect.Right <= rect.Left || rect.Bottom <= rect.Top) continue;
+            var width = rect.Right - rect.Left;
+            var height = rect.Bottom - rect.Top;
+            var monitorHandle = MonitorInfo.MonitorFromRectangle(rect);
+            var scale = MonitorInfo.ScaleFor(monitorHandle);
+            var work = MonitorInfo.WorkArea(monitorHandle);
+            var insets = MonitorMatcher.WorkAreaInsets(new RectD(rect.Left, rect.Top, width, height),
+                new RectD(work.Left, work.Top, work.Right - work.Left, work.Bottom - work.Top), scale);
+            var device = MonitorInfo.DeviceName(monitorHandle).Replace(@"\\.\", "");
+            displays.Add(new DisplayTarget(monitor, $"{device} · {width}×{height}", width, height, scale, insets.Top, insets.Bottom));
+        }
+        return displays;
+    }
 
     public async Task<IReadOnlyList<Artwork>> EnsureArtworksAsync(bool refresh = false)
     {
@@ -64,32 +120,22 @@ public sealed class WallpaperController
     {
         var daily = Settings.Source.IsDaily() && !(Settings.Source == SourceID.Bing && Settings.BingMonth != null);
         var art = artwork ?? ArtworkPicker.Pick(await EnsureArtworksAsync(refresh: daily), _history, daily);
+        using var wallpaper = new DesktopWallpaper();
+        var displays = EnumerateDisplays(wallpaper);
+        var targets = TargetDisplays(displays);
+        if (targets.Count == 0) return [];
+        return await HangAsync(art, targets, displays, wallpaper, recordHistory);
+    }
+
+    private async Task<IReadOnlyList<string>> HangAsync(Artwork art, IReadOnlyList<DisplayTarget> targets,
+        IReadOnlyList<DisplayTarget> connected, DesktopWallpaper wallpaper, bool recordHistory)
+    {
         using var bitmap = await ImageStore.BitmapAsync(art);
         var pick = Curator.Recommend(art);
         var tone = WindowsIntegration.IsLightTheme() ? WallTone.Light : WallTone.Dark;
         var fixedWall = tone == WallTone.Light ? Settings.LightWall : Settings.DarkWall;
         var style = fixedWall ?? pick.Style.AdaptedTo(tone);
         var light = Settings.Lighting == Lighting.Auto ? pick.Lighting : Settings.Lighting;
-        using var wallpaper = new DesktopWallpaper();
-        var applied = new List<string>();
-                var count = wallpaper.GetMonitorDevicePathCount();
-        var jobs = new List<(string Monitor, int Width, int Height, double Scale, double TopInset, double BottomInset)>();
-        for (uint i = 0; i < count; i++)
-        {
-            var monitor = wallpaper.GetMonitorDevicePathAt(i);
-            RECT rect;
-            try { rect = wallpaper.GetMonitorRect(monitor); }
-            catch (COMException) { continue; }
-            if (rect.Right <= rect.Left || rect.Bottom <= rect.Top) continue;
-            var width = rect.Right - rect.Left;
-            var height = rect.Bottom - rect.Top;
-            var monitorHandle = MonitorInfo.MonitorFromRectangle(rect);
-            var scale = MonitorInfo.ScaleFor(monitorHandle);
-            var work = MonitorInfo.WorkArea(monitorHandle);
-            var insets = MonitorMatcher.WorkAreaInsets(new RectD(rect.Left, rect.Top, width, height),
-                new RectD(work.Left, work.Top, work.Right - work.Left, work.Bottom - work.Top), scale);
-            jobs.Add((monitor, width, height, scale, insets.Top, insets.Bottom));
-        }
         var options = new ApplyOptions
         {
             Fit = Settings.Fit,
@@ -103,19 +149,22 @@ public sealed class WallpaperController
         var renderedFiles = await Task.Run(() =>
         {
             var files = new List<(string Monitor, string File)>();
-            foreach (var job in jobs)
+            foreach (var display in targets)
             {
-                using var rendered = Composer.Render(bitmap, new CanvasSpec(new SizeD(job.Width / job.Scale, job.Height / job.Scale), job.Scale, job.TopInset, job.BottomInset), options, caption);
-                files.Add((job.Monitor, Composer.SaveJpeg(rendered, AppPaths.Rendered)));
+                using var rendered = Composer.Render(bitmap, new CanvasSpec(new SizeD(display.Width / display.Scale, display.Height / display.Scale), display.Scale, display.TopInset, display.BottomInset), options, caption);
+                files.Add((display.Id, Composer.SaveJpeg(rendered, AppPaths.Rendered)));
             }
             return files;
         });
+        var applied = new List<string>();
         foreach (var rendered in renderedFiles)
         {
             wallpaper.SetWallpaper(rendered.Monitor, rendered.File);
             applied.Add(rendered.File);
+            _hung[rendered.Monitor] = new HungEntry(art, rendered.File, DateTimeOffset.Now);
         }
-        Composer.PruneRendered(AppPaths.Rendered, applied);
+        HungStore.Save(_hung);
+        Composer.PruneRendered(AppPaths.Rendered, RenderedFilesInUse(wallpaper, connected));
         _current = art;
         CurrentChanged?.Invoke();
         if (recordHistory)
@@ -127,6 +176,46 @@ public sealed class WallpaperController
         return applied;
     }
 
+    private List<string> RenderedFilesInUse(DesktopWallpaper wallpaper, IReadOnlyList<DisplayTarget> connected)
+    {
+        var files = new List<string>();
+        var connectedIds = connected.Select(d => d.Id).ToHashSet();
+        foreach (var display in connected)
+        {
+            try
+            {
+                var path = wallpaper.GetWallpaper(display.Id);
+                if (Path.GetFullPath(path).StartsWith(Path.GetFullPath(AppPaths.Rendered), StringComparison.OrdinalIgnoreCase)) files.Add(path);
+            }
+            catch (COMException) { }
+        }
+        foreach (var (id, hung) in _hung)
+        {
+            if (!connectedIds.Contains(id) && hung.RenderedFile != null) files.Add(hung.RenderedFile);
+        }
+        return files.Distinct().ToList();
+    }
+
+    /// Re-renders the selected screens, each with the work already hanging on it, after picture settings change.
+    public async Task<IReadOnlyList<string>> RedrawTargetedAsync()
+    {
+        using var wallpaper = new DesktopWallpaper();
+        var connected = EnumerateDisplays(wallpaper);
+        var targets = TargetDisplays(connected);
+        var works = targets
+            .Select(d => (Display: d, Art: _hung.TryGetValue(d.Id, out var hung) ? hung.Art : Settings.TargetMonitorId == null ? Current : null))
+            .Where(x => x.Art != null)
+            .GroupBy(x => x.Art!.Id)
+            .ToArray();
+        var applied = new List<string>();
+        foreach (var group in works)
+        {
+            var art = group.First().Art!;
+            var displays = group.Select(x => x.Display).ToArray();
+            applied.AddRange(await HangAsync(art, displays, connected, wallpaper, recordHistory: false));
+        }
+        return applied;
+    }
 
     private static int IndexOf(IReadOnlyList<Artwork> list, string id)
     {
@@ -162,7 +251,7 @@ public sealed class WallpaperController
         _history.AddRange(disk);
     }
 
-    public Task<IReadOnlyList<string>> ApplyCurrentAsync() => ApplyAsync(Current, recordHistory: false);
+    public Task<IReadOnlyList<string>> ApplyCurrentAsync() => RedrawTargetedAsync();
 
     public async Task<IReadOnlyList<string>> PreviousAsync()
     {
@@ -186,10 +275,23 @@ public sealed class WallpaperController
 
     public async Task ChangeSettingsAsync(AppSettings settings, bool reloadSource = false)
     {
+        var targetChanged = settings.TargetMonitorId != Settings.TargetMonitorId;
+        if (targetChanged && settings.TargetMonitorId != null)
+        {
+            var connected = GetDisplays().FirstOrDefault(d => d.Id == settings.TargetMonitorId);
+            if (connected != null) settings = settings with { TargetMonitorName = connected.Name };
+        }
         Settings = settings;
         SettingsStore.Save(settings);
         if (reloadSource) Artworks = [];
+        if (targetChanged) CurrentChanged?.Invoke();
         await Task.CompletedTask;
+    }
+
+    public IReadOnlyList<string> RenderedFilesInUse()
+    {
+        using var wallpaper = new DesktopWallpaper();
+        return RenderedFilesInUse(wallpaper, EnumerateDisplays(wallpaper));
     }
 }
 
@@ -205,22 +307,31 @@ internal static class MonitorInfo
 
     public static RECT WorkArea(nint monitor)
     {
-        var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
+        var info = new MONITORINFOEX { Size = Marshal.SizeOf<MONITORINFOEX>() };
         GetMonitorInfo(monitor, ref info);
         return info.Work;
     }
 
+    public static string DeviceName(nint monitor)
+    {
+        var info = new MONITORINFOEX { Size = Marshal.SizeOf<MONITORINFOEX>() };
+        GetMonitorInfo(monitor, ref info);
+        return info.DeviceName;
+    }
+
     [DllImport("user32.dll")] private static extern nint MonitorFromRect(ref RECT lprc, uint flags);
-    [DllImport("user32.dll")] private static extern bool GetMonitorInfo(nint hMonitor, ref MONITORINFO info);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(nint hMonitor, ref MONITORINFOEX info);
     [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(nint hmonitor, int dpiType, out uint dpiX, out uint dpiY);
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MONITORINFO
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct MONITORINFOEX
     {
         public int Size;
         public RECT Monitor;
         public RECT Work;
         public uint Flags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string DeviceName;
     }
 }
 
@@ -229,6 +340,7 @@ internal sealed class DesktopWallpaper : IDisposable
     private readonly IDesktopWallpaper _com = (IDesktopWallpaper)new DesktopWallpaperClass();
 
     public void SetWallpaper(string monitorId, string path) => _com.SetWallpaper(monitorId, path);
+    public string GetWallpaper(string monitorId) => _com.GetWallpaper(monitorId);
     public string GetMonitorDevicePathAt(uint index) => _com.GetMonitorDevicePathAt(index);
     public uint GetMonitorDevicePathCount() => _com.GetMonitorDevicePathCount();
     public RECT GetMonitorRect(string monitorId) => _com.GetMonitorRect(monitorId);

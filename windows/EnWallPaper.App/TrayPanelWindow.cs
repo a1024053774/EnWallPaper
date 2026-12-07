@@ -77,6 +77,7 @@ public sealed class TrayPanelWindow : Window
         stack.Children.Add(MakeButton(L10n.T("quit"), () => _quit()));
 
         _loading = true;
+        if (_controller.GetDisplays().Count > 1 || _controller.Settings.TargetMonitorId != null) stack.Children.Add(MakeTargetCombo());
         stack.Children.Add(MakeEnumCombo(L10n.T("sources"), Enum.GetValues<SourceID>(), _controller.Settings.Source, v => Change(s => s with { Source = (SourceID)v }, true)));
         stack.Children.Add(MakeEnumCombo(L10n.T("display"), Enum.GetValues<FitMode>(), _controller.Settings.Fit, v => Change(s => s with { Fit = (FitMode)v })));
         stack.Children.Add(MakeWallCombo(L10n.T("wall.light"), true));
@@ -148,6 +149,24 @@ public sealed class TrayPanelWindow : Window
         }
     }
 
+
+    private ComboBox MakeTargetCombo()
+    {
+        var box = new ComboBox { Header = L10n.Chinese ? "应用到" : "Apply To", HorizontalAlignment = HorizontalAlignment.Stretch };
+        box.Items.Add(new ComboBoxItem { Content = L10n.Chinese ? "全部屏幕" : "All Screens", Tag = "" });
+        var displays = _controller.GetDisplays();
+        foreach (var display in displays) box.Items.Add(new ComboBoxItem { Content = display.Name, Tag = display.Id });
+        var target = _controller.Settings.TargetMonitorId;
+        if (target != null && displays.All(d => d.Id != target)) box.Items.Add(new ComboBoxItem { Content = _controller.DisplayName(target), Tag = target });
+        box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, target ?? "")) ?? box.Items[0];
+        box.SelectionChanged += async (_, _) =>
+        {
+            if (_loading || box.SelectedItem is not ComboBoxItem { Tag: string id }) return;
+            await _controller.ChangeSettingsAsync(_controller.Settings with { TargetMonitorId = id.Length == 0 ? null : id });
+        };
+        return box;
+    }
+
     private ComboBox MakeEnumCombo(string label, Array values, object selected, Func<object, Task> changed)
     {
         var box = new ComboBox { Header = label, HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -189,7 +208,7 @@ public sealed class TrayPanelWindow : Window
         if ((Application.Current as App)?.Main is { } main)
         {
             main.SettingsChanged();
-            if (!reloadSource) _ = main.ApplyCurrentAsync();
+            if (!reloadSource) main.RequestRedraw();
         }
     }
 
