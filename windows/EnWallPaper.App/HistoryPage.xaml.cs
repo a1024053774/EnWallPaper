@@ -68,11 +68,11 @@ public sealed partial class HistoryPage : Page
         {
             var day = at.ToLocalTime().Date;
             var today = DateTime.Now.Date;
-            if (day == today) return "今天 Today";
-            if (day == today.AddDays(-1)) return "昨天 Yesterday";
+            if (day == today) return L10n.Chinese ? "今天" : "Today";
+            if (day == today.AddDays(-1)) return L10n.Chinese ? "昨天" : "Yesterday";
             var week = (int)today.DayOfWeek; if (week == 0) week = 7;
-            if (day >= today.AddDays(-(week - 1)) && day < today.AddDays(-1)) return "本周 This week";
-            return day.ToString("yyyy 年 M 月 / MMMM yyyy");
+            if (day >= today.AddDays(-(week - 1)) && day < today.AddDays(-1)) return L10n.Chinese ? "本周" : "This week";
+            return day.ToString(L10n.Chinese ? "yyyy 年 M 月" : "MMMM yyyy");
         }
         var groups = rows.GroupBy(r => GroupName(r.Entry.AppliedAt)).Select(g => new Group { Name = g.Key, Items = g.ToList() }).ToList();
         HistoryList.ItemsSource = new Microsoft.UI.Xaml.Data.CollectionViewSource { Source = groups, IsSourceGrouped = true, ItemsPath = new Microsoft.UI.Xaml.PropertyPath("Items") }.View;
@@ -91,7 +91,7 @@ public sealed partial class HistoryPage : Page
     {
         if (sender is not FrameworkElement { DataContext: Row row } element || _controller == null) return;
         var menu = new MenuFlyout();
-        var delete = new MenuFlyoutItem { Text = "删除 Delete" };
+        var delete = new MenuFlyoutItem { Text = L10n.Chinese ? "删除" : "Delete" };
         delete.Click += async (_, _) => { await _controller.DeleteHistoryAsync(row.Entry); ApplyFilters(); };
         menu.Items.Add(delete);
         menu.ShowAt(element, e.GetPosition(element));

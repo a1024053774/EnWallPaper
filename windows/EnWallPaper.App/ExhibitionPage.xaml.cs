@@ -241,14 +241,14 @@ public sealed partial class ExhibitionPage : Page
         if (works.Any(a => a.Source.Group() == SourceGroup.Art && a.Year != null))
         {
             groups = works.GroupBy(a => a.Year == null ? int.MaxValue : Era.Bucket(a.Year.Value)).OrderBy(g => g.Key)
-                .Select(g => (g.Key == int.MaxValue ? "年代不详 Undated" : $"{g.Key / 100 + 1} 世纪 Century", g.OrderBy(a => a.Year ?? 0).ToList()));
+                .Select(g => (g.Key == int.MaxValue ? L10n.Chinese ? "年代不详" : "Undated" : $"{g.Key / 100 + 1} 世纪 Century", g.OrderBy(a => a.Year ?? 0).ToList()));
         }
         else if (works.Any(a => a.Genre != null))
         {
             groups = works.GroupBy(a => a.Genre ?? Genre.Other).OrderByDescending(g => g.Count())
                 .Select(g => (g.Key, g.ToList()));
         }
-        else groups = [("全部 All", works.ToList())];
+        else groups = [(L10n.T("all"), works.ToList())];
 
         return groups.Select(g =>
         {

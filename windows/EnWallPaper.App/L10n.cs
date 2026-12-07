@@ -102,12 +102,6 @@ public static class L10n
         ["lightNote.wash"] = ("顶部导轨灯均匀洗亮整面墙", "Track lights wash the whole wall evenly"),
         ["lightNote.spot"] = ("暖色射灯照亮画作，四周渐暗", "A warm spot on the work, the room falls off"),
         ["lightNote.skylight"] = ("斜上方的冷色自然光", "Cool daylight from above at an angle"),
-        ["landscape"] = ("风景", "Landscape"),
-        ["genre"] = ("风俗", "Everyday Life"),
-        ["interior"] = ("室内", "Interior"),
-        ["other"] = ("其他", "Other"),
-        ["wildlife"] = ("野生动物", "Wildlife"),
-        ["culture"] = ("人文", "People & Culture"),
     };
 
     public static string T(string key) => Table.TryGetValue(key, out var e) ? (Chinese ? e.Zh : e.En) : key;
@@ -121,6 +115,19 @@ public static class L10n
             [SourceID.Bing] = ("Bing 每日", "Bing Daily"), [SourceID.Wikimedia] = ("维基共享资源每日图片", "Wikimedia Picture of the Day"), [SourceID.Local] = ("本地文件夹", "Folders"),
         };
         return names.TryGetValue(source, out var e) ? Chinese ? e.Zh : e.En : source.ToString();
+    }
+
+    public static string Genre(string genre)
+    {
+        var names = new Dictionary<string, (string Zh, string En)>
+        {
+            ["landscape"] = ("风景", "Landscape"), ["cityscape"] = ("城市", "Cityscape"), ["seascape"] = ("海景", "Seascape"),
+            ["genre"] = ("风俗", "Everyday Life"), ["portrait"] = ("肖像", "Portrait"), ["stillLife"] = ("静物", "Still Life"),
+            ["interior"] = ("室内", "Interior"), ["animal"] = ("动物", "Animals"), ["story"] = ("宗教与神话", "Myth & Faith"), ["other"] = ("其他", "Other"),
+            ["wildlife"] = ("野生动物", "Wildlife"), ["ocean"] = ("海洋", "Ocean"), ["sky"] = ("星空与天象", "Sky"),
+            ["culture"] = ("人文", "People & Culture"), ["places"] = ("城市与建筑", "Places"),
+        };
+        return names.TryGetValue(genre, out var e) ? Chinese ? e.Zh : e.En : genre;
     }
 
     private static string Camel<T>(T value) where T : struct => char.ToLowerInvariant(value.ToString()![0]) + value.ToString()![1..];

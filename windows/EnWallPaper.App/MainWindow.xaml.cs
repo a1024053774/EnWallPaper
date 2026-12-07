@@ -146,9 +146,9 @@ public sealed partial class MainWindow : Window
         try
         {
             var path = await Controller.SaveOriginalAsync();
-            SetStatus(path == null ? "还没有当前壁纸 No current wallpaper" : "已保存 Saved：" + path);
+            SetStatus(path == null ? L10n.Chinese ? "还没有当前壁纸" : "No current wallpaper" : (L10n.Chinese ? "已保存：" : "Saved: ") + path);
         }
-        catch (Exception ex) { SetStatus("保存失败 Save failed：" + ex.Message); }
+        catch (Exception ex) { SetStatus((L10n.Chinese ? "保存失败：" : "Save failed: ") + ex.Message); }
     }
 
     public void SettingsChanged()

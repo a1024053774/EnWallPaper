@@ -217,6 +217,21 @@ switch (command)
         Console.WriteLine(Path.Combine(outDir, "app.ico"));
         break;
     }
+    case "measure":
+    {
+        foreach (var file in args.Skip(2))
+        {
+            using var bitmap = SKBitmap.Decode(file);
+            long r = 0, g = 0, b = 0, n = 0;
+            for (var y = 180; y < Math.Min(700, bitmap.Height); y++)
+            for (var x = 410; x < Math.Min(1110, bitmap.Width); x++)
+            {
+                var p = bitmap.GetPixel(x, y); r += p.Red; g += p.Green; b += p.Blue; n++;
+            }
+            Console.WriteLine($"{Path.GetFileName(file)} {(double)r / n:F1},{(double)g / n:F1},{(double)b / n:F1}");
+        }
+        break;
+    }
     case "countries":
     {
         var missing = Masterpieces.Load().Where(a => a.Artist != null && Countries.Of(a).Length == 0)

@@ -70,11 +70,11 @@ public sealed partial class BrowsePage : Page
             foreach (var v in values.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct().OrderBy(v => v).Take(200)) box.Items.Add(v);
             box.SelectedIndex = 0;
         }
-        Fill(GenreBox, _all.Select(a => a.Genre), "全部题材 All genres");
-        Fill(MovementBox, _all.Select(a => a.Movement), "全部流派 All movements");
-        Fill(ArtistBox, _all.Select(a => a.ArtistZh ?? a.Artist), "全部画家 All artists");
-        Fill(CenturyBox, _all.Select(Century), "全部世纪 All centuries");
-        Fill(CountryBox, _all.SelectMany(Countries.Of).Distinct().Select(id => Countries.Label(id, true) + " " + Countries.Label(id, false)), "全部国家 All countries");
+        Fill(GenreBox, _all.Select(a => a.Genre == null ? null : L10n.Genre(a.Genre)), L10n.Chinese ? "全部题材" : "All subjects");
+        Fill(MovementBox, _all.Select(a => a.Movement), L10n.Chinese ? "全部流派" : "All movements");
+        Fill(ArtistBox, _all.Select(a => a.ArtistZh ?? a.Artist), L10n.Chinese ? "全部画家" : "All painters");
+        Fill(CenturyBox, _all.Select(Century), L10n.Chinese ? "全部世纪" : "All centuries");
+        Fill(CountryBox, _all.SelectMany(Countries.Of).Distinct().Select(id => Countries.Label(id, L10n.Chinese)), L10n.T("map.all"));
     }
 
     private void FiltersChanged(object sender, object e) => ApplyFilters();
@@ -86,11 +86,11 @@ public sealed partial class BrowsePage : Page
         var query = SearchBox.Text.Trim();
         bool Match(Artwork a)
         {
-            if (Selected(GenreBox) is { } g && a.Genre != g) return false;
+            if (Selected(GenreBox) is { } g && (a.Genre == null || L10n.Genre(a.Genre) != g)) return false;
             if (Selected(MovementBox) is { } m && a.Movement != m) return false;
             if (Selected(ArtistBox) is { } artist && (a.ArtistZh ?? a.Artist) != artist) return false;
             if (Selected(CenturyBox) is { } century && Century(a) != century) return false;
-            if (Selected(CountryBox) is { } country && !Countries.Of(a).Select(id => Countries.Label(id, true) + " " + Countries.Label(id, false)).Contains(country)) return false;
+            if (Selected(CountryBox) is { } country && !Countries.Of(a).Select(id => Countries.Label(id, L10n.Chinese)).Contains(country)) return false;
             if (query.Length == 0) return true;
             var haystack = PainterNames.RemoveDiacritics(string.Join(' ', a.Title, a.TitleZh, a.Artist, a.ArtistZh, a.Movement, a.Date)).ToLowerInvariant();
             return haystack.Contains(PainterNames.RemoveDiacritics(query).ToLowerInvariant());
@@ -103,14 +103,14 @@ public sealed partial class BrowsePage : Page
         else Show(null);
     }
 
-    private static string? Century(Artwork a) => a.Year == null ? null : $"{(a.Year.Value - 1) / 100 + 1} 世纪 Century";
+    private static string? Century(Artwork a) => a.Year == null ? null : L10n.Chinese ? $"{(a.Year.Value - 1) / 100 + 1} 世纪" : $"{(a.Year.Value - 1) / 100 + 1}th c.";
 
     private void SelectionChanged(object sender, SelectionChangedEventArgs e) => Show(ItemsList.SelectedItem as ArtworkItem);
 
     private void Show(ArtworkItem? item)
     {
         HeroImage.Source = item?.Thumb;
-        HeroTitle.Text = item?.Title ?? "没有结果 No result";
+        HeroTitle.Text = item?.Title ?? (L10n.Chinese ? "没有结果" : "No result");
         HeroMeta.Text = item?.Meta ?? "";
         HeroSummary.Text = item?.Summary ?? "";
         EditNoteButton.Visibility = item?.Art.Source == SourceID.Local ? Visibility.Visible : Visibility.Collapsed;
@@ -120,22 +120,22 @@ public sealed partial class BrowsePage : Page
     {
         if (ItemsList.SelectedItem is not ArtworkItem item || item.Art.Source != SourceID.Local || _controller == null) return;
         var note = LocalNotes.For(item.Art);
-        var artist = new TextBox { Header = "作者 Artist", Text = note.Artist };
-        var title = new TextBox { Header = "名称 Title", Text = note.Title };
-        var date = new TextBox { Header = "日期 Date", Text = note.Date };
-        var credit = new TextBox { Header = "出处 Collection", Text = note.Credit };
-        var summary = new TextBox { Header = "描述 Description", Text = note.Summary, AcceptsReturn = true, Height = 120, TextWrapping = TextWrapping.Wrap };
+        var artist = new TextBox { Header = L10n.T("artist"), Text = note.Artist };
+        var title = new TextBox { Header = L10n.Chinese ? "名称" : "Title", Text = note.Title };
+        var date = new TextBox { Header = L10n.T("year"), Text = note.Date };
+        var credit = new TextBox { Header = L10n.T("collection"), Text = note.Credit };
+        var summary = new TextBox { Header = L10n.T("label"), Text = note.Summary, AcceptsReturn = true, Height = 120, TextWrapping = TextWrapping.Wrap };
         var panel = new StackPanel { Spacing = 10, MinWidth = 430 };
         panel.Children.Add(new TextBlock { Text = item.Art.ImageUrl.LocalPath, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray) });
         foreach (var child in new FrameworkElement[] { artist, title, date, credit, summary }) panel.Children.Add(child);
-        panel.Children.Add(new TextBlock { Text = "只保存在本机，不改动图片文件。Saved locally; the image file is not changed.", TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(new TextBlock { Text = L10n.Chinese ? "只保存在本机，不改动图片文件。" : "Saved locally; the image file is not changed.", TextWrapping = TextWrapping.Wrap });
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "编辑信息 Edit info",
+            Title = L10n.Chinese ? "编辑信息" : "Edit info",
             Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-            PrimaryButtonText = "保存 Save",
-            CloseButtonText = "取消 Cancel",
+            PrimaryButtonText = L10n.T("save"),
+            CloseButtonText = L10n.Chinese ? "取消" : "Cancel",
             DefaultButton = ContentDialogButton.Primary,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;

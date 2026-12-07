@@ -299,23 +299,24 @@ public sealed partial class SettingsPage : Page
         if (_controller == null) return;
         var folders = _controller.Settings.LocalFolders;
         LocalFoldersText.Text = folders.Count == 0
-            ? "本地文件夹：未添加。No local folders."
-            : "本地文件夹 Local folders：" + Environment.NewLine + string.Join(Environment.NewLine, folders);
+            ? L10n.Chinese ? "本地文件夹：未添加。" : "No local folders."
+            : (L10n.Chinese ? "本地文件夹：" : "Local folders:") + Environment.NewLine + string.Join(Environment.NewLine, folders);
     }
 
     private void FillCachePanel()
     {
         CachePanel.Children.Clear();
-        CachePanel.Children.Add(new TextBlock { Text = "缓存管理 Cache", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+        CachePanel.Children.Add(new TextBlock { Text = L10n.Chinese ? "缓存管理" : "Cache", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
         foreach (var usage in CacheManager.Usage())
         {
             var row = new Grid { ColumnSpacing = 10 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var text = new TextBlock { Text = usage.Display, VerticalAlignment = VerticalAlignment.Center };
-            var button = new Button { Content = "清理 Clear", Tag = usage.Name };
+            var cacheName = usage.Name switch { "thumbnails" => L10n.Chinese ? "缩略图" : "Thumbnails", "originals" => L10n.Chinese ? "原图" : "Originals", "lists" => L10n.Chinese ? "来源列表" : "Source lists", _ => L10n.Chinese ? "渲染壁纸" : "Rendered" };
+            var text = new TextBlock { Text = $"{cacheName}: {usage.Bytes / 1024.0 / 1024.0:0.0} MB · {usage.Files}", VerticalAlignment = VerticalAlignment.Center };
+            var button = new Button { Content = L10n.T("clear"), Tag = usage.Name };
             Grid.SetColumn(button, 1);
-            button.Click += async (_, _) => { if ((string)button.Tag == "缩略图 Thumbnails") OfflinePack.Shared.Stop(); CacheManager.Clear((string)button.Tag); if ((string)button.Tag == "缩略图 Thumbnails" && _controller != null) { try { await _controller.ChangeSettingsAsync(SettingsStore.Load() with { OfflinePackWanted = false }); } catch { } } FillCachePanel(); };
+            button.Click += async (_, _) => { if ((string)button.Tag == "thumbnails") OfflinePack.Shared.Stop(); CacheManager.Clear((string)button.Tag); if ((string)button.Tag == "thumbnails" && _controller != null) { try { await _controller.ChangeSettingsAsync(SettingsStore.Load() with { OfflinePackWanted = false }); } catch { } } FillCachePanel(); };
             row.Children.Add(text);
             row.Children.Add(button);
             CachePanel.Children.Add(row);

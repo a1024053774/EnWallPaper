@@ -9,20 +9,20 @@ public static class CacheManager
 {
     public static IReadOnlyList<CacheUsage> Usage() =>
     [
-        Measure("缩略图 Thumbnails", AppPaths.Thumbs),
-        Measure("原图 Originals", AppPaths.Originals),
-        Measure("来源列表 Source lists", ListCache.DirectoryPath),
-        Measure("渲染壁纸 Rendered", AppPaths.Rendered),
+        Measure("thumbnails", AppPaths.Thumbs),
+        Measure("originals", AppPaths.Originals),
+        Measure("lists", ListCache.DirectoryPath),
+        Measure("rendered", AppPaths.Rendered),
     ];
 
     public static void Clear(string name)
     {
         var path = name switch
         {
-            "缩略图 Thumbnails" => AppPaths.Thumbs,
-            "原图 Originals" => AppPaths.Originals,
-            "来源列表 Source lists" => ListCache.DirectoryPath,
-            "渲染壁纸 Rendered" => AppPaths.Rendered,
+            "thumbnails" => AppPaths.Thumbs,
+            "originals" => AppPaths.Originals,
+            "lists" => ListCache.DirectoryPath,
+            "rendered" => AppPaths.Rendered,
             _ => throw new ArgumentOutOfRangeException(nameof(name)),
         };
         if (!Directory.Exists(path)) return;

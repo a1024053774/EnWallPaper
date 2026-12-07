@@ -13,7 +13,7 @@
                 <ColumnDefinition Width="1*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBox x:Name="SearchBox" PlaceholderText="搜索历史 / Search history" TextChanged="FiltersChanged" />
+            <TextBox x:Name="SearchBox" PlaceholderText="搜索历史" TextChanged="FiltersChanged" />
             <ComboBox x:Name="SourceBox" Grid.Column="1" Header="来源" SelectionChanged="FiltersChanged" />
             <Button Grid.Column="2" x:Name="ApplyButton" Content="设为壁纸" Click="ApplyClicked" VerticalAlignment="Bottom" />
         </Grid>
