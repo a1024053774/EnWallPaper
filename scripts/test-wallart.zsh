@@ -32,10 +32,10 @@ meta_status=$?
 [[ $add_status -eq 0 && $meta_status -eq 0 ]]
 check $? 'duplicate add batch writes one metadata-complete work'
 
-"$BIN" remove Q999999999 >"$TMP/remove-out" 2>"$TMP/remove-err"
+"$BIN" remove Q999999999 --json >"$TMP/remove-out" 2>"$TMP/remove-err"
 remove_status=$?
-# The summary line is allowed on stdout; the not-found diagnostic itself must be only on stderr.
-if [[ $remove_status -ne 0 ]] && ! grep -q 'Q999999999' "$TMP/remove-out" && grep -q 'Q999999999' "$TMP/remove-err"; then rc=0; else rc=1; fi
+# JSON may carry the machine-readable notUserAdded field on stdout; the diagnostic itself must be on stderr.
+if [[ $remove_status -ne 0 ]] && python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$TMP/remove-out" >/dev/null 2>&1 && grep -q 'Q999999999' "$TMP/remove-err"; then rc=0; else rc=1; fi
 check $rc 'remove reports not-found QIDs on stderr'
 
 if [[ "${WALLART_DEEP:-0}" == 1 ]]; then

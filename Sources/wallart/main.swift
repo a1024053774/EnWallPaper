@@ -167,7 +167,8 @@ func probe(_ qids: [String]) async throws -> [Candidate] {
         let (en, zh) = labels(e)
         let painter = claimIDs(e, "P170").first.flatMap { painters[$0] }.flatMap { labels($0).en }
         let file = imageFile(e)
-        let usable = file.flatMap { sizes["File:\($0)"] }.map { $0 > 0 && $0 <= maxPixels } ?? false && (file.map(allowedImageFile) ?? false)
+        let sizeUsable = file.flatMap { sizes["File:\($0)"] }.map { $0 > 0 && $0 <= maxPixels } ?? false
+        let usable = sizeUsable && (file.map(allowedImageFile) ?? false)
         return Candidate(qid: qid, title: en ?? zh, titleZh: zh, artist: painter, year: inceptionYear(e),
                          file: file, usableImage: usable,
                          isAcceptedKind: !claimIDs(e, "P31").filter { kinds.contains($0) }.isEmpty)
@@ -320,11 +321,9 @@ func remove(_ qids: [String]) {
     let missing = qids.filter { !have.contains($0) }
     let removed: Int
     do { removed = try UserCatalog.remove(Set(qids)) } catch { fatal("could not update the user catalogue: \(error.localizedDescription)") }
+    for m in missing { FileHandle.standardError.write(Data("error: \(m) is not in the user catalogue\n".utf8)) }
     if jsonMode { printJSON(["removed": removed, "notUserAdded": missing]) }
-    else {
-        print("removed \(removed) work(s)")
-        for m in missing { FileHandle.standardError.write(Data("error: \(m) is not in the user catalogue\n".utf8)) }
-    }
+    else { print("removed \(removed) work(s)") }
     if !missing.isEmpty { exit(1) }
 }
 
