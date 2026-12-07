@@ -35,6 +35,24 @@ public enum SourceID
     Local
 }
 
+
+public static class MonitorMatcher
+{
+    public static double ScaleFor(RectD wallpaperRect, IReadOnlyList<(RectD Frame, double Scale)> monitors)
+    {
+        var bestScale = 1.0;
+        var bestArea = 0.0;
+        foreach (var monitor in monitors)
+        {
+            var width = Math.Max(0, Math.Min(wallpaperRect.MaxX, monitor.Frame.MaxX) - Math.Max(wallpaperRect.MinX, monitor.Frame.MinX));
+            var height = Math.Max(0, Math.Min(wallpaperRect.MaxY, monitor.Frame.MaxY) - Math.Max(wallpaperRect.MinY, monitor.Frame.MinY));
+            var area = width * height;
+            if (area > bestArea) { bestArea = area; bestScale = monitor.Scale; }
+        }
+        return bestScale;
+    }
+}
+
 public static class SourceIds
 {
     public static readonly IReadOnlyList<SourceID> All = Enum.GetValues<SourceID>();

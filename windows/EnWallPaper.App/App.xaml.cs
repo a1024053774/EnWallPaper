@@ -11,6 +11,7 @@ public partial class App : Application
     private TaskbarIcon? _trayIcon;
     private bool _quitting;
     private bool _secondInstance;
+    private bool _lastLightTheme = WindowsIntegration.IsLightTheme();
     private static Mutex? _instanceMutex;
     private static EventWaitHandle? _showSignal;
     internal MainWindow? Main => _window as MainWindow;
@@ -81,6 +82,9 @@ public partial class App : Application
         _trayIcon.ForceCreate();
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, _) =>
         {
+            var light = WindowsIntegration.IsLightTheme();
+            if (light == _lastLightTheme) return;
+            _lastLightTheme = light;
             if (Main != null) _ = Main.ApplyCurrentAsync();
         };
         _window.Closed += (_, args) =>

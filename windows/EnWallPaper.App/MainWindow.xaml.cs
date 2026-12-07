@@ -8,6 +8,7 @@ namespace EnWallPaper.App;
 public sealed partial class MainWindow : Window
 {
     private bool _applying;
+    private readonly SemaphoreSlim _wallpaperGate = new(1, 1);
     private bool _rerenderCurrent;
     private TrayPanelWindow? _panel;
     internal readonly WallpaperController Controller = new();
@@ -22,6 +23,8 @@ public sealed partial class MainWindow : Window
         _lastAutomatic = Controller.Settings.LastChangeAt != default ? Controller.Settings.LastChangeAt : Controller.History.Count == 0 ? DateTimeOffset.MinValue : Controller.History.Max(h => h.AppliedAt);
         _lastInterval = Controller.Settings.Interval;
         ContentFrame.Navigate(typeof(BrowsePage), Controller);
+        var storageWarning = string.Join("；", new[] { SettingsStore.LastLoadError, HistoryStore.LastLoadError }.Where(x => x != null));
+        if (storageWarning.Length > 0) SetStatus(storageWarning);
         if (Controller.Settings.OfflinePackWanted) OfflinePack.Shared.Start();
         _autoTimer.Tick += async (_, _) => await AutomaticTick();
         _autoTimer.Start();
@@ -42,8 +45,26 @@ public sealed partial class MainWindow : Window
 
     public async Task ApplyArtworkAsync(Artwork? artwork = null, bool recordHistory = true)
     {
-        if (_applying) return;
+        await _wallpaperGate.WaitAsync();
         _applying = true;
+        try
+        {
+            await ApplyArtworkCoreAsync(artwork, recordHistory);
+            if (_rerenderCurrent && Controller.Current != null)
+            {
+                _rerenderCurrent = false;
+                await ApplyArtworkCoreAsync(Controller.Current, recordHistory: false);
+            }
+        }
+        finally
+        {
+            _applying = false;
+            _wallpaperGate.Release();
+        }
+    }
+
+    private async Task ApplyArtworkCoreAsync(Artwork? artwork, bool recordHistory)
+    {
         SetStatus("正在下载并装裱…… Applying");
         try
         {
@@ -58,15 +79,6 @@ public sealed partial class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus("失败 Failed：" + ex.Message);
-        }
-        finally
-        {
-            _applying = false;
-            if (_rerenderCurrent && Controller.Current != null)
-            {
-                _rerenderCurrent = false;
-                await ApplyArtworkAsync(Controller.Current, recordHistory: false);
-            }
         }
     }
 
@@ -87,18 +99,23 @@ public sealed partial class MainWindow : Window
 
     private async Task StepAsync(int delta)
     {
-        SetStatus(delta < 0 ? "正在恢复上一张…… Previous" : "正在切换下一张…… Next");
+        await _wallpaperGate.WaitAsync();
         try
         {
-            var files = await Controller.StepAsync(delta);
-            if (files.Count > 0)
+            SetStatus(delta < 0 ? "正在恢复上一张…… Previous" : "正在切换下一张…… Next");
+            try
             {
-                _lastAutomatic = DateTimeOffset.Now;
-                await Controller.ChangeSettingsAsync(SettingsStore.Load() with { LastChangeAt = _lastAutomatic });
+                var files = await Controller.StepAsync(delta);
+                if (files.Count > 0)
+                {
+                    _lastAutomatic = DateTimeOffset.Now;
+                    await Controller.ChangeSettingsAsync(SettingsStore.Load() with { LastChangeAt = _lastAutomatic });
+                }
+                SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
             }
-            SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
+            catch (Exception ex) { SetStatus("失败 Failed：" + ex.Message); }
         }
-        catch (Exception ex) { SetStatus("失败 Failed：" + ex.Message); }
+        finally { _wallpaperGate.Release(); }
     }
 
     public async Task SaveOriginalAsync()

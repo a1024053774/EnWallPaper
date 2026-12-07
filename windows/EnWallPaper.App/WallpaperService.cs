@@ -83,7 +83,7 @@ public sealed class WallpaperController
             if (rect.Right <= rect.Left || rect.Bottom <= rect.Top) continue;
             var width = rect.Right - rect.Left;
             var height = rect.Bottom - rect.Top;
-            var scale = i < monitors.Count ? monitors[(int)i].Scale : 1.0;
+            var scale = MonitorMatcher.ScaleFor(new RectD(rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top), monitors.Select(m => (m.Frame, m.Scale)).ToArray());
             jobs.Add((monitor, width, height, scale));
         }
         var options = new ApplyOptions
@@ -111,6 +111,7 @@ public sealed class WallpaperController
             wallpaper.SetWallpaper(rendered.Monitor, rendered.File);
             applied.Add(rendered.File);
         }
+        Composer.PruneRendered(AppPaths.Rendered, applied);
         _current = art;
         if (recordHistory)
         {
@@ -189,13 +190,14 @@ public sealed class WallpaperController
 
 internal static class MonitorInfo
 {
-    public static IReadOnlyList<(string Device, double Scale)> All()
+    public static IReadOnlyList<(string Device, RectD Frame, double Scale)> All()
     {
-        var result = new List<(string, double)>();
+        var result = new List<(string, RectD, double)>();
         bool Callback(nint hMonitor, nint hdc, nint rect, nint data)
         {
             GetDpiForMonitor(hMonitor, 0, out var x, out _);
-            result.Add(("", Math.Max(1.0, x / 96.0)));
+            var frame = rect == 0 ? new RectD(0, 0, 0, 0) : Marshal.PtrToStructure<RECT>(rect) is { } r ? new RectD(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top) : new RectD(0, 0, 0, 0);
+            result.Add(("", frame, Math.Max(1.0, x / 96.0)));
             return true;
         }
         EnumDisplayMonitors(0, 0, Callback, 0);
