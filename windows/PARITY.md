@@ -37,8 +37,8 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 展签不压画；空间不足换边或精简 | `Sources/WallCore/Hanging.swift` | `Hanger` 布局算法原样移植并用参考几何做单元测试 | 已完成 |
 | 墙面深浅跟随系统；系统切换即时重画 | `Sources/WallCore/Themes.swift`、`EnWallPaper/AppModel.swift` | 读 `AppsUseLightTheme` 并选浅/深展墙；记录上次主题，只有主题真正变化才在 UI 线程重画 | 已完成（真实桌面验证 light→dark→light 重画；非主题设置事件不重画的计数证据仍缺） |
 | 浅色/深色可分别固定展墙或“按作品” | `Sources/EnWallPaper/AppModel.swift`、`SettingsView.swift` | 设置页分别有 Light wall / Dark wall；托盘固定二者相同 | 已完成（设置页真实验证；托盘分别控制已实现） |
-| 设置壁纸到每一块显示器 | `Sources/WallCore/Wallpaper.swift` | `IDesktopWallpaper` COM 按 monitor ID 分别设置；渲染文件放 `%LOCALAPPDATA%`，每次应用后保留当前组和最近 4 张 | 部分完成（1 屏真实验证，清理规则有单元测试；多屏和 20 次连续实机验证未完成） |
-| 每块屏幕按物理分辨率和缩放比例渲染 | `Sources/WallCore/Wallpaper.swift` (`NSScreen` frame/backingScaleFactor) | 枚举显示器物理像素、DPI/scale 和工作区，换算逻辑 Canvas 后按 backing scale 渲染 | 部分完成（逻辑坐标 × backing scale、每屏工作区上下留白已实现并有纯函数测试；多分辨率/多 DPI 实机未验证） |
+| 设置壁纸到每一块显示器 | `Sources/WallCore/Wallpaper.swift` | `IDesktopWallpaper` COM 按 monitor ID 分别设置；渲染文件放 `%LOCALAPPDATA%`，每次应用后保留当前组和最近 4 张 | 部分完成（1 屏真实验证；20 次连续快速 Next/Random 后 rendered=5 且桌面/历史/托盘一致；多屏仍未验证） |
+| 每块屏幕按物理分辨率和缩放比例渲染 | `Sources/WallCore/Wallpaper.swift` (`NSScreen` frame/backingScaleFactor) | 枚举显示器物理像素、DPI/scale 和工作区，换算逻辑 Canvas 后按 backing scale 渲染 | 部分完成（逻辑坐标 × backing scale、每屏工作区上下留白已实现并有纯函数测试；底部任务栏桌面截图已验证，自动隐藏/多分辨率实机未验证） |
 | 保存未合成原图到图片\\EnWallPaper，可改目录 | `Sources/WallCore/Wallpaper.swift` (`save`) | 复制缓存原图，清理非法文件名字符并自动加序号 | 已完成（真实 UI 验证保存到可配置目录） |
 | 自动更换：15 分钟 / 1 / 3 / 6 小时 / 每天 | `Sources/EnWallPaper/AppModel.swift` (`Interval`、`tick`) | 主窗口每分钟计时；避开最近 10 张；每日来源当天新图的精确语义未完全对齐 | 已完成（真实桌面验证过期 15 分钟计时在首个分钟 tick 自动换图并更新时间；其余档位共用同一计时） |
 | 历史最多 2000 条 | `Sources/EnWallPaper/AppModel.swift` | `%APPDATA%\EnWallPaper\history.json`，同结构、坏条目逐条跳过 | 已完成（真实 UI 验证写入；坏条目容错已有） |

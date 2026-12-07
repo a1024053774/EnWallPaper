@@ -12,6 +12,7 @@ public partial class App : Application
     private bool _quitting;
     private bool _secondInstance;
     private bool _lastLightTheme = WindowsIntegration.IsLightTheme();
+    private bool _lastSystemLightTheme = WindowsIntegration.SystemUsesLightTheme();
     private GeneratedIconSource? _trayGlyph;
     private static Mutex? _instanceMutex;
     private static EventWaitHandle? _showSignal;
@@ -85,12 +86,16 @@ public partial class App : Application
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, _) =>
         {
             var light = WindowsIntegration.IsLightTheme();
-            if (light == _lastLightTheme) return;
+            var systemLight = WindowsIntegration.SystemUsesLightTheme();
+            var appChanged = light != _lastLightTheme;
+            var systemChanged = systemLight != _lastSystemLightTheme;
+            if (!appChanged && !systemChanged) return;
             _lastLightTheme = light;
+            _lastSystemLightTheme = systemLight;
             Main?.DispatcherQueue.TryEnqueue(() =>
             {
-                if (_trayGlyph != null) _trayGlyph.Foreground = TrayForeground();
-                _ = Main.ApplyCurrentAsync();
+                if (systemChanged && _trayGlyph != null) _trayGlyph.Foreground = TrayForeground();
+                if (appChanged) _ = Main.ApplyCurrentAsync();
             });
         };
         _window.Closed += (_, args) =>
