@@ -31,6 +31,8 @@ enum L {
         "now": ("现在", "Now"), "nextChange": ("下次更换", "Next change"),
         "needsDownload": ("需要下载翻译语言包", "This language needs a download"),
         "download": ("下载", "Download"), "translationUnavailable": ("这种语言无法翻译，显示原文", "Can’t translate; showing original"),
+        "applyTo": ("应用到", "Apply To"), "allDisplays": ("全部屏幕", "All Screens"), "notConnected": ("未连接", "not connected"),
+        "applyToNote": ("设为壁纸、自动更换和下面的画面设置只作用于所选屏幕", "New wallpapers, automatic changes and the settings below act on this choice only"),
         "display": ("显示", "Display"), "general": ("通用", "General"), "sources": ("来源", "Sources"),
         "off": ("关闭", "Off"), "every15m": ("每 15 分钟", "Every 15 minutes"), "every1h": ("每小时", "Every hour"),
         "every3h": ("每 3 小时", "Every 3 hours"), "every6h": ("每 6 小时", "Every 6 hours"), "daily": ("每天", "Daily"),

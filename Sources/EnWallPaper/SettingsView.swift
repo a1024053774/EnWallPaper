@@ -11,6 +11,9 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 40) {
                 Self.section(L.t("display")) {
+                    if DisplayMenu.useful(model) {
+                        Self.row(L.t("applyTo"), note: L.t("applyToNote")) { DisplayMenu().font(.system(size: 12.5)) }
+                    }
                     Self.row(L.t("schedule"), note: model.interval == .off ? nil : nextNote) {
                         picker(selection: $model.interval, options: Interval.allCases) { L.t($0.key) }
                     }
@@ -142,6 +145,25 @@ struct SettingsView: View {
         let p = NSOpenPanel()
         p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true
         return p.runModal() == .OK ? p.url?.path : nil
+    }
+}
+
+/// All screens or one of them. Only worth showing with several screens, or when the chosen one is unplugged.
+struct DisplayMenu: View {
+    @EnvironmentObject var model: AppModel
+
+    static func useful(_ model: AppModel) -> Bool { model.displays.count > 1 || model.targetDisplay != nil }
+
+    var body: some View {
+        let unplugged = model.targetDisplay.flatMap { t in model.displays.contains { $0.id == t } ? nil : t }
+        Menu {
+            ForEach([nil] + model.displays.map { Optional($0.id) } + (unplugged.map { [$0] } ?? []), id: \.self) { id in
+                Button { model.targetDisplay = id } label: {
+                    if id == model.targetDisplay { Label(model.displayName(id), systemImage: "checkmark") } else { Text(model.displayName(id)) }
+                }
+            }
+        } label: { Text(model.displayName(model.targetDisplay)) }
+        .menuStyle(.borderlessButton).fixedSize()
     }
 }
 
@@ -278,6 +300,7 @@ struct PositionPicker: View {
 /// The offline pack and the caches: what is on disk, and buttons to fill or free it.
 struct OfflineSection: View {
     @ObservedObject var pack = OfflinePack.shared
+    @StateObject private var systemSize = Box<Int64?>(nil)      // nil: no access
 
     var body: some View {
         SettingsView.section(L.lang == .zh ? "离线与缓存" : "Offline & cache") {
@@ -301,8 +324,20 @@ struct OfflineSection: View {
                         .disabled((pack.sizes[k] ?? 0) == 0)
                 }
             }
+            SettingsView.row(L.lang == .zh ? "系统壁纸缓存" : "macOS wallpaper cache", note: systemNote) {
+                if systemSize.value == nil {
+                    Button(L.lang == .zh ? "打开系统设置…" : "Open System Settings…") {
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
+                    }
+                    .buttonStyle(QuietButtonStyle(active: true))
+                }
+            }
         }
-        .task { await pack.refresh() }
+        .task {
+            SystemWallpaperCache.forget([])     // copies left from before access was granted
+            systemSize.value = SystemWallpaperCache.size()
+            await pack.refresh()
+        }
     }
 
     var packNote: String {
@@ -316,6 +351,15 @@ struct OfflineSection: View {
             s += zh ? " · 已完成" : " · complete"
         }
         return s
+    }
+
+    var systemNote: String {
+        let zh = L.lang == .zh
+        if let n = systemSize.value {
+            return Self.bytes(n) + (zh ? " · 换下的壁纸在系统里的副本会自动清理" : " · copies of replaced wallpapers are removed automatically")
+        }
+        return zh ? "每换一次壁纸，macOS 会为每块屏幕留一份约 10–25 MB 的副本，而且不会自己删。在「完全磁盘访问权限」里允许 EnWallPaper 并重开 App 后，换下的副本会自动清理。"
+            : "macOS keeps a 10–25 MB copy per screen of every wallpaper and never removes it. Allow EnWallPaper under Full Disk Access and reopen it, and copies of replaced wallpapers are removed automatically."
     }
 
     static func title(_ k: CacheKind) -> String {

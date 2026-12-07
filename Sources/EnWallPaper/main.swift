@@ -91,6 +91,7 @@ struct MenuPanel: View {
 
     var settings: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if DisplayMenu.useful(model) { line(L.t("applyTo")) { DisplayMenu() } }
             line(L.lang == .zh ? "来源" : "Source") {
                 Menu {
                     ForEach(SourceGroup.allCases, id: \.self) { g in

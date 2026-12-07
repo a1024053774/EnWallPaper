@@ -17,6 +17,22 @@ public struct ApplyResult: Sendable {
     public var translationNote: Translator.Outcome?
 }
 
+/// A connected screen, by an id that stays the same when it is unplugged and plugged in again.
+public struct Display: Identifiable, Hashable, Sendable {
+    public let id: String
+    public let name: String
+
+    @MainActor public static var connected: [Display] { NSScreen.screens.compactMap { s in s.displayUUID.map { Display(id: $0, name: s.localizedName) } } }
+}
+
+extension NSScreen {
+    var displayUUID: String? {
+        guard let n = deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID,
+              let uuid = CGDisplayCreateUUIDFromDisplayID(n)?.takeRetainedValue() else { return nil }
+        return CFUUIDCreateString(nil, uuid) as String
+    }
+}
+
 public enum Wallpaper {
     public static let renderDirectory: URL = {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -45,14 +61,14 @@ public enum Wallpaper {
         return (c, outcome)
     }
 
-    /// Renders and sets the wallpaper on every screen.
+    /// Renders and sets the wallpaper on the screens with these ids (`Display.id`).
     @MainActor
-    public static func apply(_ art: Artwork, options: ApplyOptions) async throws -> ApplyResult {
+    public static func apply(_ art: Artwork, options: ApplyOptions, to displays: Set<String>) async throws -> ApplyResult {
         let file = try await ImageStore.localFile(for: art.imageURL)
         let image = try ImageStore.cgImage(at: file)
         let (caption, note) = options.position == .off ? (Caption(art), nil) : await caption(for: art, language: options.language)
         var written: [URL] = []
-        for screen in NSScreen.screens {
+        for screen in NSScreen.screens where screen.displayUUID.map(displays.contains) == true {
             let f = screen.frame, v = screen.visibleFrame
             let canvas = Canvas(size: f.size, scale: screen.backingScaleFactor,
                                 topInset: max(f.maxY - v.maxY, 28), bottomInset: max(v.minY - f.minY, 24))
@@ -88,12 +104,25 @@ public enum Wallpaper {
         return dest
     }
 
-    /// Old renders are only needed while macOS still shows them; keep the current set plus a few.
+    /// Deletes renders macOS no longer shows, with the copies it made of them. Other Spaces and screens, also unplugged
+    /// ones, can still show an old render, so everything in macOS's own record stays; so do the last few, because that
+    /// record is written a moment after the wallpaper changes.
     static func prune(keeping current: Set<URL>) {
         let fm = FileManager.default
-        guard let files = try? fm.contentsOfDirectory(at: renderDirectory, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
+        guard let shown = shownRenders(),
+              let files = try? fm.contentsOfDirectory(at: renderDirectory, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
         func modified(_ u: URL) -> Date { (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast }
-        let old = files.filter { !current.contains($0) }.sorted { modified($0) > modified($1) }
-        for f in old.dropFirst(4) { try? fm.removeItem(at: f) }
+        let keep = shown.union(current.map(\.lastPathComponent))
+        let old = files.filter { !keep.contains($0.lastPathComponent) }.sorted { modified($0) > modified($1) }.dropFirst(4)
+        for f in old { try? fm.removeItem(at: f) }
+        SystemWallpaperCache.forget(old.map { renderDirectory.appendingPathComponent($0.lastPathComponent).path })
+    }
+
+    /// File names of our renders in macOS's record of every Space's and screen's wallpaper; nil when it cannot be read.
+    /// The record nests binary property lists, in which the (percent-encoded) URLs are plain ASCII.
+    public static func shownRenders() -> Set<String>? {
+        let record = renderDirectory.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("com.apple.wallpaper/Store/Index.plist")
+        guard let data = try? Data(contentsOf: record) else { return nil }
+        return Set(String(decoding: data, as: Unicode.ASCII.self).matches(of: #/wall-\d+-\d+x\d+\.jpg/#).map { String($0.output) })
     }
 }
