@@ -20,6 +20,7 @@ public sealed class WallpaperController
     public IReadOnlyDictionary<string, HungEntry> Hung => _hung;
     public event Action? ArtworksChanged;
     public event Action? CurrentChanged;
+    public event Action? TargetChanged;
 
     public Artwork? Current
     {
@@ -124,7 +125,13 @@ public sealed class WallpaperController
         var displays = EnumerateDisplays(wallpaper);
         var targets = TargetDisplays(displays);
         if (targets.Count == 0) return [];
-        return await HangAsync(art, targets, displays, wallpaper, recordHistory);
+        var applied = await HangAsync(art, targets, displays, wallpaper, recordHistory);
+        if (applied.Count > 0)
+        {
+            _current = art;
+            CurrentChanged?.Invoke();
+        }
+        return applied;
     }
 
     private async Task<IReadOnlyList<string>> HangAsync(Artwork art, IReadOnlyList<DisplayTarget> targets,
@@ -165,8 +172,6 @@ public sealed class WallpaperController
         }
         HungStore.Save(_hung);
         Composer.PruneRendered(AppPaths.Rendered, RenderedFilesInUse(wallpaper, connected));
-        _current = art;
-        CurrentChanged?.Invoke();
         if (recordHistory)
         {
             HistoryStore.Add(art);
@@ -184,7 +189,7 @@ public sealed class WallpaperController
             try
             {
                 var path = wallpaper.GetWallpaper(display.Id);
-                if (Path.GetFullPath(path).StartsWith(Path.GetFullPath(AppPaths.Rendered), StringComparison.OrdinalIgnoreCase)) files.Add(path);
+                if (!string.IsNullOrWhiteSpace(path) && Path.GetFullPath(path).StartsWith(Path.GetFullPath(AppPaths.Rendered), StringComparison.OrdinalIgnoreCase)) files.Add(path);
             }
             catch (COMException) { }
         }
@@ -254,14 +259,50 @@ public sealed class WallpaperController
         return await ApplyAsync(previous, recordHistory: previous == null);
     }
 
+    public async Task<IReadOnlyList<string>> RefreshArtworkAsync(Artwork fresh)
+    {
+        var showing = _hung.Where(x => x.Value.Art.Id == fresh.Id).Select(x => x.Key).ToHashSet();
+        foreach (var id in showing) _hung[id] = _hung[id] with { Art = fresh };
+        if (_current?.Id == fresh.Id) _current = fresh;
+        var history = HistoryStore.Load();
+        var historyChanged = false;
+        for (var i = 0; i < history.Count; i++)
+            if (history[i].Art.Id == fresh.Id)
+            {
+                history[i] = history[i] with { Art = fresh };
+                historyChanged = true;
+            }
+        if (historyChanged)
+        {
+            HistoryStore.Save(history);
+            _history.Clear();
+            _history.AddRange(history);
+        }
+
+        using var wallpaper = new DesktopWallpaper();
+        var connected = EnumerateDisplays(wallpaper);
+        var targets = showing.Count == 0 && _current?.Id == fresh.Id
+            ? TargetDisplays(connected).ToArray()
+            : connected.Where(d => showing.Contains(d.Id)).ToArray();
+        var applied = targets.Length == 0
+            ? []
+            : await HangAsync(fresh, targets, connected, wallpaper, recordHistory: false);
+        if (showing.Count > 0) HungStore.Save(_hung);
+        CurrentChanged?.Invoke();
+        return applied;
+    }
+
     public async Task<string?> SaveOriginalAsync()
     {
-        if (Current == null) return null;
+        var art = Settings.TargetMonitorId is { } target
+            ? _hung.TryGetValue(target, out var hung) ? hung.Art : null
+            : Current;
+        if (art == null) return null;
         Directory.CreateDirectory(Settings.SaveFolder);
-        var bytes = await ImageStore.BytesAsync(Current);
-        var name = string.Join("_", (Current.Title + " - " + (Current.Artist ?? Current.Source.ToString())).Split(Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries)).Trim();
+        var bytes = await ImageStore.BytesAsync(art);
+        var name = string.Join("_", (art.Title + " - " + (art.Artist ?? art.Source.ToString())).Split(Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries)).Trim();
         if (name.Length > 100) name = name[..100];
-        var ext = Current.ImageUrl.IsFile ? Path.GetExtension(Current.ImageUrl.LocalPath) : ".jpg";
+        var ext = art.ImageUrl.IsFile ? Path.GetExtension(art.ImageUrl.LocalPath) : ".jpg";
         var path = Path.Combine(Settings.SaveFolder, name + ext);
         for (var n = 2; File.Exists(path); n++) path = Path.Combine(Settings.SaveFolder, $"{name} ({n}){ext}");
         await File.WriteAllBytesAsync(path, bytes);
@@ -279,7 +320,11 @@ public sealed class WallpaperController
         Settings = settings;
         SettingsStore.Save(settings);
         if (reloadSource) Artworks = [];
-        if (targetChanged) CurrentChanged?.Invoke();
+        if (targetChanged)
+        {
+            TargetChanged?.Invoke();
+            CurrentChanged?.Invoke();
+        }
         await Task.CompletedTask;
     }
 

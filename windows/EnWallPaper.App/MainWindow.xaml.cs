@@ -187,6 +187,28 @@ public sealed partial class MainWindow : Window
         catch (Exception ex) { SetStatus((L10n.Chinese ? "保存失败：" : "Save failed: ") + ex.Message); }
     }
 
+    public async Task RefreshArtworkAsync(Artwork art)
+    {
+        await _wallpaperGate.WaitAsync();
+        _applying = true;
+        try
+        {
+            try
+            {
+                var files = await Controller.RefreshArtworkAsync(art);
+                SetStatus(files.Count == 0
+                    ? L10n.Chinese ? "作品信息已更新。" : "Artwork information updated."
+                    : L10n.Chinese ? $"已更新 {files.Count} 块显示器。" : $"Updated {files.Count} monitor(s)");
+            }
+            catch (Exception ex) { SetStatus((L10n.Chinese ? "失败：" : "Failed: ") + ex.Message); }
+        }
+        finally
+        {
+            _applying = false;
+            _wallpaperGate.Release();
+        }
+    }
+
     public void SettingsChanged()
     {
         if (Controller.Settings.Interval != _lastInterval)

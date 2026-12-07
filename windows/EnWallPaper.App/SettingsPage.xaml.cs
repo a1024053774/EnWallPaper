@@ -27,6 +27,7 @@ public sealed partial class SettingsPage : Page
     {
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
+        _controller.TargetChanged += TargetChanged;
         _loading = true;
         LocalizeStatic();
         FillTargetDisplays();
@@ -69,7 +70,19 @@ public sealed partial class SettingsPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         OfflinePack.Shared.Changed -= OfflineChanged;
+        if (_controller != null) _controller.TargetChanged -= TargetChanged;
         base.OnNavigatedFrom(e);
+    }
+
+    private void TargetChanged()
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_controller == null || _loading) return;
+            _loading = true;
+            FillTargetDisplays();
+            _loading = false;
+        });
     }
 
 

@@ -148,7 +148,7 @@ public sealed partial class BrowsePage : Page
             Summary = summary.Text.Trim(),
         }, item.Art);
         var editedId = item.Art.Id;
-        var wasCurrent = _controller.Current?.Id == editedId;
+        var wasCurrent = _controller.Current?.Id == editedId || _controller.Hung.Values.Any(h => h.Art.Id == editedId);
         _all = await _controller.EnsureArtworksAsync(refresh: true);
         FillFilters();
         ApplyFilters();
@@ -159,7 +159,7 @@ public sealed partial class BrowsePage : Page
             ItemsList.SelectedItem = visible;
             Show(visible);
         }
-        if (edited != null && wasCurrent && Application.Current is App app && app.Main != null) await app.Main.ApplyArtworkAsync(edited, recordHistory: false);
+        if (edited != null && wasCurrent && Application.Current is App app && app.Main != null) await app.Main.RefreshArtworkAsync(edited);
     }
 
     private async void ApplyClicked(object sender, RoutedEventArgs e) => await ApplySelected();
