@@ -15,8 +15,9 @@ public static class CacheManager
         Measure("rendered", AppPaths.Rendered),
     ];
 
-    public static void Clear(string name)
+    public static void Clear(string name, IEnumerable<string>? keepFiles = null)
     {
+        var keep = (keepFiles ?? []).Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var path = name switch
         {
             "thumbnails" => AppPaths.Thumbs,
@@ -26,7 +27,8 @@ public static class CacheManager
             _ => throw new ArgumentOutOfRangeException(nameof(name)),
         };
         if (!Directory.Exists(path)) return;
-        foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)) File.Delete(file);
+        foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+            if (!keep.Contains(Path.GetFullPath(file))) File.Delete(file);
         foreach (var dir in Directory.EnumerateDirectories(path).Reverse()) if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir);
     }
 
