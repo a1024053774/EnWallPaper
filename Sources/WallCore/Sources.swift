@@ -103,7 +103,8 @@ public enum HTTP {
             if attempt == 3 { break }
             try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
         }
-        throw RateLimitedError(host: req.url?.host ?? "server", retryAfter: max(1, Int(serverDelay.rounded(.up))))
+        let boundedDelay = min(max(serverDelay, 1), 3600)
+        throw RateLimitedError(host: req.url?.host ?? "server", retryAfter: Int(boundedDelay.rounded(.up)))
     }
 
     public static func json(_ url: URL, accept: String = "application/json") async throws -> Any {
