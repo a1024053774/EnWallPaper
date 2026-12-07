@@ -73,6 +73,14 @@ public enum PainterNames {
 // MARK: - HTTP
 
 public enum HTTP {
+    public struct RateLimitedError: LocalizedError {
+        public var host: String
+        public var retryAfter: Int
+        public var errorDescription: String? {
+            "\(host) rate-limited the request (HTTP 429) after repeated Retry-After waits"
+        }
+    }
+
     public static let session: URLSession = {
         let c = URLSessionConfiguration.default
         c.timeoutIntervalForRequest = 30
@@ -85,16 +93,17 @@ public enum HTTP {
     /// Retry-After value (capped so a hostile or broken server cannot stall the app), then becomes an explanatory error.
     /// The public json/url signatures used by local sources are unchanged.
     public static func data(for req: URLRequest) async throws -> (Data, URLResponse) {
+        var lastDelay = 1.0
         for attempt in 0...3 {
             let result = try await session.data(for: req)
             guard let http = result.1 as? HTTPURLResponse, http.statusCode == 429 else { return result }
-            if attempt == 3 { break }
             let raw = http.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init) ?? 1
             let delay = min(max(raw, 0.2), 10)
+            lastDelay = delay
+            if attempt == 3 { break }
             try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
         }
-        let host = req.url?.host ?? "server"
-        throw SourceError.badResponse("\(host) rate-limited the request (HTTP 429) after repeated Retry-After waits")
+        throw RateLimitedError(host: req.url?.host ?? "server", retryAfter: max(1, Int(lastDelay.rounded(.up))))
     }
 
     public static func json(_ url: URL, accept: String = "application/json") async throws -> Any {

@@ -185,9 +185,16 @@ actor ThumbLoader {
 
     static func fetch(_ url: URL) async -> Fetched {
         if url.isFileURL { return (try? Data(contentsOf: url)).map(Fetched.data) ?? .failed }
-        guard let (data, resp) = try? await WallCoreHTTP.response(url), let http = resp as? HTTPURLResponse else { return .failed }
-        if http.statusCode == 429 { return .rateLimited(Int(http.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 60) }
-        return (200..<300).contains(http.statusCode) ? .data(data) : .failed
+        do {
+            let (data, resp) = try await WallCoreHTTP.response(url)
+            guard let http = resp as? HTTPURLResponse else { return .failed }
+            if http.statusCode == 429 { return .rateLimited(Int(http.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 60) }
+            return (200..<300).contains(http.statusCode) ? .data(data) : .failed
+        } catch let limited as HTTP.RateLimitedError {
+            return .rateLimited(limited.retryAfter)
+        } catch {
+            return .failed
+        }
     }
 
     static func downsample(_ src: CGImageSource, _ maxPixel: Int) -> NSImage? {
