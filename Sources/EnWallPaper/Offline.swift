@@ -61,6 +61,7 @@ final class OfflinePack: ObservableObject {
         done = await Task.detached(priority: .utility) {
             list.reduce(0) { n, u in n + (ThumbLoader.diskFile(u).map { FileManager.default.fileExists(atPath: $0.path) } == true ? 1 : 0) }
         }.value
+        if !running { failed = 0 }   // failures belong to a run/list, not to a later corrected catalogue
         for k in CacheKind.allCases { sizes[k] = await k.size() }
     }
 
