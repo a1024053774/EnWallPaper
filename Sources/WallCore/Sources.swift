@@ -93,17 +93,17 @@ public enum HTTP {
     /// Retry-After value (capped so a hostile or broken server cannot stall the app), then becomes an explanatory error.
     /// The public json/url signatures used by local sources are unchanged.
     public static func data(for req: URLRequest) async throws -> (Data, URLResponse) {
-        var lastDelay = 1.0
+        var serverDelay = 1.0
         for attempt in 0...3 {
             let result = try await session.data(for: req)
             guard let http = result.1 as? HTTPURLResponse, http.statusCode == 429 else { return result }
             let raw = http.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init) ?? 1
-            let delay = min(max(raw, 0.2), 10)
-            lastDelay = delay
+            serverDelay = max(raw, 0.2)
+            let delay = min(serverDelay, 10)
             if attempt == 3 { break }
             try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
         }
-        throw RateLimitedError(host: req.url?.host ?? "server", retryAfter: max(1, Int(lastDelay.rounded(.up))))
+        throw RateLimitedError(host: req.url?.host ?? "server", retryAfter: max(1, Int(serverDelay.rounded(.up))))
     }
 
     public static func json(_ url: URL, accept: String = "application/json") async throws -> Any {
