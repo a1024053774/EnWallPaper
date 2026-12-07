@@ -53,7 +53,7 @@ final class OfflinePack: ObservableObject {
         return OfflineCatalog.artworks().compactMap { $0.thumbURL ?? $0.imageURL }.filter { seen.insert($0).inserted }
     }
 
-    var complete: Bool { total > 0 && done + failed >= total }
+    var complete: Bool { total > 0 && done >= total }   // failed items are retryable, not complete
 
     /// Counts what is already on disk; cheap enough to run when the settings page opens.
     func refresh() async {
