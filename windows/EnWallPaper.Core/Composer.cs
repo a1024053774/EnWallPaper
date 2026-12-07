@@ -26,7 +26,29 @@ public static class ImageStore
     public static async Task<SKBitmap> BitmapAsync(Artwork art, CancellationToken cancellationToken = default)
     {
         var bytes = await BytesAsync(art, cancellationToken);
-        return SKBitmap.Decode(bytes) ?? throw new SourceException($"Could not decode {art.ImageUrl}");
+        return ColorManagement.DecodeSrgb(bytes);
+    }
+}
+
+
+public static class ColorManagement
+{
+    private static readonly SKColorSpace Srgb = SKColorSpace.CreateSrgb();
+
+    public static SKImageInfo SrgbImageInfo(int width, int height) =>
+        new(width, height, SKColorType.Rgba8888, SKAlphaType.Premul, Srgb);
+
+    public static SKBitmap DecodeSrgb(byte[] bytes)
+    {
+        var decoded = SKBitmap.Decode(bytes) ?? throw new SourceException("Could not decode image");
+        if (decoded.Info.ColorSpace is not { } sourceSpace || sourceSpace.IsSrgb) return decoded;
+        using (decoded)
+        {
+            var converted = new SKBitmap(SrgbImageInfo(decoded.Width, decoded.Height));
+            using var canvas = new SKCanvas(converted);
+            canvas.DrawBitmap(decoded, new SKRect(0, 0, decoded.Width, decoded.Height), new SKSamplingOptions(SKCubicResampler.Mitchell));
+            return converted;
+        }
     }
 }
 
@@ -39,7 +61,7 @@ public static class Composer
     {
         var width = Math.Max(1, (int)Math.Round(canvas.Size.Width * canvas.Scale));
         var height = Math.Max(1, (int)Math.Round(canvas.Size.Height * canvas.Scale));
-        var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        var bitmap = new SKBitmap(ColorManagement.SrgbImageInfo(width, height));
         using var skCanvas = new SKCanvas(bitmap);
         skCanvas.Clear(SKColors.Black);
         if (options.Fit == FitMode.Fill)
@@ -60,6 +82,18 @@ public static class Composer
         var w = (float)(art.Width * scale); var h = (float)(art.Height * scale);
         var rect = new SKRect((width - w) / 2, (height - h) / 2, (width + w) / 2, (height + h) / 2);
         canvas.DrawBitmap(art, rect, new SKSamplingOptions(SKCubicResampler.Mitchell));
+    }
+
+    public static void PruneRendered(string directory, IReadOnlyCollection<string> current)
+    {
+        if (!Directory.Exists(directory)) return;
+        var keep = current.Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var old = Directory.EnumerateFiles(directory, "wall-*.jpg")
+            .Where(f => !keep.Contains(Path.GetFullPath(f)))
+            .Select(f => (File: f, Modified: File.GetLastWriteTimeUtc(f)))
+            .OrderByDescending(x => x.Modified)
+            .Skip(4);
+        foreach (var file in old) File.Delete(file.File);
     }
 
     public static string SaveJpeg(SKBitmap bitmap, string directory)

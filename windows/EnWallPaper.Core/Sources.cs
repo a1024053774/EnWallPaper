@@ -687,7 +687,7 @@ public static class AppPaths
     public static string LocalCache => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EnWallPaper");
     public static string RoamingData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EnWallPaper");
     public static string Originals => Path.Combine(LocalCache, "originals");
-    public static string Rendered => Path.Combine(RoamingData, "rendered");
+    public static string Rendered => Path.Combine(LocalCache, "rendered");
     public static string Thumbs => Path.Combine(LocalCache, "thumbs");
     public static string DefaultSaveFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "EnWallPaper");
 
