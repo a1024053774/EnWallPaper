@@ -22,25 +22,32 @@ public static class Http
         return c;
     }
 
-    public static async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken = default)
+    public static Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken = default) =>
+        SendAsync(Client, request, cancellationToken);
+
+    public static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpRequestMessage request, CancellationToken cancellationToken = default)
     {
-        while (true)
+        const int maxAttempts = 6;
+        for (var attempt = 1; ; attempt++)
         {
             using var clone = await CloneAsync(request);
-            var response = await Client.SendAsync(clone, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            var response = await client.SendAsync(clone, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             if ((int)response.StatusCode != 429) return response;
 
             var wait = RetryAfter(response.Headers.RetryAfter) ?? TimeSpan.FromSeconds(5);
             response.Dispose();
+            if (attempt == maxAttempts) throw new SourceException("HTTP 429 persisted after 6 attempts");
             await Task.Delay(wait, cancellationToken);
         }
     }
 
     private static TimeSpan? RetryAfter(RetryConditionHeaderValue? value)
     {
-        if (value?.Delta is { } d) return d;
-        if (value?.Date is { } date) return date - DateTimeOffset.UtcNow;
+        if (value?.Delta is { } d) return Cap(d);
+        if (value?.Date is { } date) return Cap(date - DateTimeOffset.UtcNow);
         return null;
+
+        static TimeSpan Cap(TimeSpan value) => value < TimeSpan.Zero ? TimeSpan.Zero : value > TimeSpan.FromMinutes(1) ? TimeSpan.FromMinutes(1) : value;
     }
 
     private static async Task<HttpRequestMessage> CloneAsync(HttpRequestMessage request)
@@ -63,8 +70,9 @@ public static class Http
         using var resp = await SendAsync(req, cancellationToken);
         if ((int)resp.StatusCode is < 200 or >= 300)
             throw new SourceException($"HTTP {(int)resp.StatusCode} for {url.Host}");
-        await using var s = await resp.Content.ReadAsStreamAsync(cancellationToken);
-        return await JsonNode.ParseAsync(s, cancellationToken: cancellationToken) ?? throw new SourceException("Empty JSON");
+        using var timeout = BodyTimeout(cancellationToken);
+        await using var s = await resp.Content.ReadAsStreamAsync(timeout.Token);
+        return await JsonNode.ParseAsync(s, cancellationToken: timeout.Token) ?? throw new SourceException("Empty JSON");
     }
 
     public static Uri Url(string baseUrl, IReadOnlyDictionary<string, string>? query = null)
@@ -80,7 +88,8 @@ public static class Http
         using var resp = await SendAsync(req, cancellationToken);
         if ((int)resp.StatusCode is < 200 or >= 300)
             throw new SourceException($"Image HTTP {(int)resp.StatusCode}");
-        return await resp.Content.ReadAsByteArrayAsync(cancellationToken);
+        using var timeout = BodyTimeout(cancellationToken);
+        return await resp.Content.ReadAsByteArrayAsync(timeout.Token);
     }
 
     public static async Task<string> TextAsync(Uri url, CancellationToken cancellationToken = default)
@@ -89,7 +98,20 @@ public static class Http
         using var resp = await SendAsync(req, cancellationToken);
         if ((int)resp.StatusCode is < 200 or >= 300)
             throw new SourceException($"HTTP {(int)resp.StatusCode} for {url.Host}");
-        return await resp.Content.ReadAsStringAsync(cancellationToken);
+        using var timeout = BodyTimeout(cancellationToken);
+        return await resp.Content.ReadAsStringAsync(timeout.Token);
+    }
+    private static CancellationTokenSource BodyTimeout(CancellationToken cancellationToken)
+    {
+        var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        linked.CancelAfter(TimeSpan.FromSeconds(30));
+        return linked;
+    }
+
+    private static async Task<T> WithBodyTimeout<T>(Func<CancellationToken, Task<T>> read, CancellationToken cancellationToken)
+    {
+        using var timeout = BodyTimeout(cancellationToken);
+        return await read(timeout.Token);
     }
 }
 
