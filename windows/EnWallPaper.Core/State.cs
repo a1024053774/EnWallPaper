@@ -25,20 +25,47 @@ public sealed record AppSettings
     public DateTimeOffset LastChangeAt { get; init; }
 }
 
+public static class JsonFileStore
+{
+    public static void WriteAtomic(string path, string json)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, json);
+        if (File.Exists(path)) File.Replace(temp, path, null);
+        else File.Move(temp, path);
+    }
+
+    public static string BackupCorrupt(string path)
+    {
+        var backup = path + ".corrupt-" + DateTimeOffset.UtcNow.ToString("yyyyMMddHHmmss");
+        File.Move(path, backup);
+        return backup;
+    }
+}
+
 public static class SettingsStore
 {
     public static string FilePath => Path.Combine(AppPaths.RoamingData, "settings.json");
 
-    public static AppSettings Load()
+    public static string? LastLoadError { get; private set; }
+
+    public static AppSettings Load(string? filePath = null)
     {
-        try { return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), AppPaths.JsonOptions) ?? new(); }
+        var path = filePath ?? FilePath;
+        try { return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), AppPaths.JsonOptions) ?? new(); }
+        catch (Exception ex) when (File.Exists(path) && ex is not IOException)
+        {
+            var backup = JsonFileStore.BackupCorrupt(path);
+            LastLoadError = $"settings.json 无法解析，已备份到 {backup}";
+            return new();
+        }
         catch { return new(); }
     }
 
-    public static void Save(AppSettings settings)
+    public static void Save(AppSettings settings, string? filePath = null)
     {
-        Directory.CreateDirectory(AppPaths.RoamingData);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(settings, AppPaths.JsonOptions));
+        JsonFileStore.WriteAtomic(filePath ?? FilePath, JsonSerializer.Serialize(settings, AppPaths.JsonOptions));
     }
 }
 
@@ -47,9 +74,18 @@ public static class HistoryStore
     public static string FilePath => Path.Combine(AppPaths.RoamingData, "history.json");
     private const int MaxEntries = 2000;
 
-    public static List<HistoryEntry> Load()
+    public static string? LastLoadError { get; private set; }
+
+    public static List<HistoryEntry> Load(string? filePath = null)
     {
-        try { return JsonSerializer.Deserialize<List<HistoryEntry>>(File.ReadAllText(FilePath), AppPaths.JsonOptions) ?? []; }
+        var path = filePath ?? FilePath;
+        try { return JsonSerializer.Deserialize<List<HistoryEntry>>(File.ReadAllText(path), AppPaths.JsonOptions) ?? []; }
+        catch (Exception ex) when (File.Exists(path) && ex is not IOException)
+        {
+            var backup = JsonFileStore.BackupCorrupt(path);
+            LastLoadError = $"history.json 无法解析，已备份到 {backup}";
+            return [];
+        }
         catch { return []; }
     }
 
@@ -65,10 +101,9 @@ public static class HistoryStore
         Save(Load().Where(e => e.Id != id).ToList());
     }
 
-    public static void Save(List<HistoryEntry> entries)
+    public static void Save(List<HistoryEntry> entries, string? filePath = null)
     {
-        Directory.CreateDirectory(AppPaths.RoamingData);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(entries, AppPaths.JsonOptions));
+        JsonFileStore.WriteAtomic(filePath ?? FilePath, JsonSerializer.Serialize(entries, AppPaths.JsonOptions));
     }
 }
 
