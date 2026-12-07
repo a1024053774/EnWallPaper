@@ -25,20 +25,23 @@ public sealed partial class BrowsePage : Page
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
         _controller.ArtworksChanged += ControllerArtworksChanged;
-        LoadStatus.Text = "正在读取目录…… Loading";
+        SearchBox.PlaceholderText = L10n.Chinese ? "搜索画家、作品" : "Search artists and works";
+        GenreBox.Header = L10n.T("genre"); MovementBox.Header = L10n.T("movement"); ArtistBox.Header = L10n.T("artist"); CenturyBox.Header = L10n.T("era"); CountryBox.Header = L10n.T("country");
+        ApplyButton.Content = L10n.T("setWallpaper");
+        LoadStatus.Text = L10n.T("loading") + "…";
         try
         {
             _all = await _controller.EnsureArtworksAsync();
         }
         catch (Exception ex)
         {
-            LoadStatus.Text = "来源加载失败 Source failed：" + ex.Message;
+            LoadStatus.Text = (L10n.Chinese ? "来源加载失败：" : "Source failed: ") + ex.Message;
             return;
         }
         FillFilters();
         _ready = true;
         ApplyFilters();
-        LoadStatus.Text = $"{_all.Count} 幅 / works";
+        LoadStatus.Text = L10n.Chinese ? $"{_all.Count} 件作品" : $"{_all.Count} works";
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)

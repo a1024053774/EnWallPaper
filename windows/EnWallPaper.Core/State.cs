@@ -12,7 +12,7 @@ public sealed record AppSettings
     public GalleryStyle? DarkWall { get; init; }
     public Lighting Lighting { get; init; } = Lighting.Auto;
     public CaptionPosition CaptionPosition { get; init; } = CaptionPosition.BottomRight;
-    public CaptionLanguage CaptionLanguage { get; init; } = CaptionLanguage.Original;
+    public CaptionLanguage CaptionLanguage { get; init; } = CaptionLanguage.ZhHans;
     public double Scale { get; init; } = 1;
     public ChangeInterval Interval { get; init; } = ChangeInterval.Off;
     public bool LaunchAtLogin { get; init; }

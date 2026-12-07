@@ -21,8 +21,11 @@ public sealed partial class HistoryPage : Page
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
         SourceBox.Items.Clear();
-        SourceBox.Items.Add("全部来源 All sources");
-        foreach (var s in _controller.History.Select(h => h.Art.Source).Distinct().OrderBy(s => s.ToString())) SourceBox.Items.Add(s.ToString());
+        SearchBox.PlaceholderText = L10n.Chinese ? "搜索历史" : "Search history";
+        SourceBox.Header = L10n.T("sources");
+        ApplyButton.Content = L10n.T("setWallpaper");
+        SourceBox.Items.Add(L10n.T("all"));
+        foreach (var s in _controller.History.Select(h => h.Art.Source).Distinct().OrderBy(s => s.ToString())) SourceBox.Items.Add(L10n.Source(s));
         SourceBox.SelectedIndex = 0;
         ApplyFilters();
     }

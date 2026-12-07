@@ -28,8 +28,10 @@ public sealed partial class SettingsPage : Page
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
         _loading = true;
+        LocalizeStatic();
         FillSources();
         FillBingMarkets();
+        FillLanguageCombos();
         FillEnums(FitCombo, Enum.GetValues<FitMode>());
         FillEnums(LightingCombo, Enum.GetValues<Lighting>());
         FillEnums(CaptionCombo, Enum.GetValues<CaptionPosition>());
@@ -37,6 +39,8 @@ public sealed partial class SettingsPage : Page
         FillWalls(LightWallCombo);
         FillWalls(DarkWallCombo);
         var s = _controller.Settings;
+        SelectTag(UiLanguageCombo, s.ChineseInterface);
+        SelectTag(CaptionLanguageCombo, s.CaptionLanguage);
         SelectTag(SourceCombo, s.Source);
         SelectTag(BingMarketCombo, s.BingMarket);
         FillBingMonths(s.BingMarket, s.BingMonth);
@@ -65,6 +69,37 @@ public sealed partial class SettingsPage : Page
     {
         OfflinePack.Shared.Changed -= OfflineChanged;
         base.OnNavigatedFrom(e);
+    }
+
+
+    private void LocalizeStatic()
+    {
+        TitleText.Text = L10n.T("settings");
+        SourceCombo.Header = L10n.T("sources");
+        UiLanguageCombo.Header = L10n.T("uiLanguage");
+        CaptionLanguageCombo.Header = L10n.T("labelLanguage");
+        FitCombo.Header = L10n.T("fit");
+        LightWallCombo.Header = L10n.T("wall.light");
+        DarkWallCombo.Header = L10n.T("wall.dark");
+        LightingCombo.Header = L10n.T("lighting");
+        CaptionCombo.Header = L10n.T("labelPosition");
+        ScaleText.Text = L10n.T("artScale");
+        IntervalCombo.Header = L10n.T("schedule");
+        StartupToggle.Header = L10n.T("launchAtLogin");
+        SaveFolderBox.Header = L10n.T("saveFolder");
+        AddFolderButton.Content = L10n.T("add");
+        ApplyNowButton.Content = L10n.T("setWallpaper");
+        CaptionNote.Text = L10n.Chinese ? "展签使用作品原文或目录中已有的中文标题。" : "Labels use the original text or Chinese titles already in the catalogue.";
+    }
+
+    private void FillLanguageCombos()
+    {
+        UiLanguageCombo.Items.Clear();
+        UiLanguageCombo.Items.Add(new ComboBoxItem { Content = "简体中文", Tag = true });
+        UiLanguageCombo.Items.Add(new ComboBoxItem { Content = "English", Tag = false });
+        CaptionLanguageCombo.Items.Clear();
+        CaptionLanguageCombo.Items.Add(new ComboBoxItem { Content = L10n.T("original"), Tag = CaptionLanguage.Original });
+        CaptionLanguageCombo.Items.Add(new ComboBoxItem { Content = "简体中文", Tag = CaptionLanguage.ZhHans });
     }
 
     private void OfflineChanged() => DispatcherQueue.TryEnqueue(UpdateOfflineStatus);
@@ -99,23 +134,23 @@ public sealed partial class SettingsPage : Page
         SourceCombo.Items.Clear();
         foreach (var group in Enum.GetValues<SourceGroup>())
         {
-            var header = group switch { SourceGroup.Art => "艺术 Art", SourceGroup.Photo => "摄影 Photography", _ => "本地 Local" };
+            var header = group switch { SourceGroup.Art => L10n.T("art"), SourceGroup.Photo => L10n.T("photo"), _ => L10n.T("local") };
             SourceCombo.Items.Add(new ComboBoxItem { Content = header, IsEnabled = false, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-            foreach (var source in SourceIds.All.Where(s => s.Group() == group)) SourceCombo.Items.Add(new ComboBoxItem { Content = "  " + source, Tag = source });
+            foreach (var source in SourceIds.All.Where(s => s.Group() == group)) SourceCombo.Items.Add(new ComboBoxItem { Content = "  " + L10n.Source(source), Tag = source });
         }
     }
 
     private void FillBingMarkets()
     {
         BingMarketCombo.Items.Clear();
-        foreach (var market in BingMarket.All) BingMarketCombo.Items.Add(new ComboBoxItem { Content = $"{market.Zh} {market.En}", Tag = market.Id });
+        foreach (var market in BingMarket.All) BingMarketCombo.Items.Add(new ComboBoxItem { Content = L10n.Chinese ? market.Zh : market.En, Tag = market.Id });
     }
 
     private void FillBingMonths(string marketId, string? selected)
     {
         var market = BingMarket.All.FirstOrDefault(m => m.Id == marketId) ?? BingMarket.All[0];
         BingMonthCombo.Items.Clear();
-        BingMonthCombo.Items.Add(new ComboBoxItem { Content = "最新 Latest", Tag = null });
+        BingMonthCombo.Items.Add(new ComboBoxItem { Content = L10n.Chinese ? "最新" : "Latest", Tag = null });
         foreach (var month in market.ArchiveMonths()) BingMonthCombo.Items.Add(new ComboBoxItem { Content = month, Tag = month });
         SelectTag(BingMonthCombo, selected);
     }
@@ -144,14 +179,26 @@ public sealed partial class SettingsPage : Page
     private static void FillEnums<T>(ComboBox box, T[] values) where T : struct
     {
         box.Items.Clear();
-        foreach (var v in values) box.Items.Add(new ComboBoxItem { Content = v.ToString(), Tag = v });
+        foreach (var v in values)
+        {
+            object x = v;
+            var content = x switch
+            {
+                FitMode fit => L10n.Fit(fit),
+                Lighting light => L10n.Lighting(light),
+                CaptionPosition position => L10n.Position(position),
+                ChangeInterval interval => L10n.Interval(interval),
+                _ => v.ToString(),
+            };
+            box.Items.Add(new ComboBoxItem { Content = content, Tag = v });
+        }
     }
 
     private static void FillWalls(ComboBox box)
     {
         box.Items.Clear();
-        box.Items.Add(new ComboBoxItem { Content = "Auto", Tag = null });
-        foreach (var style in Enum.GetValues<GalleryStyle>()) box.Items.Add(new ComboBoxItem { Content = style.ToString(), Tag = style });
+        box.Items.Add(new ComboBoxItem { Content = L10n.T("style.curated"), Tag = null });
+        foreach (var style in Enum.GetValues<GalleryStyle>()) box.Items.Add(new ComboBoxItem { Content = L10n.Style(style), Tag = style });
     }
 
     private async void SettingChanged(object sender, SelectionChangedEventArgs e)
@@ -161,7 +208,9 @@ public sealed partial class SettingsPage : Page
         static GalleryStyle? WallValue(ComboBox combo) => combo.SelectedItem is ComboBoxItem { Tag: GalleryStyle v } ? v : null;
         var old = _controller.Settings;
         var next = old;
-        if (box == SourceCombo) next = old with { Source = EnumValue(SourceCombo, old.Source) };
+        if (box == UiLanguageCombo) next = old with { ChineseInterface = UiLanguageCombo.SelectedItem is ComboBoxItem { Tag: true } };
+        else if (box == CaptionLanguageCombo) next = old with { CaptionLanguage = EnumValue(CaptionLanguageCombo, old.CaptionLanguage) };
+        else if (box == SourceCombo) next = old with { Source = EnumValue(SourceCombo, old.Source) };
         else if (box == FitCombo) next = old with { Fit = EnumValue(FitCombo, old.Fit) };
         else if (box == LightWallCombo) next = old with { LightWall = WallValue(LightWallCombo) };
         else if (box == DarkWallCombo) next = old with { DarkWall = WallValue(DarkWallCombo) };
@@ -175,6 +224,7 @@ public sealed partial class SettingsPage : Page
         await _controller.ChangeSettingsAsync(next, reloadSource: next.Source != old.Source || (next.Source == SourceID.Bing && sourceOptionsChanged));
         if (box == LightWallCombo || box == DarkWallCombo || box == LightingCombo) PreviewPointerEntered(box.SelectedItem!, null!);
         if (box == BingMarketCombo) FillBingMonths(next.BingMarket, next.BingMonth);
+        if (box == UiLanguageCombo && next.ChineseInterface != old.ChineseInterface && Application.Current is App app) app.Main?.ApplyLanguage();
         HookPreview(LightWallCombo);
         HookPreview(DarkWallCombo);
         HookPreview(LightingCombo);

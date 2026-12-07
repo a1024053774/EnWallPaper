@@ -12,6 +12,7 @@ public partial class App : Application
     private bool _quitting;
     private bool _secondInstance;
     private bool _lastLightTheme = WindowsIntegration.IsLightTheme();
+    private GeneratedIconSource? _trayGlyph;
     private static Mutex? _instanceMutex;
     private static EventWaitHandle? _showSignal;
     internal MainWindow? Main => _window as MainWindow;
@@ -70,12 +71,13 @@ public partial class App : Application
             ToolTipText = "EnWallPaper",
             PopupActivation = H.NotifyIcon.Core.PopupActivationMode.None,
             NoLeftClickDelay = true,
-            IconSource = new GeneratedIconSource
+            IconSource = _trayGlyph = new GeneratedIconSource
             {
-                Text = "E",
-                FontSize = 42,
-                Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White),
-                Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.DarkGreen),
+                Text = "",
+                FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Segoe MDL2 Assets"),
+                FontSize = 36,
+                Foreground = TrayForeground(),
+                Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
             },
         };
         _trayIcon.LeftClickCommand = new ActionCommand(() => ((MainWindow)_window).ShowTrayPanel());
@@ -85,6 +87,7 @@ public partial class App : Application
             var light = WindowsIntegration.IsLightTheme();
             if (light == _lastLightTheme) return;
             _lastLightTheme = light;
+            if (_trayGlyph != null) _trayGlyph.Foreground = TrayForeground();
             if (Main != null) _ = Main.ApplyCurrentAsync();
         };
         _window.Closed += (_, args) =>
@@ -98,6 +101,10 @@ public partial class App : Application
         };
         _window.Activate();
     }
+
+
+    private static Microsoft.UI.Xaml.Media.Brush TrayForeground() =>
+        new Microsoft.UI.Xaml.Media.SolidColorBrush(WindowsIntegration.IsLightTheme() ? Microsoft.UI.Colors.Black : Microsoft.UI.Colors.White);
 
     public void QuitApplication()
     {

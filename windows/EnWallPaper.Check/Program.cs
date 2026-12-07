@@ -32,6 +32,53 @@ static async Task<(Artwork Art, SKBitmap Bitmap)> PickAsync(string? id)
     return (art, await ImageStore.BitmapAsync(art));
 }
 
+static void WriteIco(SKBitmap source, string path, int[] sizes, bool tray, bool darkGlyph = false)
+{
+    using var output = new BinaryWriter(File.Create(path));
+    output.Write((short)0); output.Write((short)1); output.Write((short)sizes.Length);
+    var offset = 6 + sizes.Length * 16;
+    var images = new List<byte[]>();
+    foreach (var size in sizes)
+    {
+        using var bitmap = new SKBitmap(size, size, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            canvas.Clear(SKColors.Transparent);
+            if (tray)
+            {
+                var color = darkGlyph ? new SKColor(20, 20, 20) : SKColors.White;
+                using var paint = new SKPaint { Color = color, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(1.5f, size / 13f) };
+                var m = size * .18f;
+                canvas.DrawRect(m, m * 1.25f, size - m * 2, size - m * 2.5f, paint);
+                using var fill = new SKPaint { Color = color, IsAntialias = true, Style = SKPaintStyle.Fill };
+                using var mountain = new SKPath();
+                mountain.MoveTo(m + paint.StrokeWidth, size - m * 2.2f);
+                mountain.LineTo(size * .42f, size * .52f);
+                mountain.LineTo(size * .56f, size * .68f);
+                mountain.LineTo(size * .68f, size * .55f);
+                mountain.LineTo(size - m - paint.StrokeWidth, size - m * 2.2f);
+                mountain.Close();
+                canvas.DrawPath(mountain, fill);
+                canvas.DrawCircle(size * .38f, size * .38f, size * .045f, fill);
+            }
+            else
+            {
+                canvas.DrawBitmap(source, new SKRect(0, 0, size, size), new SKSamplingOptions(SKCubicResampler.Mitchell));
+            }
+        }
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        var bytes = data.ToArray();
+        images.Add(bytes);
+        output.Write((byte)(size >= 256 ? 0 : size)); output.Write((byte)(size >= 256 ? 0 : size));
+        output.Write((byte)0); output.Write((byte)0);
+        output.Write((short)1); output.Write((short)32);
+        output.Write(bytes.Length); output.Write(offset);
+        offset += bytes.Length;
+    }
+    foreach (var bytes in images) output.Write(bytes);
+}
+
 static string Save(SKBitmap bitmap, string directory, string name)
 {
     Directory.CreateDirectory(directory);
@@ -54,6 +101,7 @@ static void CompareSheet(string windowsDir, string referenceDir, string outFile,
         var referencePath = Path.Combine(referenceDir, name + ".jpg");
         var windowsPath = Path.Combine(windowsDir, name + ".jpg");
         var reference = File.Exists(referencePath) ? SKBitmap.Decode(referencePath) : null;
+        if (!File.Exists(windowsPath) && name.StartsWith("light-")) windowsPath = Path.Combine(windowsDir, "lamp-" + name[6..] + "-starry.jpg");
         var windows = File.Exists(windowsPath) ? SKBitmap.Decode(windowsPath) : null;
         var source = reference ?? windows;
         if (source == null) continue;
@@ -136,7 +184,8 @@ switch (command)
         var refs = args.Length > 2 ? args[2] : Path.Combine(Environment.CurrentDirectory, "Resources", "Previews");
         var referenceFiles = Directory.Exists(refs) ? Directory.GetFiles(refs, "*.jpg").Select(Path.GetFileNameWithoutExtension).Where(n => n != "_sheet").Cast<string>().OrderBy(n => n).ToArray() : [];
         CompareSheet(outDir, refs, Path.Combine(outDir, "compare-walls.jpg"), referenceFiles.Where(n => n.StartsWith("light-") || n.StartsWith("dark-")));
-        CompareSheet(outDir, refs, Path.Combine(outDir, "compare-lights.jpg"), referenceFiles.Where(n => n.StartsWith("lamp-")));
+        var lampNames = referenceFiles.Any(n => n.StartsWith("lamp-")) ? referenceFiles.Where(n => n.StartsWith("lamp-")) : referenceFiles.Where(n => n.StartsWith("light-"));
+        CompareSheet(outDir, refs, Path.Combine(outDir, "compare-lights.jpg"), lampNames);
         CompareSheet(outDir, refs, Path.Combine(outDir, "compare-extra.jpg"), referenceFiles.Where(n => !n.StartsWith("light-") && !n.StartsWith("dark-") && !n.StartsWith("lamp-")));
         Console.WriteLine(Path.Combine(outDir, "compare-walls.jpg"));
         Console.WriteLine(Path.Combine(outDir, "compare-lights.jpg"));
@@ -156,6 +205,16 @@ switch (command)
         await RenderExtra("portrait-screen", monet, new CanvasSpec(new SizeD(1080, 1920), 1, 33, 70), GalleryStyle.WhiteCube, CaptionPosition.BottomRight, 1);
         await RenderExtra("ultrawide", cranach, new CanvasSpec(new SizeD(3440, 1440), 1, 33, 70), GalleryStyle.Salon, CaptionPosition.TopLeft, 1);
         await RenderExtra("below-label", cranach, canvas, GalleryStyle.Darkroom, CaptionPosition.BottomCenter, 1);
+        break;
+    }
+    case "icon":
+    {
+        var sourcePath = args.Length > 2 ? args[2] : Path.Combine(Environment.CurrentDirectory, "Resources", "AppIcon-1024.png");
+        using var source = SKBitmap.Decode(sourcePath) ?? throw new Exception("missing app icon");
+        WriteIco(source, Path.Combine(outDir, "app.ico"), [16, 24, 32, 48, 64, 128, 256], tray: false);
+        WriteIco(source, Path.Combine(outDir, "tray-light.ico"), [16, 20, 24, 32, 40, 48], tray: true, darkGlyph: true);
+        WriteIco(source, Path.Combine(outDir, "tray-dark.ico"), [16, 20, 24, 32, 40, 48], tray: true, darkGlyph: false);
+        Console.WriteLine(Path.Combine(outDir, "app.ico"));
         break;
     }
     case "countries":

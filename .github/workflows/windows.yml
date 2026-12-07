@@ -3,6 +3,11 @@ name: Windows port
 on:
   pull_request:
     branches: [main]
+    paths:
+      - 'windows/**'
+      - 'Sources/WallCore/Resources/masterpieces.json'
+      - 'Resources/Previews/**'
+      - '.github/workflows/windows.yml' 
   push:
     branches: [windows/port]
   workflow_dispatch:
@@ -44,8 +49,10 @@ jobs:
         with:
           name: EnWallPaper-windows-x64
           path: artifacts/EnWallPaper-windows-x64.zip
+          retention-days: 7
 
       - uses: actions/upload-artifact@v4
         with:
           name: EnWallPaper-render-samples
           path: artifacts/check
+          retention-days: 14

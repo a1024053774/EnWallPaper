@@ -98,7 +98,7 @@ public sealed class WallpaperController
             Language = Settings.CaptionLanguage,
             Scale = Settings.Scale,
         };
-        var caption = ArtworkPicker.CaptionFor(art, Settings.CaptionLanguage == CaptionLanguage.Original && art.TitleZh != null ? CaptionLanguage.ZhHans : Settings.CaptionLanguage);
+        var caption = ArtworkPicker.CaptionFor(art, Settings.CaptionLanguage);
         var renderedFiles = await Task.Run(() =>
         {
             var files = new List<(string Monitor, string File)>();

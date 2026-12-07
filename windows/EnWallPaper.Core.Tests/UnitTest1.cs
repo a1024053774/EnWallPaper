@@ -69,7 +69,9 @@ public class PortedRuleTests
     public void MasterpiecesCatalogueIsSharedAndContainsMacOsBaselineWorks()
     {
         var all = Masterpieces.Load();
-        Assert.Equal(2645, all.Count);
+        var sharedPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../Sources/WallCore/Resources/masterpieces.json"));
+        using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(sharedPath));
+        Assert.Equal(json.RootElement.GetProperty("works").GetArrayLength(), all.Count);
         var starry = all.Single(a => a.Id == "wd:Q45585");
         Assert.Equal("The Starry Night", starry.Title);
         Assert.Equal("Vincent van Gogh", starry.Artist);

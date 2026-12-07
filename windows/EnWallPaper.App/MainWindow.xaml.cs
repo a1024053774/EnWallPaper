@@ -14,12 +14,15 @@ public sealed partial class MainWindow : Window
     internal readonly WallpaperController Controller = new();
     private readonly DispatcherTimer _autoTimer = new() { Interval = TimeSpan.FromMinutes(1) };
     private DateTimeOffset _lastAutomatic = DateTimeOffset.MinValue;
-    private string _status = "就绪 Ready";
+    private string _status = "";
     private ChangeInterval _lastInterval = ChangeInterval.Off;
 
     public MainWindow()
     {
         InitializeComponent();
+        L10n.Chinese = Controller.Settings.ChineseInterface;
+        ApplyLanguage(reload: false);
+        _status = L10n.Chinese ? "就绪" : "Ready";
         _lastAutomatic = Controller.Settings.LastChangeAt != default ? Controller.Settings.LastChangeAt : Controller.History.Count == 0 ? DateTimeOffset.MinValue : Controller.History.Max(h => h.AppliedAt);
         _lastInterval = Controller.Settings.Interval;
         ContentFrame.Navigate(typeof(BrowsePage), Controller);
@@ -28,6 +31,26 @@ public sealed partial class MainWindow : Window
         if (Controller.Settings.OfflinePackWanted) OfflinePack.Shared.Start();
         _autoTimer.Tick += async (_, _) => await AutomaticTick();
         _autoTimer.Start();
+    }
+
+
+    public void ApplyLanguage(bool reload = true)
+    {
+        L10n.Chinese = Controller.Settings.ChineseInterface;
+        BrowseItem.Content = L10n.T("browse");
+        ExhibitionItem.Content = L10n.Chinese ? "展厅" : "Exhibition";
+        HistoryItem.Content = L10n.T("history");
+        SettingsItem.Content = L10n.T("settings");
+        if (!reload) return;
+        var tag = (Nav.SelectedItem as NavigationViewItem)?.Tag as string ?? "browse";
+        var type = tag switch
+        {
+            "exhibition" => typeof(ExhibitionPage),
+            "history" => typeof(HistoryPage),
+            "settings" => typeof(SettingsPage),
+            _ => typeof(BrowsePage),
+        };
+        ContentFrame.Navigate(type, Controller);
     }
 
     private void NavSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -65,7 +88,7 @@ public sealed partial class MainWindow : Window
 
     private async Task ApplyArtworkCoreAsync(Artwork? artwork, bool recordHistory)
     {
-        SetStatus("正在下载并装裱…… Applying");
+        SetStatus(L10n.Chinese ? "正在下载并装裱……" : "Downloading and hanging…");
         try
         {
             var files = await Controller.ApplyAsync(artwork, recordHistory);
@@ -74,11 +97,11 @@ public sealed partial class MainWindow : Window
                 _lastAutomatic = DateTimeOffset.Now;
                 await Controller.ChangeSettingsAsync(SettingsStore.Load() with { LastChangeAt = _lastAutomatic });
             }
-            SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
+            SetStatus(L10n.Chinese ? $"已设置到 {files.Count} 块显示器。" : $"Applied to {files.Count} monitor(s)");
         }
         catch (Exception ex)
         {
-            SetStatus("失败 Failed：" + ex.Message);
+            SetStatus((L10n.Chinese ? "失败：" : "Failed: ") + ex.Message);
         }
     }
 
@@ -102,7 +125,7 @@ public sealed partial class MainWindow : Window
         await _wallpaperGate.WaitAsync();
         try
         {
-            SetStatus(delta < 0 ? "正在恢复上一张…… Previous" : "正在切换下一张…… Next");
+            SetStatus(delta < 0 ? (L10n.Chinese ? "正在恢复上一张……" : "Restoring previous…") : (L10n.Chinese ? "正在切换下一张……" : "Changing to next…"));
             try
             {
                 var files = await Controller.StepAsync(delta);
@@ -111,9 +134,9 @@ public sealed partial class MainWindow : Window
                     _lastAutomatic = DateTimeOffset.Now;
                     await Controller.ChangeSettingsAsync(SettingsStore.Load() with { LastChangeAt = _lastAutomatic });
                 }
-                SetStatus($"已设置到 {files.Count} 块显示器。 Applied to {files.Count} monitor(s)");
+                SetStatus(L10n.Chinese ? $"已设置到 {files.Count} 块显示器。" : $"Applied to {files.Count} monitor(s)");
             }
-            catch (Exception ex) { SetStatus("失败 Failed：" + ex.Message); }
+            catch (Exception ex) { SetStatus((L10n.Chinese ? "失败：" : "Failed: ") + ex.Message); }
         }
         finally { _wallpaperGate.Release(); }
     }

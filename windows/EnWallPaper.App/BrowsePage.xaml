@@ -24,7 +24,7 @@
             <ComboBox x:Name="ArtistBox" Grid.Column="3" Header="画家" SelectionChanged="FiltersChanged" />
             <ComboBox x:Name="CenturyBox" Grid.Column="4" Header="世纪" SelectionChanged="FiltersChanged" />
             <ComboBox x:Name="CountryBox" Grid.Column="5" Header="国家" SelectionChanged="FiltersChanged" />
-            <Button Grid.Column="6" Content="上墙 Apply" Click="ApplyClicked" VerticalAlignment="Bottom" />
+            <Button Grid.Column="6" x:Name="ApplyButton" Content="设为壁纸" Click="ApplyClicked" VerticalAlignment="Bottom" />
         </Grid>
 
         <Grid Grid.Row="1" ColumnSpacing="18">
@@ -40,7 +40,7 @@
                     <TextBlock x:Name="HeroTitle" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" />
                     <TextBlock x:Name="HeroMeta" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                     <TextBlock x:Name="HeroSummary" TextWrapping="Wrap" LineHeight="24" />
-                    <Button x:Name="EditNoteButton" Content="编辑信息 Edit info" Click="EditNoteClicked" HorizontalAlignment="Left" Visibility="Collapsed" />
+                    <Button x:Name="EditNoteButton" Content="编辑信息" Click="EditNoteClicked" HorizontalAlignment="Left" Visibility="Collapsed" />
                     <TextBlock x:Name="LoadStatus" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </ScrollViewer>

@@ -4,10 +4,12 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer Padding="24">
         <StackPanel MaxWidth="760" Spacing="16">
-            <TextBlock Text="设置 Settings" FontSize="28" FontWeight="SemiBold" />
+            <TextBlock x:Name="TitleText" Text="设置" FontSize="28" FontWeight="SemiBold" />
             <ComboBox x:Name="SourceCombo" Header="来源 Source" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="BingMarketCombo" Header="Bing 地区 Market" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="BingMonthCombo" Header="Bing 月份 Month" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
+            <ComboBox x:Name="UiLanguageCombo" Header="界面语言" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
+            <ComboBox x:Name="CaptionLanguageCombo" Header="介绍语言" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="FitCombo" Header="展示方式 Fit" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="LightWallCombo" Header="浅色展墙 Light wall" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="DarkWallCombo" Header="深色展墙 Dark wall" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
@@ -17,13 +19,13 @@
                 <Image x:Name="StylePreview" Stretch="UniformToFill" />
             </Border>
             <StackPanel>
-                <TextBlock Text="画面缩放 Scale" />
+                <TextBlock x:Name="ScaleText" Text="画作大小" />
                 <Slider x:Name="ScaleSlider" Minimum="0.6" Maximum="1.25" StepFrequency="0.1" ValueChanged="ScaleChanged" PointerPressed="ScalePointerPressed" PointerReleased="ScalePointerReleased" PointerCaptureLost="ScalePointerReleased" />
             </StackPanel>
             <ComboBox x:Name="IntervalCombo" Header="自动更换 Interval" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ToggleSwitch x:Name="StartupToggle" Header="开机启动 Launch at login" Toggled="StartupToggled" />
             <TextBox x:Name="SaveFolderBox" Header="原图保存目录 Save folder" TextChanged="SaveFolderChanged" />
-            <Button Content="添加本地图片文件夹 Add local folder" Click="AddLocalFolderClicked" />
+            <Button x:Name="AddFolderButton" Content="添加…" Click="AddLocalFolderClicked" />
             <TextBlock x:Name="LocalFoldersText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             <TextBlock x:Name="OfflineStatus" FontWeight="SemiBold" TextWrapping="Wrap" />
             <Grid ColumnSpacing="8">
@@ -35,9 +37,9 @@
                 <Button x:Name="StopOfflineButton" Grid.Column="1" Content="暂停 Stop" Click="StopOfflineClicked" />
             </Grid>
             <StackPanel x:Name="CachePanel" Spacing="6" />
-            <Button Content="现在换一幅 Apply now" Click="ApplyClicked" />
+            <Button x:Name="ApplyNowButton" Content="现在换一幅" Click="ApplyClicked" />
             <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                Text="展签使用作品原文；名画目录中已有中文标题时显示中文。Caption translation is unavailable on Windows and is not included in this round." />
+                x:Name="CaptionNote" Text="展签使用作品原文或目录中已有的中文标题。" />
         </StackPanel>
     </ScrollViewer>
 </Page>

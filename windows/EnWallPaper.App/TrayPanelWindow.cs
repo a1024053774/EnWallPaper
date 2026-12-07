@@ -64,25 +64,25 @@ public sealed class TrayPanelWindow : Window
         actions.ColumnDefinitions.Add(new ColumnDefinition());
         var previousButton = MakeButton("←", () => _previous()); Grid.SetColumn(previousButton, 0); actions.Children.Add(previousButton);
         var nextButton = MakeButton("→", () => _next()); Grid.SetColumn(nextButton, 1); actions.Children.Add(nextButton);
-        var random = MakeButton("随机", () => _apply()); Grid.SetColumn(random, 2); actions.Children.Add(random);
-        var saveButton = MakeButton("存原图", () => _save()); Grid.SetColumn(saveButton, 3); actions.Children.Add(saveButton);
+        var random = MakeButton(L10n.Chinese ? "随机" : "Random", () => _apply()); Grid.SetColumn(random, 2); actions.Children.Add(random);
+        var saveButton = MakeButton(L10n.Chinese ? "存原图" : "Save", () => _save()); Grid.SetColumn(saveButton, 3); actions.Children.Add(saveButton);
         stack.Children.Add(actions);
 
-        stack.Children.Add(MakeButton("打开主窗口 / Open", () => { HidePanel(); _open(); }));
-        stack.Children.Add(MakeButton("退出 / Quit", () => _quit()));
+        stack.Children.Add(MakeButton(L10n.T("openWindow"), () => { HidePanel(); _open(); }));
+        stack.Children.Add(MakeButton(L10n.T("quit"), () => _quit()));
 
         _loading = true;
-        stack.Children.Add(MakeEnumCombo("来源", Enum.GetValues<SourceID>(), _controller.Settings.Source, v => Change(s => s with { Source = (SourceID)v }, true)));
-        stack.Children.Add(MakeEnumCombo("展示", Enum.GetValues<FitMode>(), _controller.Settings.Fit, v => Change(s => s with { Fit = (FitMode)v })));
-        stack.Children.Add(MakeWallCombo("浅墙 Light", true));
-        stack.Children.Add(MakeWallCombo("深墙 Dark", false));
-        stack.Children.Add(MakeEnumCombo("打光", Enum.GetValues<Lighting>(), _controller.Settings.Lighting, v => Change(s => s with { Lighting = (Lighting)v })));
-        stack.Children.Add(MakeEnumCombo("自动", Enum.GetValues<ChangeInterval>(), _controller.Settings.Interval, v => Change(s => s with { Interval = (ChangeInterval)v })));
+        stack.Children.Add(MakeEnumCombo(L10n.T("sources"), Enum.GetValues<SourceID>(), _controller.Settings.Source, v => Change(s => s with { Source = (SourceID)v }, true)));
+        stack.Children.Add(MakeEnumCombo(L10n.T("display"), Enum.GetValues<FitMode>(), _controller.Settings.Fit, v => Change(s => s with { Fit = (FitMode)v })));
+        stack.Children.Add(MakeWallCombo(L10n.T("wall.light"), true));
+        stack.Children.Add(MakeWallCombo(L10n.T("wall.dark"), false));
+        stack.Children.Add(MakeEnumCombo(L10n.T("lighting"), Enum.GetValues<Lighting>(), _controller.Settings.Lighting, v => Change(s => s with { Lighting = (Lighting)v })));
+        stack.Children.Add(MakeEnumCombo(L10n.T("schedule"), Enum.GetValues<ChangeInterval>(), _controller.Settings.Interval, v => Change(s => s with { Interval = (ChangeInterval)v })));
         _loading = false;
 
         var upNextPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         _upNextPanel = upNextPanel;
-        stack.Children.Add(new TextBlock { Text = "接下来 Up next", FontSize = 11, Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray) });
+        stack.Children.Add(new TextBlock { Text = L10n.Chinese ? "接下来" : "Up next", FontSize = 11, Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray) });
         stack.Children.Add(upNextPanel);
         _ = FillUpNext(upNextPanel);
 
@@ -143,7 +143,7 @@ public sealed class TrayPanelWindow : Window
     private ComboBox MakeWallCombo(string label, bool light)
     {
         var box = new ComboBox { Header = label, HorizontalAlignment = HorizontalAlignment.Stretch };
-        box.Items.Add(new ComboBoxItem { Content = "Auto", Tag = null });
+        box.Items.Add(new ComboBoxItem { Content = L10n.T("style.curated"), Tag = null });
         foreach (var value in Enum.GetValues<GalleryStyle>()) box.Items.Add(new ComboBoxItem { Content = value.ToString(), Tag = value });
         var current = light ? _controller.Settings.LightWall : _controller.Settings.DarkWall;
         box.SelectedItem = current is { } selectedWall

@@ -15,7 +15,7 @@
             </Grid.ColumnDefinitions>
             <TextBox x:Name="SearchBox" PlaceholderText="搜索历史 / Search history" TextChanged="FiltersChanged" />
             <ComboBox x:Name="SourceBox" Grid.Column="1" Header="来源" SelectionChanged="FiltersChanged" />
-            <Button Grid.Column="2" Content="设为壁纸 Apply" Click="ApplyClicked" VerticalAlignment="Bottom" />
+            <Button Grid.Column="2" x:Name="ApplyButton" Content="设为壁纸" Click="ApplyClicked" VerticalAlignment="Bottom" />
         </Grid>
         <ListView x:Name="HistoryList" Grid.Row="1" SelectionMode="Single" DoubleTapped="ItemDoubleTapped">
             <ListView.ItemTemplate>
@@ -32,7 +32,7 @@
                             <TextBlock Text="{Binding Meta}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding Day}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" FontSize="12" />
                         </StackPanel>
-                        <Button Grid.Column="2" Content="删除 Delete" Tag="{Binding}" Click="DeleteClicked" VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Content="删除" Tag="{Binding}" Click="DeleteClicked" VerticalAlignment="Center" />
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>

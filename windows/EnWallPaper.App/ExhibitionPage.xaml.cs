@@ -202,7 +202,10 @@ public sealed partial class ExhibitionPage : Page
             var x = anchorElement.TransformToVisual(viewer).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
             var center = x + anchorElement.ActualWidth / 2;
             var widthScale = anchorPiece.Width <= 0 ? 1 : anchorElement.ActualWidth / anchorPiece.Width;
-            var delta = center + (index - anchorPieceIndex) * piece.Width * widthScale - viewer.ViewportWidth / 2;
+            var logicalDistance = index > anchorPieceIndex
+                ? pieces.Skip(anchorPieceIndex).Take(index - anchorPieceIndex).Sum(p => p.Width) * widthScale
+                : -pieces.Skip(index).Take(anchorPieceIndex - index).Sum(p => p.Width) * widthScale;
+            var delta = center + logicalDistance - viewer.ViewportWidth / 2;
             if (Math.Abs(delta) < 2 && exactIndex >= 0) return;
             viewer.ChangeView(Math.Max(0, viewer.HorizontalOffset + delta), null, null);
             await Task.Delay(120);
