@@ -9,19 +9,81 @@ internal static class SkiaGeometry
 
 internal enum LabelMaterial { Print, Rule, IvoryCard, Acrylic }
 
+
+internal sealed class RichText
+{
+    private readonly List<List<(string Text, TextFont Font)>> _lines = [];
+    public double Height { get; }
+    private readonly double _lineHeight;
+
+    public RichText(IReadOnlyList<(string Text, TextFont Font)> runs, double width, int maxLines)
+    {
+        _lineHeight = runs.Where(r => r.Text.Length > 0).Select(r => r.Font.LineHeight).DefaultIfEmpty(0).Max();
+        var tokens = new List<(string Text, TextFont Font)>();
+        foreach (var (text, font) in runs)
+        {
+            foreach (var part in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (part.Any(c => c >= '一' && c <= '鿿') && part.Length > 4)
+                    tokens.AddRange(part.Select(c => (c.ToString(), font)));
+                else tokens.Add((part, font));
+            }
+        }
+        var line = new List<(string Text, TextFont Font)>();
+        var lineWidth = 0.0;
+        foreach (var token in tokens)
+        {
+            var tokenWidth = token.Font.Width(token.Text);
+            var spaceWidth = line.Count == 0 || token.Text.Length == 1 ? 0 : token.Font.Width(" ");
+            if (line.Count == 0 || lineWidth + spaceWidth + tokenWidth <= width)
+            {
+                lineWidth += spaceWidth + tokenWidth;
+                line.Add(token);
+                continue;
+            }
+            _lines.Add(line);
+            line = [token];
+            lineWidth = tokenWidth;
+            if (_lines.Count == maxLines) break;
+        }
+        if (_lines.Count < maxLines && line.Count > 0) _lines.Add(line);
+        Height = _lines.Count * _lineHeight;
+    }
+
+    public double HeightForLines(int count) => Math.Min(count, _lines.Count) * _lineHeight;
+
+    public void Draw(SKCanvas canvas, float x, float top, int maxLines = int.MaxValue)
+    {
+        var y = top;
+        foreach (var line in _lines.Take(maxLines))
+        {
+            var cursor = x;
+            foreach (var (text, font) in line)
+            {
+                var metrics = font.Font.Metrics;
+                canvas.DrawText(text, cursor, y - metrics.Ascent, font.Font, font.Paint);
+                cursor += (float)font.Width(text) + (float)font.Width(" ");
+            }
+            y += (float)_lineHeight;
+        }
+    }
+}
+
 internal sealed class WallLabelBox : IDisposable
 {
-    private readonly TextFont _artistFont, _titleFont, _bodyFont, _creditFont;
-    private readonly LaidOutText _artist, _title, _body, _credit;
+    private readonly TextFont _artistFont, _titleFont, _dateFont, _bodyFont, _creditFont;
+    private readonly LaidOutText _artist, _body, _credit;
+    private readonly RichText _title;
     private readonly LabelMaterial _material;
     private readonly SKColor _ink;
-    private readonly double _padding;
+    private readonly double _padding, _scale;
     public SizeD Size { get; }
     public double CompactHeight { get; }
 
-    public WallLabelBox(Caption caption, double width, LabelMaterial material, bool darkWall)
+    public WallLabelBox(Caption caption, double width, LabelMaterial material, bool darkWall, double scale)
     {
         _material = material;
+        _scale = scale;
         _ink = material switch
         {
             LabelMaterial.IvoryCard => new SKColor(35, 30, 23),
@@ -29,23 +91,23 @@ internal sealed class WallLabelBox : IDisposable
             _ => darkWall ? new SKColor(236, 231, 221) : new SKColor(30, 29, 27),
         };
         var cjk = string.Join(" ", caption.Artist, caption.Title, caption.Date, caption.Summary, caption.Credit).Any(c => c >= '\u4e00' && c <= '\u9fff');
-        _padding = material is LabelMaterial.IvoryCard or LabelMaterial.Acrylic ? 18 : 0;
-        var ruleInset = material == LabelMaterial.Rule ? 13 : 0;
+        _padding = material is LabelMaterial.IvoryCard or LabelMaterial.Acrylic ? 18 * scale : 0;
+        var ruleInset = material == LabelMaterial.Rule ? 13 * scale : 0;
         var textWidth = width - _padding * 2 - ruleInset;
         var secondary = _ink.WithAlpha(215);
-        _artistFont = new TextFont(11.5, semiBold: true, color: _ink, cjk: cjk);
-        _titleFont = new TextFont(15.5, serif: !cjk, italic: true, color: _ink, cjk: cjk);
-        _bodyFont = new TextFont(10.5, color: secondary, lineSpacing: 2.5, cjk: cjk);
-        _creditFont = new TextFont(8.5, semiBold: true, color: _ink.WithAlpha(153), letterSpacing: .8, cjk: cjk);
+        _artistFont = new TextFont(11.5 * scale, semiBold: true, color: _ink, cjk: cjk);
+        _titleFont = new TextFont(15.5 * scale, serif: !cjk, italic: true, color: _ink, cjk: cjk);
+        _dateFont = new TextFont(15.5 * scale, serif: !cjk, italic: false, color: _ink, cjk: cjk);
+        _bodyFont = new TextFont(10.5 * scale, color: secondary, lineSpacing: 2.5 * scale, cjk: cjk);
+        _creditFont = new TextFont(8.5 * scale, semiBold: true, color: _ink.WithAlpha(153), letterSpacing: .8 * scale, cjk: cjk);
         _artist = WallText.Layout(caption.Artist ?? "", _artistFont, textWidth, 2);
-        var title = caption.Title + (caption.Date is { Length: > 0 } d ? ", " + d : "");
-        _title = WallText.Layout(title, _titleFont, textWidth, 3);
+        _title = new RichText([(caption.Title, _titleFont), (caption.Date is { Length: > 0 } d ? ", " + d : "", _dateFont)], textWidth, 3);
         _body = WallText.Layout(caption.Summary ?? "", _bodyFont, textWidth, 8);
         _credit = WallText.Layout((caption.Credit ?? "").ToUpperInvariant(), _creditFont, textWidth, 2);
-        var content = (_artist.Lines.Count > 0 ? _artist.Height + 3 : 0) + _title.Height +
-            (_body.Lines.Count > 0 ? 10 + _body.Height : 0) + (_credit.Lines.Count > 0 ? 10 + _credit.Height : 0);
+        var content = (_artist.Lines.Count > 0 ? _artist.Height + 3 * scale : 0) + _title.Height +
+            (_body.Lines.Count > 0 ? 10 * scale + _body.Height : 0) + (_credit.Lines.Count > 0 ? 10 * scale + _credit.Height : 0);
         Size = new SizeD(width, content + _padding * 2);
-        CompactHeight = (_artist.Lines.Count > 0 ? _artist.Height + 3 : 0) + Math.Min(2, _title.Lines.Count) * _titleFont.LineHeight + _padding * 2;
+        CompactHeight = (_artist.Lines.Count > 0 ? _artist.Height + 3 * scale : 0) + _title.HeightForLines(2) + _padding * 2;
     }
 
     public void Draw(SKCanvas canvas, RectD rect, double canvasHeight, bool compact = false)
@@ -68,17 +130,17 @@ internal sealed class WallLabelBox : IDisposable
         }
         var x = r.Left + (float)_padding + (_material == LabelMaterial.Rule ? 13 : 0);
         var y = r.Top + (float)_padding;
-        if (_artist.Lines.Count > 0) { _artist.Draw(canvas, x, y); y += (float)(_artist.Height + 3); }
-        var titleLines = compact ? Math.Min(2, _title.Lines.Count) : _title.Lines.Count;
-        _title.Draw(canvas, x, y, titleLines); y += (float)(titleLines * _titleFont.LineHeight);
+        if (_artist.Lines.Count > 0) { _artist.Draw(canvas, x, y); y += (float)(_artist.Height + 3 * _scale); }
+        var titleLines = compact ? 2 : int.MaxValue;
+        _title.Draw(canvas, x, y, titleLines); y += (float)_title.HeightForLines(titleLines);
         if (compact) return;
-        if (_body.Lines.Count > 0) { y += 10; _body.Draw(canvas, x, y); y += (float)_body.Height; }
-        if (_credit.Lines.Count > 0 && _credit.Lines[0].Length > 0) { y += 10; _credit.Draw(canvas, x, y); }
+        if (_body.Lines.Count > 0) { y += (float)(10 * _scale); _body.Draw(canvas, x, y); y += (float)_body.Height; }
+        if (_credit.Lines.Count > 0 && _credit.Lines[0].Length > 0) { y += (float)(10 * _scale); _credit.Draw(canvas, x, y); }
     }
 
     public void Dispose()
     {
-        _artistFont.Dispose(); _titleFont.Dispose(); _bodyFont.Dispose(); _creditFont.Dispose();
+        _artistFont.Dispose(); _titleFont.Dispose(); _dateFont.Dispose(); _bodyFont.Dispose(); _creditFont.Dispose();
     }
 }
 
@@ -98,7 +160,7 @@ public static class GalleryRenderer
         var dark = recipe.Wall.Luminance < .18;
 
         var labelWidth = Math.Min(Math.Max(wallRect.Width * .16, 210), 290) * Math.Min(u, 1.15);
-        using var label = position == CaptionPosition.Off ? null : new WallLabelBox(caption, labelWidth, recipe.Label, dark);
+        using var label = position == CaptionPosition.Off ? null : new WallLabelBox(caption, labelWidth, recipe.Label, dark, u);
         var metrics = label == null ? null : new Hanger.LabelMetrics(label.Size.Width, label.Size.Height, label.CompactHeight);
         var aspect = (double)art.Width / art.Height;
 
@@ -359,7 +421,7 @@ internal static class LightingRenderer
         var ar = artOuter.ToTop(h);
         switch (lighting)
         {
-            case Lighting.Wash: Wash(canvas, wall, scale); break;
+            case Lighting.Wash: Wash(canvas, wall, ar, scale, dark); break;
             case Lighting.Spot: Spot(canvas, wall, ar, scale, 1, null, new SKColor(255,226,184), dark); break;
             case Lighting.PictureLight:
             {
@@ -409,13 +471,13 @@ internal static class LightingRenderer
                 DrawTrack(canvas, wall, [(float)ar.MidX], scale);
                 break;
             }
-            case Lighting.Vault: Linear(canvas, 0, 0, 0, (float)h, new SKColor(255,230,190,75), new SKColor(255,230,190,0)); break;
+            case Lighting.Vault: VaultLight(canvas, wall, scale, dark, 1); break;
             case Lighting.DarkSpot: Spot(canvas, wall, ar, scale, .78f, dark ? .84f : .74f, new SKColor(255,215,179), dark); break;
             case Lighting.SideWindow: SideWindowLight(canvas, wall, ar, scale, dark); break;
-            case Lighting.Luminous: Radial(canvas, ar.MidX, ar.MidY, ar.Width * 1.05f, new SKColor(255,250,230,85), new SKColor(255,250,230,0)); break;
+            case Lighting.Luminous: LuminousLight(canvas, wall, scale, dark); break;
             case Lighting.Candle: CandleLight(canvas, wall, ar, scale, dark); break;
-            case Lighting.Cove: GradientRect(canvas, wall, new SKColor(255,245,225,85), new SKColor(255,245,225,0), 0, h * .35); break;
-            case Lighting.Hybrid: Draw(canvas, wall, artOuter, Lighting.Vault, scale, dark); Draw(canvas, wall, artOuter, Lighting.Spot, scale, dark); break;
+            case Lighting.Cove: CoveLight(canvas, wall, scale, dark); break;
+            case Lighting.Hybrid: VaultLight(canvas, wall, scale, dark, .55); Spot(canvas, wall, ar, scale, 1.05f, dark ? .40f : .30f, new SKColor(255,236,219), dark); break;
         }
     }
 
@@ -459,7 +521,8 @@ internal static class LightingRenderer
         var uf = (float)u;
         var hoodW = Math.Clamp(outer.Width * .46f, 96 * uf, 420 * uf);
         var hoodH = 11 * uf;
-        var arm = Math.Max(6 * uf, Math.Min(outer.Height * .075f, 32 * uf));
+        var room = Math.Max(0, outer.Top - 42 * uf);
+        var arm = Math.Max(6 * uf, Math.Min(Math.Min(outer.Height * .075f, room - 22 * uf), 52 * uf));
         var x = outer.MidX;
         var hoodY = outer.Top - arm - hoodH;
         using var brass = new SKPaint { Color = new SKColor(184, 146, 74), IsAntialias = true };
@@ -467,7 +530,7 @@ internal static class LightingRenderer
         canvas.DrawRect(x - 2 * uf, hoodY - 4 * uf, 4 * uf, arm + 4 * uf, dark);
         canvas.DrawRoundRect(x - hoodW / 2, hoodY, hoodW, hoodH, 5 * uf, 5 * uf, brass);
         canvas.DrawRoundRect(x - hoodW / 2, hoodY + hoodH - 2.2f * uf, hoodW, 2.2f * uf, 2 * uf, 2 * uf, dark);
-        Radial(canvas, x, hoodY + hoodH, hoodW * .62f, new SKColor(255, 226, 184, 60), new SKColor(255, 226, 184, 0));
+        EllipseScreen(canvas, x, hoodY - 1 * uf, hoodW * .62f, 34 * uf, new SKColor(255, 226, 184, 56), new SKColor(255, 226, 184, 0));
     }
 
     private static void DrawSkylight(SKCanvas canvas, RectD wall, SKRect outer, double u)
@@ -622,6 +685,30 @@ internal static class LightingRenderer
         PaintThroughMask(canvas, wallRect, wallRect, core, tint.WithAlpha(61), SKBlendMode.Screen, art);
         PaintThroughMask(canvas, wallRect, art, core, tint.WithAlpha(153), SKBlendMode.SoftLight);
         PaintThroughMask(canvas, wallRect, art, core, tint.WithAlpha(23), SKBlendMode.Screen);
+        var lensY = (float)CeilingY(wall, scale) + 50 * (float)scale;
+        using var beams = CreateMask(wallRect, 9 * (float)scale, false, m =>
+        {
+            foreach (var x in xs)
+            {
+                var bottomY = Math.Min(art.MidY, art.Bottom - art.Height * .35f);
+                var half = Math.Min(rx * .85f, art.Width / n * .5f + 30 * (float)scale);
+                using var path = new SKPath();
+                path.MoveTo(x - 7 * (float)scale, lensY);
+                path.LineTo(x + 7 * (float)scale, lensY);
+                path.LineTo(x + half, bottomY);
+                path.LineTo(x - half, bottomY);
+                path.Close();
+                m.Save();
+                m.ClipPath(path);
+                using var beamPaint = new SKPaint
+                {
+                    Shader = SKShader.CreateLinearGradient(new SKPoint(0, lensY), new SKPoint(0, bottomY), [SKColors.White, new SKColor(255,255,255,0)], SKShaderTileMode.Clamp)
+                };
+                m.DrawRect(wallRect, beamPaint);
+                m.Restore();
+            }
+        });
+        PaintThroughMask(canvas, wallRect, wallRect, beams, tint.WithAlpha((byte)(255 * (dark ? .16 : .15))), SKBlendMode.Screen);
         DrawTrack(canvas, wall, xs, scale);
     }
 
@@ -680,23 +767,98 @@ internal static class LightingRenderer
         canvas.Restore();
     }
 
-    private static void Wash(SKCanvas canvas, RectD wall, double scale)
+    private static void Wash(SKCanvas canvas, RectD wall, SKRect outer, double scale, bool dark)
     {
-        var width = (float)wall.Width;
-        var height = (float)wall.Height;
+        var wallRect = wall.ToTop(wall.Height);
+        var width = wallRect.Width;
+        var height = wallRect.Height;
+        var uf = (float)scale;
+        var ceiling = (float)CeilingY(wall, scale) - 9 * uf;
         var count = Math.Max(3, (int)Math.Round(width / (300 * scale)));
         var step = width / count;
-        for (var i = 0; i < count; i++)
+        var xs = Enumerable.Range(0, count).Select(i => step * (i + .5f)).ToArray();
+        using var scallops = CreateMask(wallRect, 26 * uf, false, m =>
         {
-            var x = step * (i + .5f);
-            Radial(canvas, x, 0, step * 1.05f, new SKColor(255, 244, 220, 72), new SKColor(255, 244, 220, 0));
-        }
-        using var p = new SKPaint
+            using var paint = new SKPaint { Color = SKColors.White, IsAntialias = true };
+            foreach (var x in xs)
+            {
+                var r = new SKRect(x - step * .62f, ceiling - height * .20f, x + step * .62f, ceiling + height * 1.05f);
+                m.DrawOval(r, paint);
+            }
+        });
+        var soft = new SKColor(255, 239, 212);
+        PaintThroughMask(canvas, wallRect, wallRect, scallops, soft.WithAlpha((byte)(255 * (dark ? .16 : .20))), SKBlendMode.Screen, outer);
+        PaintThroughMask(canvas, wallRect, outer, scallops, soft.WithAlpha(56), SKBlendMode.SoftLight);
+        using (var p = new SKPaint
         {
-            Shader = SKShader.CreateLinearGradient(new SKPoint(0, height * .35f), new SKPoint(0, height), [new SKColor(0, 0, 0, 0), new SKColor(20, 15, 10, 45)], SKShaderTileMode.Clamp),
+            Shader = SKShader.CreateLinearGradient(new SKPoint(0, height * .35f), new SKPoint(0, height),
+                [new SKColor(0, 0, 0, 0), (dark ? new SKColor(5,5,5) : new SKColor(34,29,24)).WithAlpha((byte)(255 * (dark ? .38 : .26)))],
+                [.35f, 1], SKShaderTileMode.Clamp),
             BlendMode = SKBlendMode.Multiply,
-        };
-        canvas.DrawRect(new SKRect(0, 0, width, height), p);
+        }) canvas.DrawRect(wallRect, p);
+        foreach (var x in xs)
+        {
+            var trimY = ceiling + 9 * uf - 4 * uf;
+            using var trimPaint = new SKPaint { Color = new SKColor(dark ? (byte)42 : (byte)201, dark ? (byte)42 : (byte)197, dark ? (byte)44 : (byte)190), IsAntialias = true };
+            using var lampPaint = new SKPaint { Color = new SKColor(255, 242, 218), IsAntialias = true };
+            canvas.DrawOval(new SKRect(x - 13 * uf, trimY, x + 13 * uf, trimY + 4.5f * uf), trimPaint);
+            canvas.DrawOval(new SKRect(x - 8 * uf, trimY + 1.2f * uf, x + 8 * uf, trimY + 3.3f * uf), lampPaint);
+            EllipseScreen(canvas, x, trimY + 1 * uf, 34 * uf, 16 * uf, soft.WithAlpha(115), soft.WithAlpha(0));
+        }
+    }
+
+    private static void LinearEx(SKCanvas canvas, SKRect rect, SKPoint start, SKPoint end, SKColor[] colors, float[] positions, SKBlendMode blend)
+    {
+        using var paint = new SKPaint { Shader = SKShader.CreateLinearGradient(start, end, colors, positions, SKShaderTileMode.Clamp), BlendMode = blend };
+        canvas.DrawRect(rect, paint);
+    }
+
+    private static void EllipseScreen(SKCanvas canvas, float x, float y, float rx, float ry, SKColor inner, SKColor outer)
+    {
+        canvas.Save();
+        canvas.Translate(x, y);
+        canvas.Scale(1, ry / rx);
+        using var paint = new SKPaint { Shader = SKShader.CreateRadialGradient(new SKPoint(0, 0), rx, [inner, outer], SKShaderTileMode.Clamp), BlendMode = SKBlendMode.Screen };
+        canvas.DrawPaint(paint);
+        canvas.Restore();
+    }
+
+    private static void VaultLight(SKCanvas canvas, RectD wall, double scale, bool dark, double strength)
+    {
+        var rect = wall.ToTop(wall.Height);
+        var ceiling = (float)CeilingY(wall, scale) - 9 * (float)scale;
+        var day = new SKColor(255, 247, 240);
+        LinearEx(canvas, rect, new SKPoint(0, ceiling), new SKPoint(0, rect.Bottom),
+            [day.WithAlpha((byte)(255 * (dark ? .20 : .26) * strength)), day.WithAlpha((byte)(255 * .06 * strength)), day.WithAlpha(0)], [0, .45f, 1], SKBlendMode.Screen);
+        LinearEx(canvas, rect, new SKPoint(0, ceiling), new SKPoint(0, rect.Bottom),
+            [new SKColor(0,0,0,0), new SKColor(30,28,26).WithAlpha((byte)(255 * (dark ? .30 : .20) * strength))], [.4f, 1], SKBlendMode.Multiply);
+        EllipseScreen(canvas, rect.MidX, ceiling, rect.Width * .7f, 60 * (float)scale, day.WithAlpha((byte)(255 * .22 * strength)), day.WithAlpha(0));
+    }
+
+    private static void LuminousLight(SKCanvas canvas, RectD wall, double scale, bool dark)
+    {
+        var rect = wall.ToTop(wall.Height);
+        var ceiling = (float)CeilingY(wall, scale) - 9 * (float)scale;
+        var white = new SKColor(255, 255, 253);
+        using (var fill = new SKPaint { Color = white.WithAlpha((byte)(255 * (dark ? .05 : .07))), BlendMode = SKBlendMode.Screen }) canvas.DrawRect(rect, fill);
+        LinearEx(canvas, rect, new SKPoint(0, ceiling), new SKPoint(0, ceiling + 140 * (float)scale), [white.WithAlpha(51), white.WithAlpha(0)], [0, 1], SKBlendMode.Screen);
+        LinearEx(canvas, rect, new SKPoint(0, ceiling), new SKPoint(0, rect.Bottom), [new SKColor(0,0,0,0), new SKColor(30,28,26).WithAlpha(31)], [.6f, 1], SKBlendMode.Multiply);
+        using var lip = new SKPaint { Color = white.WithAlpha(217) };
+        canvas.DrawRect(0, ceiling + 6 * (float)scale, rect.Width, 3 * (float)scale, lip);
+    }
+
+    private static void CoveLight(SKCanvas canvas, RectD wall, double scale, bool dark)
+    {
+        var rect = wall.ToTop(wall.Height);
+        var ceiling = (float)CeilingY(wall, scale) - 9 * (float)scale;
+        var warm = new SKColor(255, 220, 190);
+        LinearEx(canvas, rect, new SKPoint(0, ceiling), new SKPoint(0, rect.Height * .2f),
+            [warm.WithAlpha((byte)(255 * (dark ? .30 : .28))), warm.WithAlpha(20), warm.WithAlpha(0)], [0, .5f, 1], SKBlendMode.Screen);
+        LinearEx(canvas, rect, new SKPoint(0, ceiling), new SKPoint(0, rect.Bottom),
+            [new SKColor(0,0,0,0), (dark ? new SKColor(5,5,5) : new SKColor(34,29,24)).WithAlpha((byte)(255 * (dark ? .36 : .26)))], [.4f, 1], SKBlendMode.Multiply);
+        using var shadow = new SKPaint { Color = new SKColor(0, 0, 0, 64) };
+        canvas.DrawRect(0, ceiling + 5 * (float)scale, rect.Width, 2 * (float)scale, shadow);
+        EllipseScreen(canvas, rect.MidX, ceiling + 6 * (float)scale, rect.Width * .75f, 30 * (float)scale, warm.WithAlpha(89), warm.WithAlpha(0));
     }
 
     private static void GradientRect(SKCanvas canvas, RectD wall, SKColor a, SKColor b, double y0, double y1)

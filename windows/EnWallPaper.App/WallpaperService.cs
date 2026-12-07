@@ -71,9 +71,8 @@ public sealed class WallpaperController
         var light = Settings.Lighting == Lighting.Auto ? pick.Lighting : Settings.Lighting;
         using var wallpaper = new DesktopWallpaper();
         var applied = new List<string>();
-        var monitors = MonitorInfo.All();
-        var count = wallpaper.GetMonitorDevicePathCount();
-        var jobs = new List<(string Monitor, int Width, int Height, double Scale)>();
+                var count = wallpaper.GetMonitorDevicePathCount();
+        var jobs = new List<(string Monitor, int Width, int Height, double Scale, double TopInset, double BottomInset)>();
         for (uint i = 0; i < count; i++)
         {
             var monitor = wallpaper.GetMonitorDevicePathAt(i);
@@ -83,8 +82,12 @@ public sealed class WallpaperController
             if (rect.Right <= rect.Left || rect.Bottom <= rect.Top) continue;
             var width = rect.Right - rect.Left;
             var height = rect.Bottom - rect.Top;
-            var scale = MonitorMatcher.ScaleFor(new RectD(rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top), monitors.Select(m => (m.Frame, m.Scale)).ToArray());
-            jobs.Add((monitor, width, height, scale));
+            var monitorHandle = MonitorInfo.MonitorFromRectangle(rect);
+            var scale = MonitorInfo.ScaleFor(monitorHandle);
+            var work = MonitorInfo.WorkArea(monitorHandle);
+            var insets = MonitorMatcher.WorkAreaInsets(new RectD(rect.Left, rect.Top, width, height),
+                new RectD(work.Left, work.Top, work.Right - work.Left, work.Bottom - work.Top), scale);
+            jobs.Add((monitor, width, height, scale, insets.Top, insets.Bottom));
         }
         var options = new ApplyOptions
         {
@@ -101,7 +104,7 @@ public sealed class WallpaperController
             var files = new List<(string Monitor, string File)>();
             foreach (var job in jobs)
             {
-                using var rendered = Composer.Render(bitmap, new CanvasSpec(new SizeD(job.Width / job.Scale, job.Height / job.Scale), job.Scale), options, caption);
+                using var rendered = Composer.Render(bitmap, new CanvasSpec(new SizeD(job.Width / job.Scale, job.Height / job.Scale), job.Scale, job.TopInset, job.BottomInset), options, caption);
                 files.Add((job.Monitor, Composer.SaveJpeg(rendered, AppPaths.Rendered)));
             }
             return files;
@@ -190,23 +193,33 @@ public sealed class WallpaperController
 
 internal static class MonitorInfo
 {
-    public static IReadOnlyList<(string Device, RectD Frame, double Scale)> All()
+    public static nint MonitorFromRectangle(RECT rect) => MonitorFromRect(ref rect, 2);
+
+    public static double ScaleFor(nint monitor)
     {
-        var result = new List<(string, RectD, double)>();
-        bool Callback(nint hMonitor, nint hdc, nint rect, nint data)
-        {
-            GetDpiForMonitor(hMonitor, 0, out var x, out _);
-            var frame = rect == 0 ? new RectD(0, 0, 0, 0) : Marshal.PtrToStructure<RECT>(rect) is { } r ? new RectD(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top) : new RectD(0, 0, 0, 0);
-            result.Add(("", frame, Math.Max(1.0, x / 96.0)));
-            return true;
-        }
-        EnumDisplayMonitors(0, 0, Callback, 0);
-        return result;
+        GetDpiForMonitor(monitor, 0, out var x, out _);
+        return Math.Max(1.0, x / 96.0);
     }
 
-    private delegate bool MonitorEnumProc(nint hMonitor, nint hdcMonitor, nint lprcMonitor, nint dwData);
-    [DllImport("user32.dll")] private static extern bool EnumDisplayMonitors(nint hdc, nint lprcClip, MonitorEnumProc lpfnEnum, nint dwData);
+    public static RECT WorkArea(nint monitor)
+    {
+        var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
+        GetMonitorInfo(monitor, ref info);
+        return info.Work;
+    }
+
+    [DllImport("user32.dll")] private static extern nint MonitorFromRect(ref RECT lprc, uint flags);
+    [DllImport("user32.dll")] private static extern bool GetMonitorInfo(nint hMonitor, ref MONITORINFO info);
     [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(nint hmonitor, int dpiType, out uint dpiX, out uint dpiY);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MONITORINFO
+    {
+        public int Size;
+        public RECT Monitor;
+        public RECT Work;
+        public uint Flags;
+    }
 }
 
 internal sealed class DesktopWallpaper : IDisposable

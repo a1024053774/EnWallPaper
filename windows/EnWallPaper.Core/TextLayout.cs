@@ -7,6 +7,7 @@ internal sealed class TextFont : IDisposable
     public SKFont Font { get; }
     public SKPaint Paint { get; }
     public double LineHeight { get; }
+    public double LetterSpacing { get; }
 
     public TextFont(double size, bool serif = false, bool italic = false, bool semiBold = false, SKColor? color = null, double lineSpacing = 0, double letterSpacing = 0, bool cjk = false)
     {
@@ -16,13 +17,14 @@ internal sealed class TextFont : IDisposable
         var style = new SKFontStyle(semiBold ? SKFontStyleWeight.SemiBold : SKFontStyleWeight.Normal, SKFontStyleWidth.Normal,
             italic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright);
         var typeface = SKTypeface.FromFamilyName(family, style) ?? SKTypeface.Default;
-        Font = new SKFont { Size = (float)size, Typeface = typeface, Edging = SKFontEdging.Antialias, Hinting = SKFontHinting.Normal };
+        Font = new SKFont { Size = (float)size, Typeface = typeface, Edging = SKFontEdging.Antialias, Hinting = SKFontHinting.Normal, Subpixel = true };
+        LetterSpacing = letterSpacing;
         Paint = new SKPaint { Color = color ?? SKColors.Black, IsAntialias = true };
         var metrics = Font.Metrics;
         LineHeight = Math.Ceiling(-metrics.Ascent + metrics.Descent + metrics.Leading + lineSpacing);
     }
 
-    public double Width(string text) => Font.MeasureText(text, Paint);
+    public double Width(string text) => Font.MeasureText(text, Paint) + Math.Max(0, text.Length - 1) * LetterSpacing;
 
     public void Dispose()
     {
@@ -52,7 +54,17 @@ internal sealed class LaidOutText : IDisposable
         {
             // y is the baseline; ascent is negative.
             var m = _font.Font.Metrics;
-            canvas.DrawText(line, x, y - m.Ascent, _font.Font, _font.Paint);
+            if (_font.LetterSpacing == 0) canvas.DrawText(line, x, y - m.Ascent, _font.Font, _font.Paint);
+            else
+            {
+                var cursor = x;
+                foreach (var ch in line)
+                {
+                    var glyph = ch.ToString();
+                    canvas.DrawText(glyph, cursor, y - m.Ascent, _font.Font, _font.Paint);
+                    cursor += (float)(_font.Font.MeasureText(glyph, _font.Paint) + _font.LetterSpacing);
+                }
+            }
             y += (float)_font.LineHeight;
         }
     }

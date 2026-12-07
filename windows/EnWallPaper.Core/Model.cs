@@ -38,6 +38,14 @@ public enum SourceID
 
 public static class MonitorMatcher
 {
+
+    public static (double Top, double Bottom) WorkAreaInsets(RectD frame, RectD work, double scale)
+    {
+        var top = Math.Max(28, (work.MinY - frame.MinY) / scale);
+        var bottom = Math.Max(24, (frame.MaxY - work.MaxY) / scale);
+        return (top, bottom);
+    }
+
     public static double ScaleFor(RectD wallpaperRect, IReadOnlyList<(RectD Frame, double Scale)> monitors)
     {
         var bestScale = 1.0;

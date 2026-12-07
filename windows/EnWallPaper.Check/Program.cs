@@ -43,26 +43,37 @@ static string Save(SKBitmap bitmap, string directory, string name)
     return path;
 }
 
-static void CompareSheets(string windowsDir, string referenceDir, string outFile, string prefix, IEnumerable<string> names)
+static string LowerCamel(string name) => char.ToLowerInvariant(name[0]) + name[1..];
+
+static void CompareSheet(string windowsDir, string referenceDir, string outFile, IEnumerable<string> fileNames)
 {
-    const int w = 756, h = 491, pad = 18, label = 24;
-    var rows = names.Count();
-    using var sheet = new SKBitmap(w * 2 + pad * 3, (h + label + pad) * rows + pad, SKColorType.Rgba8888, SKAlphaType.Premul);
+    const int pad = 18, label = 24;
+    var rows = new List<(string Name, SKBitmap? Reference, SKBitmap? Windows, int CellW, int CellH)>();
+    foreach (var name in fileNames)
+    {
+        var referencePath = Path.Combine(referenceDir, name + ".jpg");
+        var windowsPath = Path.Combine(windowsDir, name + ".jpg");
+        var reference = File.Exists(referencePath) ? SKBitmap.Decode(referencePath) : null;
+        var windows = File.Exists(windowsPath) ? SKBitmap.Decode(windowsPath) : null;
+        var source = reference ?? windows;
+        if (source == null) continue;
+        rows.Add((name, reference, windows, source.Width / 2, source.Height / 2));
+    }
+    var width = rows.Max(r => r.CellW) * 2 + pad * 3;
+    var height = rows.Sum(r => r.CellH + label + pad) + pad;
+    using var sheet = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
     using var canvas = new SKCanvas(sheet);
     canvas.Clear(new SKColor(28, 28, 28));
     using var font = new SKFont { Size = 15 };
     using var textPaint = new SKPaint { Color = SKColors.White, IsAntialias = true };
     var y = pad;
-    foreach (var name in names)
+    foreach (var row in rows)
     {
-        var refPath = Path.Combine(referenceDir, $"{prefix}-{name.ToLowerInvariant()}.jpg");
-        var winPath = Path.Combine(windowsDir, $"{prefix}-{name}.jpg");
-        using var reference = File.Exists(refPath) ? SKBitmap.Decode(refPath) : null;
-        using var windows = File.Exists(winPath) ? SKBitmap.Decode(winPath) : null;
-        if (reference != null) canvas.DrawBitmap(reference, new SKRect(pad, y + label, pad + w, y + label + h), new SKSamplingOptions(SKCubicResampler.Mitchell));
-        if (windows != null) canvas.DrawBitmap(windows, new SKRect(pad * 2 + w, y + label, pad * 2 + w * 2, y + label + h), new SKSamplingOptions(SKCubicResampler.Mitchell));
-        canvas.DrawText($"{name}: macOS reference | Windows", pad, y + 17, font, textPaint);
-        y += h + label + pad;
+        if (row.Reference != null) canvas.DrawBitmap(row.Reference, new SKRect(pad, y + label, pad + row.CellW, y + label + row.CellH), new SKSamplingOptions(SKCubicResampler.Mitchell));
+        if (row.Windows != null) canvas.DrawBitmap(row.Windows, new SKRect(pad * 2 + row.CellW, y + label, pad * 2 + row.CellW * 2, y + label + row.CellH), new SKSamplingOptions(SKCubicResampler.Mitchell));
+        canvas.DrawText($"{row.Name}: macOS reference | Windows", pad, y + 17, font, textPaint);
+        y += row.CellH + label + pad;
+        row.Reference?.Dispose(); row.Windows?.Dispose();
     }
     Directory.CreateDirectory(Path.GetDirectoryName(outFile)!);
     using var image = SKImage.FromBitmap(sheet);
@@ -98,13 +109,14 @@ switch (command)
             [GalleryStyle.Forest] = monet, [GalleryStyle.Dove] = cranach, [GalleryStyle.Oak] = wave,
             [GalleryStyle.Brinjal] = starry, [GalleryStyle.Rijks] = cranach, [GalleryStyle.Walnut] = cranach,
         };
+        var names = new Dictionary<Artwork, string> { [monet] = "monet", [cranach] = "cranach", [starry] = "starry", [wave] = "wave" };
         foreach (var tone in Enum.GetValues<WallTone>())
         foreach (var style in GalleryStyles.Styles(tone))
         {
             var art = byStyle[style];
             using var bitmap = await BitmapForAsync(art);
             var rendered = Composer.Render(bitmap, canvas, new ApplyOptions { Fit = FitMode.Matte, Style = style, Lighting = Lighting.Auto, Position = CaptionPosition.BottomRight, Scale = 1 }, CaptionFor(art));
-            Console.WriteLine(Save(rendered, outDir, $"wall-{style}.jpg"));
+            Console.WriteLine(Save(rendered, outDir, $"{tone.ToString().ToLowerInvariant()}-{LowerCamel(style.ToString())}-{names[art]}.jpg"));
         }
         break;
     }
@@ -115,22 +127,35 @@ switch (command)
         foreach (var light in Enum.GetValues<Lighting>().Where(l => l != Lighting.Auto))
         {
             var rendered = Composer.Render(bitmap, canvas, new ApplyOptions { Fit = FitMode.Matte, Style = GalleryStyle.Slate, Lighting = light, Position = CaptionPosition.BottomRight, Scale = 1 }, CaptionFor(art));
-            Console.WriteLine(Save(rendered, outDir, $"light-{light}.jpg"));
+            Console.WriteLine(Save(rendered, outDir, $"lamp-{LowerCamel(light.ToString())}-starry.jpg"));
         }
         break;
     }
     case "compare":
     {
-        var refs = new[]
-        {
-            Path.Combine(Environment.CurrentDirectory, "Resources", "Previews"),
-            Path.Combine(Environment.CurrentDirectory, "..", "Resources", "Previews"),
-            Path.Combine(Environment.CurrentDirectory, "..", "..", "Resources", "Previews"),
-        }.FirstOrDefault(Directory.Exists) ?? Path.Combine(Environment.CurrentDirectory, "Resources", "Previews");
-        CompareSheets(outDir, refs, Path.Combine(outDir, "compare-walls.jpg"), "wall", Enum.GetNames<GalleryStyle>());
-        CompareSheets(outDir, refs, Path.Combine(outDir, "compare-lights.jpg"), "light", Enum.GetNames<Lighting>().Where(n => n != "Auto"));
+        var refs = args.Length > 2 ? args[2] : Path.Combine(Environment.CurrentDirectory, "Resources", "Previews");
+        var referenceFiles = Directory.Exists(refs) ? Directory.GetFiles(refs, "*.jpg").Select(Path.GetFileNameWithoutExtension).Where(n => n != "_sheet").Cast<string>().OrderBy(n => n).ToArray() : [];
+        CompareSheet(outDir, refs, Path.Combine(outDir, "compare-walls.jpg"), referenceFiles.Where(n => n.StartsWith("light-") || n.StartsWith("dark-")));
+        CompareSheet(outDir, refs, Path.Combine(outDir, "compare-lights.jpg"), referenceFiles.Where(n => n.StartsWith("lamp-")));
+        CompareSheet(outDir, refs, Path.Combine(outDir, "compare-extra.jpg"), referenceFiles.Where(n => !n.StartsWith("light-") && !n.StartsWith("dark-") && !n.StartsWith("lamp-")));
         Console.WriteLine(Path.Combine(outDir, "compare-walls.jpg"));
         Console.WriteLine(Path.Combine(outDir, "compare-lights.jpg"));
+        Console.WriteLine(Path.Combine(outDir, "compare-extra.jpg"));
+        break;
+    }
+    case "extras":
+    {
+        async Task RenderExtra(string name, Artwork art, CanvasSpec spec, GalleryStyle style, CaptionPosition pos, double scale)
+        {
+            using var bitmap = await BitmapForAsync(art);
+            var rendered = Composer.Render(bitmap, spec, new ApplyOptions { Fit = FitMode.Matte, Style = style, Lighting = Lighting.Auto, Position = pos, Scale = scale }, CaptionFor(art));
+            Console.WriteLine(Save(rendered, outDir, name + ".jpg"));
+        }
+        await RenderExtra("scale-60-cranach", cranach, canvas, GalleryStyle.Linen, CaptionPosition.BottomRight, .6);
+        await RenderExtra("scale-125-cranach", cranach, canvas, GalleryStyle.Linen, CaptionPosition.BottomRight, 1.25);
+        await RenderExtra("portrait-screen", monet, new CanvasSpec(new SizeD(1080, 1920), 1, 33, 70), GalleryStyle.WhiteCube, CaptionPosition.BottomRight, 1);
+        await RenderExtra("ultrawide", cranach, new CanvasSpec(new SizeD(3440, 1440), 1, 33, 70), GalleryStyle.Salon, CaptionPosition.TopLeft, 1);
+        await RenderExtra("below-label", cranach, canvas, GalleryStyle.Darkroom, CaptionPosition.BottomCenter, 1);
         break;
     }
     case "countries":

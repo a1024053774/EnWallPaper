@@ -93,3 +93,36 @@ public class JsonFileStoreTests
         finally { Directory.Delete(dir, true); }
     }
 }
+
+public class WorkAreaInsetsTests
+{
+    [Fact]
+    public void BottomTaskbarProducesBottomInsetWithoutCoveringLabel()
+    {
+        var frame = new RectD(0, 0, 1920, 1080);
+        var work = new RectD(0, 0, 1920, 1032);
+        var (top, bottom) = MonitorMatcher.WorkAreaInsets(frame, work, 1);
+        Assert.Equal(28, top);
+        Assert.Equal(48, bottom);
+    }
+
+    [Fact]
+    public void HiddenTaskbarUsesMinimumInsets()
+    {
+        var frame = new RectD(0, 0, 1920, 1080);
+        var (top, bottom) = MonitorMatcher.WorkAreaInsets(frame, frame, 1);
+        Assert.Equal(28, top);
+        Assert.Equal(24, bottom);
+    }
+
+    [Fact]
+    public void TopAndSideTaskbarsUsePhysicalInsetsAdjustedForDpi()
+    {
+        var frame = new RectD(0, 0, 2560, 1440);
+        var topBar = MonitorMatcher.WorkAreaInsets(frame, new RectD(0, 96, 2560, 1440), 1.5);
+        Assert.Equal(64, topBar.Top);
+        var sideBar = MonitorMatcher.WorkAreaInsets(frame, new RectD(96, 0, 2560, 1440), 1.5);
+        Assert.Equal(28, sideBar.Top);
+        Assert.Equal(24, sideBar.Bottom);
+    }
+}
