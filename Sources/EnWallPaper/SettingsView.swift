@@ -74,13 +74,14 @@ struct SettingsView: View {
         .scrollIndicators(.never)
     }
 
-    /// The Translation framework is macOS 15+: below it the menu keeps only "original" and says why
-    /// (the catalogue's own Chinese titles are data, not translations, and still show).
+    /// The Translation framework is macOS 15+: below it the menu keeps only the two modes that really work —
+    /// original text and the catalogue's own Chinese titles, which are data rather than machine translations.
+    /// The decision comes from Translator.path so the validation override sees exactly the same mode as rendering.
     var translationLanguages: [CaptionLanguage] {
-        if #available(macOS 15, *) { return CaptionLanguage.allCases } else { return [.original] }
+        Translator.path() == .unsupported ? [.original, .zhHans] : CaptionLanguage.allCases
     }
     var translationNote: String {
-        if #available(macOS 15, *) { return L.t("translateNote") } else { return L.t("translateNote14") }
+        Translator.path() == .unsupported ? L.t("translateNote14") : L.t("translateNote")
     }
 
     var nextNote: String? {
@@ -379,9 +380,15 @@ struct Preview: View, Equatable {
 
     static func url(_ name: String) -> URL? {
         if let u = Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Previews") { return u }
-        let tree = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Resources/Previews/\(name).jpg")
-        return FileManager.default.fileExists(atPath: tree.path) ? tree : nil
+        // swift-run fallback without embedding the build machine's absolute path.
+        let relative = "Resources/Previews/\(name).jpg"
+        var dir = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+        for _ in 0..<8 {
+            let candidate = dir.appendingPathComponent(relative)
+            if FileManager.default.fileExists(atPath: candidate.path) { return candidate }
+            dir.deleteLastPathComponent()
+        }
+        return nil
     }
 
     var body: some View {

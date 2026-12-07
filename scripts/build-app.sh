@@ -72,7 +72,7 @@ codesign --force --sign - "$APP"
 echo "Built $APP"
 
 if (( PUBLIC )); then
-    if nm "$APP/Contents/MacOS/EnWallPaper" 2>/dev/null | grep -q LocalSource; then echo "public build still contains local sources"; exit 1; fi
+    scripts/check-public-app.zsh "$APP"
     VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")
     (cd build && rm -f "EnWallPaper-$VERSION.zip" && ditto -c -k --keepParent EnWallPaper.app "EnWallPaper-$VERSION.zip")
     echo "Zipped build/EnWallPaper-$VERSION.zip"

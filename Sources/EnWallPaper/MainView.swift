@@ -38,27 +38,54 @@ struct MainView: View {
     }
 }
 
+/// A one-pixel host for SwiftUI's translation task. `TranslationSession.Configuration` contains only the language
+/// pair, so two generations of the same pair are indistinguishable to `.translationTask`; the host's `.id` therefore
+/// includes the whole request (pair + generation). Replacing the request reliably replaces this host and starts a new
+/// task without rebuilding the window or menu panel themselves.
+struct TranslationTaskHost: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .accessibilityHidden(true)
+            .translationTaskIfAvailable(model)
+            .id(model.translationConfig)
+    }
+}
+
 extension View {
-    /// Runs SwiftUI's translation task when the model asks for it. The Translation framework is macOS 15+, so on
-    /// macOS 14 the view is returned untouched (labels fall back to the original text; see docs/compatibility.md).
-    /// On macOS 15–25 the closure's session is the only way to translate: it downloads the pack if missing
-    /// (prepareTranslation) and then translates everything Translator stashed (drain). On macOS 26+ translation
-    /// happens synchronously inside Translator and the closure only ever downloads a missing pack.
     @ViewBuilder
-    func translationHook(_ model: AppModel) -> some View {
+    func translationTaskIfAvailable(_ model: AppModel) -> some View {
         if #available(macOS 15, *) {
             self.translationTask(model.translationConfig.map {
                 TranslationSession.Configuration(source: Locale.Language(identifier: $0.source),
                                                  target: Locale.Language(identifier: $0.target))
             }) { session in
-                if let request = model.translationConfig, model.claimTranslationPass() {
-                    let result = await Translator.shared.drain(using: session, request: request)
-                    await model.translationReady(refresh: result.prepared, redrawWallpaper: result.translatedAll)
+                guard let request = model.translationConfig else { return }
+                // A newer generation can appear while the old one is draining. Wait for that drain's cancellation/
+                // completion instead of dropping this request; otherwise a same-pair generation would never run.
+                while !model.claimTranslationPass(request) {
+                    if Task.isCancelled { return }
+                    try? await Task.sleep(nanoseconds: 100_000_000)
                 }
+                if Task.isCancelled {
+                    model.abandonTranslationClaim()
+                    return
+                }
+                let result = await Translator.shared.drain(using: session, request: request)
+                await model.translationReady(request: request, result: result)
             }
         } else {
             self
         }
+    }
+
+    /// Runs SwiftUI's translation task when the model asks for it. On macOS 14 the host stays inert; see
+    /// docs/compatibility.md. The real host is a tiny background view so both the window and menu panel can carry one.
+    @ViewBuilder
+    func translationHook(_ model: AppModel) -> some View {
+        self.background(alignment: .topLeading) { TranslationTaskHost(model: model) }
     }
 }
 

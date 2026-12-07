@@ -20,6 +20,13 @@ public enum SourceError: LocalizedError {
 
 /// Loads the picture list for one source. Every network source is keyless.
 public enum SourceCatalog {
+    /// The merged masterpieces list and the QIDs genuinely introduced by user catalogues. Keeping both in one
+    /// merge prevents a duplicate bundled work from being treated as user-added merely because a user file repeats it.
+    public static func loadWithUserQIDs(_ id: SourceID, options: SourceOptions) async throws -> ([Artwork], Set<String>) {
+        if id == .masterpieces { return try Masterpieces.loadWithUserQIDs() }
+        return (try await load(id, options: options), [])
+    }
+
     public static func load(_ id: SourceID, options: SourceOptions) async throws -> [Artwork] {
         let items: [Artwork]
         switch id {
@@ -74,10 +81,26 @@ public enum HTTP {
         return URLSession(configuration: c)
     }()
 
+    /// One central implementation for requests that can be rate-limited. HTTP 429 is retried after the server's
+    /// Retry-After value (capped so a hostile or broken server cannot stall the app), then becomes an explanatory error.
+    /// The public json/url signatures used by local sources are unchanged.
+    public static func data(for req: URLRequest) async throws -> (Data, URLResponse) {
+        for attempt in 0...3 {
+            let result = try await session.data(for: req)
+            guard let http = result.1 as? HTTPURLResponse, http.statusCode == 429 else { return result }
+            if attempt == 3 { break }
+            let raw = http.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init) ?? 1
+            let delay = min(max(raw, 0.2), 10)
+            try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+        }
+        let host = req.url?.host ?? "server"
+        throw SourceError.badResponse("\(host) rate-limited the request (HTTP 429) after repeated Retry-After waits")
+    }
+
     public static func json(_ url: URL, accept: String = "application/json") async throws -> Any {
         var req = URLRequest(url: url)
         req.setValue(accept, forHTTPHeaderField: "Accept")
-        let (data, resp) = try await session.data(for: req)
+        let (data, resp) = try await data(for: req)
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw SourceError.badResponse("HTTP \((resp as? HTTPURLResponse)?.statusCode ?? -1) for \(url.host ?? "")")
         }
@@ -434,7 +457,7 @@ public enum NatGeo {
     static let base = "https://www.nationalgeographic.com"
 
     static func state(_ path: String) async throws -> Any {
-        let (data, resp) = try await HTTP.session.data(from: URL(string: base + path)!)
+        let (data, resp) = try await HTTP.data(for: URLRequest(url: URL(string: base + path)!))
         guard (resp as? HTTPURLResponse)?.statusCode == 200, let html = String(data: data, encoding: .utf8),
               let start = html.range(of: "window['__natgeo__']="), let end = html.range(of: ";</script>", range: start.upperBound..<html.endIndex)
         else { throw SourceError.badResponse("National Geographic") }
@@ -578,35 +601,30 @@ public enum Masterpieces {
     }
 
     static var catalogURL: URL? { Bundled.url("masterpieces") }
-    /// The bundled catalogue, plus any the local build adds, plus the user's own (merged at load, deduped by QID).
-    static var catalogURLs: [URL] {
+    /// Bundled and owner-local catalogues; user catalogues are merged separately so their true additions are known.
+    static var nonUserCatalogURLs: [URL] {
         var urls = [catalogURL].compactMap { $0 }
         #if LOCAL_SOURCES
         urls += LocalSource.catalogs
         #endif
-        urls += UserCatalog.files
         return urls
     }
+    /// The bundled catalogue, plus any the local build adds, plus the user's own. Kept for the owner's local-source integration.
+    static var catalogURLs: [URL] { nonUserCatalogURLs + UserCatalog.files }
 
     /// Some works only have a Traditional Chinese label on Wikidata ("吃馬鈴薯的人"); show them in Simplified.
     static func simplified(_ s: String) -> String { s.applyingTransform(StringTransform("Hant-Hans"), reverse: false) ?? s }
 
-    static func load() throws -> [Artwork] {
-        guard let url = catalogURL else { throw SourceError.badResponse("Masterpieces catalogue missing") }
-        var works = try JSONDecoder().decode(File.self, from: Data(contentsOf: url)).works
-        for extra in catalogURLs where extra != url {
-            if let file = try? JSONDecoder().decode(File.self, from: Data(contentsOf: extra)) { works += file.works }
-        }
-        // First catalogue wins: the bundled one cannot be shadowed, and `wallart add` refuses duplicates anyway.
+    static func artworks(from works: [Work]) -> [Artwork] {
         var seen = Set<String>()
         return works.filter { seen.insert($0.id).inserted }.compactMap { w in
+            guard !w.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
             let base = w.image.replacingOccurrences(of: "http://", with: "https://")
             guard let img = URL(string: base + "?width=3840") else { return nil }
             return Artwork(
                 id: "wd:\(w.id)", source: .masterpieces, title: w.title, artist: w.artist,
                 date: w.year.map(String.init), summary: nil, credit: w.collection,
                 imageURL: img, thumbURL: URL(string: base + "?width=480"),
-                // Entries from a Commons category carry the file name as id; the rest are Wikidata items.
                 pageURL: w.id.hasPrefix("File:")
                     ? URL(string: "https://commons.wikimedia.org/wiki/" + (w.id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? w.id))
                     : URL(string: "https://www.wikidata.org/wiki/\(w.id)"),
@@ -614,76 +632,158 @@ public enum Masterpieces {
                 titleZh: w.titleZh.map(simplified), artistZh: w.artistZh.map(simplified))
         }
     }
+
+    /// One merge produces both the visible list and the QIDs that exist only because the user added them.
+    /// A user file repeating a bundled or owner-local work neither shadows it nor marks it as user-added.
+    public static func loadWithUserQIDs() throws -> ([Artwork], Set<String>) {
+        guard let bundled = catalogURL else { throw SourceError.badResponse("Masterpieces catalogue missing") }
+        var baseWorks: [Work] = []
+        for url in nonUserCatalogURLs {
+            if let file = try? JSONDecoder().decode(File.self, from: Data(contentsOf: url)) { baseWorks += file.works }
+        }
+        if baseWorks.isEmpty { baseWorks = try JSONDecoder().decode(File.self, from: Data(contentsOf: bundled)).works }
+        let baseIDs = Set(baseWorks.map(\.id))
+        var userQIDs = Set<String>()
+        var userWorks: [Work] = []
+        for url in UserCatalog.files {
+            guard let file = try? JSONDecoder().decode(File.self, from: Data(contentsOf: url)) else { continue }
+            for w in file.works where !w.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if !baseIDs.contains(w.id) { userQIDs.insert(w.id); userWorks.append(w) }
+            }
+        }
+        return (artworks(from: baseWorks + userWorks), userQIDs)
+    }
+
+    static func load() throws -> [Artwork] { try loadWithUserQIDs().0 }
 }
 
 // MARK: - User catalogues
 
+public enum UserCatalogError: LocalizedError {
+    case unreadable(URL)
+    case emptyTitle(String)
+    case lockFailed
+
+    public var errorDescription: String? {
+        switch self {
+        case .unreadable(let url): return "catalogue file is unreadable or malformed: \(url.lastPathComponent)"
+        case .emptyTitle(let id): return "catalogue entry \(id) has an empty title"
+        case .lockFailed: return "could not lock the user catalogue"
+        }
+    }
+}
+
 /// Works the user (or their AI assistant, through `wallart`) adds without recompiling the app:
 /// JSON files in the same format as masterpieces.json inside ~/Library/Application Support/EnWallPaper/catalogs/.
-/// The app merges them into the masterpieces list, marks the works as user-added, and watches the folder for changes.
 public enum UserCatalog {
     public static var directory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        // Tests and packaged CLI acceptance runs must not touch the real user's catalogue. FileManager does not
+        // honour HOME, so the override names the catalogue directory directly.
+        if let override = ProcessInfo.processInfo.environment["ENWALLPAPER_CATALOG_DIR"], !override.isEmpty {
+            return URL(fileURLWithPath: override, isDirectory: true)
+        }
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("EnWallPaper/catalogs", isDirectory: true)
     }
     /// The file `wallart` manages; users can also drop their own *.json files beside it.
     public static var managedFile: URL { directory.appendingPathComponent("user-added.json") }
+    static var lockFile: URL { directory.appendingPathComponent(".lock") }
 
     public static var files: [URL] {
         ((try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [])
             .filter { $0.pathExtension == "json" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 
-    public static func works() -> [Masterpieces.Work] {
-        files.compactMap { try? JSONDecoder().decode(Masterpieces.File.self, from: Data(contentsOf: $0)) }.flatMap { $0.works }
+    static func decode(_ url: URL, strict: Bool = false) throws -> Masterpieces.File {
+        do {
+            let file = try JSONDecoder().decode(Masterpieces.File.self, from: Data(contentsOf: url))
+            for w in file.works where w.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                throw UserCatalogError.emptyTitle(w.id)
+            }
+            return file
+        } catch {
+            if strict { throw error }
+            throw UserCatalogError.unreadable(url)
+        }
     }
-    /// QIDs contributed by user catalogues; the UI marks and filters by these.
+
+    public static func works() -> [Masterpieces.Work] {
+        files.compactMap { try? decode($0) }.flatMap { $0.works }
+    }
+    /// IDs present in user catalogue files, including entries duplicating bundled/local catalogues. The UI uses
+    /// Masterpieces.loadWithUserQIDs(); this raw set remains for wallart's cheap preflight.
     public static func qids() -> Set<String> { Set(works().map { $0.id }) }
 
-    /// Every work id any catalogue already has (bundled, local, user), for duplicate detection.
+    /// Every work id any readable catalogue already has (bundled, local, user), for duplicate detection.
     static func knownIDs() -> Set<String> {
         Set(Masterpieces.catalogURLs
             .compactMap { try? JSONDecoder().decode(Masterpieces.File.self, from: Data(contentsOf: $0)) }
             .flatMap { $0.works }.map { $0.id })
     }
 
-    /// Append works to the managed file, skipping ids already catalogued. Returns what was added and which were duplicates.
-    @discardableResult
-    public static func add(_ newWorks: [Masterpieces.Work], built: String) throws -> (added: Int, duplicates: [String]) {
-        let known = knownIDs()
-        let fresh = newWorks.filter { !known.contains($0.id) }
-        let dups = newWorks.filter { known.contains($0.id) }.map { $0.id }
-        if !fresh.isEmpty {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            var file = (try? JSONDecoder().decode(Masterpieces.File.self, from: Data(contentsOf: managedFile)))
-                ?? Masterpieces.File(built: built, works: [])
-            file.built = built
-            file.works += fresh
-            let enc = JSONEncoder()
-            enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-            try enc.encode(file).write(to: managedFile, options: .atomic)
-        }
-        return (fresh.count, dups)
+    /// Serialize the read-modify-write across wallart processes and the app. The lock file itself lives in the
+    /// catalogue directory, so a missing directory is created before locking and a read-only directory fails loudly.
+    private static func locked<T>(_ body: () throws -> T) throws -> T {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let fd = open(lockFile.path, O_RDWR | O_CREAT, 0o666)
+        guard fd >= 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
+        guard flock(fd, LOCK_EX) == 0 else { close(fd); throw UserCatalogError.lockFailed }
+        defer { flock(fd, LOCK_UN); close(fd) }
+        return try body()
     }
 
-    /// Remove works from user catalogues (rewriting their files; empty files are deleted). Returns how many were removed.
+    /// Append works to the managed file, skipping ids already catalogued and duplicate ids in the same batch.
     @discardableResult
-    public static func remove(_ qids: Set<String>) -> Int {
-        var removed = 0
-        for f in files {
-            guard var file = try? JSONDecoder().decode(Masterpieces.File.self, from: Data(contentsOf: f)) else { continue }
-            let before = file.works.count
-            file.works.removeAll { qids.contains($0.id) }
-            guard file.works.count != before else { continue }
-            removed += before - file.works.count
-            if file.works.isEmpty { try? FileManager.default.removeItem(at: f) }
-            else {
+    public static func add(_ newWorks: [Masterpieces.Work], built: String) throws -> (added: Int, duplicates: [String]) {
+        for w in newWorks where w.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            throw UserCatalogError.emptyTitle(w.id)
+        }
+        return try locked {
+            let known = knownIDs()
+            var batch = Set<String>()
+            var fresh: [Masterpieces.Work] = []
+            var dups: [String] = []
+            for w in newWorks {
+                if known.contains(w.id) || !batch.insert(w.id).inserted { dups.append(w.id) }
+                else { fresh.append(w) }
+            }
+            if !fresh.isEmpty {
+                var file: Masterpieces.File
+                if FileManager.default.fileExists(atPath: managedFile.path) {
+                    file = try decode(managedFile, strict: true)   // never overwrite a malformed user file
+                } else {
+                    file = Masterpieces.File(built: built, works: [])
+                }
+                file.built = built
+                file.works += fresh
                 let enc = JSONEncoder()
                 enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-                try? enc.encode(file).write(to: f, options: .atomic)
+                try enc.encode(file).write(to: managedFile, options: .atomic)
             }
+            return (fresh.count, dups)
         }
-        return removed
+    }
+
+    /// Remove works from user catalogues (rewriting their files; empty files are deleted). Throws on decode/write errors.
+    @discardableResult
+    public static func remove(_ qids: Set<String>) throws -> Int {
+        try locked {
+            var removed = 0
+            for f in files {
+                var file = try decode(f, strict: true)
+                let before = file.works.count
+                file.works.removeAll { qids.contains($0.id) }
+                guard file.works.count != before else { continue }
+                if file.works.isEmpty { try FileManager.default.removeItem(at: f) }
+                else {
+                    let enc = JSONEncoder()
+                    enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+                    try enc.encode(file).write(to: f, options: .atomic)
+                }
+                removed += before - file.works.count
+            }
+            return removed
+        }
     }
 }
 
@@ -717,10 +817,28 @@ func concurrentMap<T: Sendable, R: Sendable>(_ items: [T], limit: Int, _ transfo
 
 enum Bundled {
     /// A JSON file built by scripts/: the app bundle's copy, or the source tree's when run from `swift run` / wallcheck.
+    /// Helpers live in Contents/Helpers, where Bundle.main does not point at Contents/Resources; walk from the
+    /// executable instead. The source-tree fallback is discovered relative to the working directory/executable so
+    /// release binaries do not embed the build machine's absolute path.
     static func url(_ name: String) -> URL? {
         if let u = Bundle.main.url(forResource: name, withExtension: "json") { return u }
-        let tree = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Resources/\(name).json")
-        return FileManager.default.fileExists(atPath: tree.path) ? tree : nil
+        if let exe = Bundle.main.executableURL {
+            let bundled = exe.deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("Resources/\(name).json")
+            if FileManager.default.fileExists(atPath: bundled.path) { return bundled }
+        }
+        let relative = "Sources/WallCore/Resources/\(name).json"
+        var starts = [URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)]
+        if let exe = Bundle.main.executableURL { starts.append(exe.deletingLastPathComponent()) }
+        for start in starts {
+            var dir = start
+            for _ in 0..<8 {
+                let candidate = dir.appendingPathComponent(relative)
+                if FileManager.default.fileExists(atPath: candidate.path) { return candidate }
+                dir.deleteLastPathComponent()
+            }
+        }
+        return nil
     }
 }
 

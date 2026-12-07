@@ -229,7 +229,7 @@ actor ThumbLoader {
 
 import WallCore
 enum WallCoreHTTP {
-    static func response(_ url: URL) async throws -> (Data, URLResponse) { try await HTTP.session.data(from: url) }
+    static func response(_ url: URL) async throws -> (Data, URLResponse) { try await HTTP.data(for: URLRequest(url: url)) }
 }
 
 struct Thumb: View {

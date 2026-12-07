@@ -53,11 +53,11 @@
 
 | 浏览（版面） | 展厅 |
 | --- | --- |
-| <img src="docs/assets/readme/browse.jpg" width="760" alt="浏览页：星夜大图、作品档案和底部作品带"> | <img src="docs/assets/readme/exhibition.jpg" width="760" alt="展厅：作品挂在展墙上横向走过"> |
+| <img src="docs/assets/readme/browse.jpg" width="760" alt="浏览页：伦勃朗《夜巡》、作品档案和底部作品带"> | <img src="docs/assets/readme/exhibition.jpg" width="760" alt="展厅：伦勃朗作品挂在展墙上横向走过"> |
 | 地图 | 历史 |
-| <img src="docs/assets/readme/map.jpg" width="760" alt="地图：按国家看名画全集"> | <img src="docs/assets/readme/history.jpg" width="760" alt="历史：按时间分组的上墙记录"> |
+| <img src="docs/assets/readme/map.jpg" width="760" alt="地图：按国家看名画全集"> | <img src="docs/assets/readme/history.jpg" width="760" alt="历史：按时间分组的伦勃朗作品上墙记录"> |
 | 菜单栏面板 | 设置里的展墙预览 |
-| <img src="docs/assets/readme/menu-panel.jpg" width="760" alt="菜单栏面板：当前作品、切换、展墙和接下来"> | <img src="docs/assets/readme/settings-preview.jpg" width="760" alt="设置：鼠标停在展墙上显示预览"> |
+| <img src="docs/assets/readme/menu-panel.jpg" width="760" alt="菜单栏面板：当前伦勃朗作品、切换、展墙和接下来"> | <img src="docs/assets/readme/settings-preview.jpg" width="760" alt="设置：鼠标停在展墙上显示预览"> |
 
 二十一面墙，白天和夜里各有气质：
 

@@ -70,7 +70,7 @@ public actor NatGeoArchive {
     /// The page's HTML; nil for a page that is gone. Throws when the network or the server is the problem, so the
     /// caller stops instead of marking pages as read.
     static func get(_ s: String) async throws -> String? {
-        let (data, resp) = try await HTTP.session.data(from: URL(string: s)!)
+        let (data, resp) = try await HTTP.data(for: URLRequest(url: URL(string: s)!))
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 429 || code >= 500 { throw URLError(.resourceUnavailable) }
         return code == 200 ? String(decoding: data, as: UTF8.self) : nil

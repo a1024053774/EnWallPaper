@@ -8,7 +8,7 @@ a few painters per query, and shipped as JSON with the app (Sources/WallCore/Res
     python3 scripts/build-catalog.py --only "Katsushika Hokusai; Utagawa Hiroshige"   # rebuild these painters, keep the rest
 Each painter contributes their best-known paintings (most Wikipedia language links first).
 """
-import json, sys, time, urllib.error, urllib.parse, urllib.request
+import json, re, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 UA = "EnWallPaper/0.1 (personal macOS wallpaper app)"
@@ -102,6 +102,77 @@ TITLE_OVERRIDE = {
     "Q26706754": "Portrait of Louis-Auguste Schwiter",
 }
 
+# Commons thumbnails that the renderer can rely on. SVG/GIF are not accepted: several series-level Wikidata items use
+# them as composite illustrations rather than as one wall-worthy image.
+IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp")
+
+# Wikidata sometimes stores a century-precision inception as a round year (+1700, +2000). Direct SPARQL values do
+# not carry precision, so these values are corrected manually against the painter's lifespan and the museum/catalogue
+# date. Entries whose several inception values include a valid one are selected automatically instead.
+YEAR_OVERRIDE = {
+    "Q102852946": 1602,  # The Taking of Christ: century precision produced 1700; the accepted date is 1602.
+    "Q11092366": 1739,   # Morning Coffee: a malformed +0173 value; Boucher's painting is dated 1739.
+    "Q3208135": 1899,    # Dance of Life: millennium precision produced 2000; Munch painted it in 1899–1900.
+    "Q920041": 1814,     # The Burial of the Sardine: QLever keeps only the century value 1900; the academy dates it 1812–14.
+}
+
+# These entries carry only a century/millennium round value incompatible with the painter's lifespan in QLever's
+# direct triples (for example +1500 for a painter who died earlier). Rather than display false precision, the year is
+# omitted. Keeping the QIDs explicit makes the omission deliberate and makes any new undocumented bad value fail the build.
+YEAR_OMIT = {
+    "Q567861": "century value 1600 is after Michelangelo's death; exact cataloguing date not imported",
+    "Q540488": "century value 1900 is after Courbet's death; exact cataloguing date not imported",
+    "Q1747569": "century value 1500 is after Jan van Eyck's death; exact cataloguing date not imported",
+    "Q2715152": "century value 1600 is after Raphael's death; exact cataloguing date not imported",
+    "Q1886263": "century value 1600 is after Michelangelo's death; exact cataloguing date not imported",
+    "Q1215809": "century value 1500 is after Fra Angelico's death; exact cataloguing date not imported",
+    "Q2378534": "century value 1500 is after Fra Angelico's death; exact cataloguing date not imported",
+    "Q632603": "century value 1900 is after Rossetti's death; exact cataloguing date not imported",
+    "Q2529591": "century value 1500 is after Fra Angelico's death; exact cataloguing date not imported",
+    "Q2510869": "1560 is after Bosch's death and may describe a copy; exact cataloguing date not imported",
+    "Q3492887": "1597 is after Leonardo's death and the item/image attribution is inconsistent; exact cataloguing date not imported",
+    "Q1215717": "century value 1500 is after Fra Angelico's death; exact cataloguing date not imported",
+    "Q1995698": "1530 is after Bosch's death; exact cataloguing date not imported",
+    "Q19857229": "1442 is after Jan van Eyck's death; exact cataloguing date not imported",
+    "Q3877893": "century value 1500 is after Fra Angelico's death; exact cataloguing date not imported",
+    "Q48389324": "century value 1800 is a round date for Kōrin; exact cataloguing date not imported",
+    "Q20177902": "1799 is after Chardin's death; exact cataloguing date not imported",
+    "Q61623484": "1850 is before Munch's birth; exact cataloguing date not imported",
+    "Q3605518": "century value 1500 is after Fra Angelico's death; exact cataloguing date not imported",
+    "Q18154688": "century value 1800 is before Whistler's birth; exact cataloguing date not imported",
+    "Q3697611": "century value 1500 is after Fra Angelico's death; exact cataloguing date not imported",
+    "Q3842699": "century value 1500 is after Fra Angelico's death; exact cataloguing date not imported",
+    "Q104880224": "century value 1800 is after Watteau's death; exact cataloguing date not imported",
+    "Q29359143": "century value 1700 is after Jan Steen's death; exact cataloguing date not imported",
+    "Q17435948": "century value 1800 is after Canaletto's death; exact cataloguing date not imported",
+    "Q4142048": "1827 is implausibly early for Mucha's Byzantine Heads; exact cataloguing date not imported",
+    "Q47538327": "century value 1850 is after Géricault's death; exact cataloguing date not imported",
+    "Q44462164": "1750 is before Ogata Kōrin's birth; exact cataloguing date not imported",
+}
+
+# Chinese Wikipedia/Wikidata parenthetical disambiguators are not part of titles when they merely repeat the painter
+# or say the generic kind of object. Real subtitles in parentheses are kept.
+GENERIC_ZH_DISAMBIGUATORS = {"绘画", "油画", "画作", "作品", "版画", "水彩画", "素描"}
+
+def clean_zh_title(title, artist=None, artist_zh=None):
+    if not title: return title
+    m = re.match(r"^(.*?)[\s　]*[（(]([^（）()]+)[）)]$", title)
+    if not m: return title
+    inner = m.group(2).strip()
+    principals = {x for x in (artist, artist_zh) if x}
+    if inner in GENERIC_ZH_DISAMBIGUATORS or inner in principals or any(inner == x + "作品" for x in principals):
+        return m.group(1).strip()
+    return title
+
+def image_extension_ok(url):
+    return urllib.parse.urlparse(url).path.lower().endswith(IMAGE_EXTENSIONS)
+
+def inception_year(value):
+    # Values look like +1888-00-00T00:00:00Z. BCE dates are not useful for these painters' works.
+    if not value or value.startswith("-"): return None
+    m = re.match(r"^\+?(\d{4})", value)
+    return int(m.group(1)) if m else None
+
 
 def sizes(images):
     """Pixel count per image URL, from the Commons API, 50 files a request (one request a second)."""
@@ -135,6 +206,24 @@ def sizes(images):
 
 def sparql(q):
     return get(ENDPOINT + urllib.parse.urlencode({"query": PREFIXES + q}))["results"]["bindings"]
+
+
+def lifespans(ids):
+    """Birth/death years for catalogue painters, used both to choose among multiple inception values and to audit output."""
+    rows = sparql("""SELECT ?p ?birth ?death WHERE {
+      VALUES ?p { %s }
+      OPTIONAL { ?p wdt:P569 ?birth. }
+      OPTIONAL { ?p wdt:P570 ?death. }
+    }""" % " ".join("wd:" + q for q in ids))
+    out = {}
+    for r in rows:
+        q = r["p"]["value"].rsplit("/", 1)[-1]
+        cur = out.setdefault(q, {})
+        for key, var in (("birth", "birth"), ("death", "death")):
+            if var in r:
+                y = inception_year(r[var]["value"])
+                if y: cur[key] = min(cur.get(key, y), y) if key == "birth" else max(cur.get(key, y), y)
+    return out
 
 
 def qids(names):
@@ -186,7 +275,7 @@ def smaller_copy(category):
     for page in data.get("query", {}).get("pages", {}).values():
         ii = (page.get("imageinfo") or [{}])[0]
         px = ii.get("width", 0) * ii.get("height", 0)
-        if 2_000_000 <= px <= MAX_PIXELS and page["title"].lower().endswith((".jpg", ".jpeg", ".png", ".tif", ".tiff")) \
+        if 2_000_000 <= px <= MAX_PIXELS and page["title"].lower().endswith(IMAGE_EXTENSIONS) \
                 and (best is None or px > best[0]):
             best = (px, "http://commons.wikimedia.org/wiki/Special:FilePath/" + urllib.parse.quote(page["title"][5:]))
     return best and best[1]
@@ -221,6 +310,7 @@ def main(only=None):
                   "John Singer Sargent": "Q155626", "Paul Klee": "Q44007", "Ito Jakuchu": "Q1240575"}.items() if k in names})
     for n in names: print(f"{n:40s} {found.get(n)}")
     ids = {q: n for n, q in found.items()}
+    painter_lifespans = lifespans(list(ids))
     works = {}
     keys = list(ids)
     for i in range(0, len(keys), 4):
@@ -235,13 +325,11 @@ def main(only=None):
                                       # long forms ("Jacopo Tintoretto") would split one painter into two in the filter.
                                       "artist": ids[v("creator").rsplit("/", 1)[-1]],
                                       "artistZh": PAINTER_ZH.get(ids[v("creator").rsplit("/", 1)[-1]]),
-                                      "year": None, "images": [], "sl": int(v("sl")),
+                                      "year": None, "inceptions": [], "images": [], "sl": int(v("sl")),
                                       "movement": None, "genre": None, "collection": None})
             if v("image") not in w["images"]: w["images"].append(v("image"))
             if v("cat"): w["cat"] = v("cat")
-            if v("inception") and not w["year"]:
-                try: w["year"] = int(v("inception")[:5].lstrip("+").split("-")[0] if v("inception")[0] != "-" else "0")
-                except ValueError: pass
+            if v("inception") and v("inception") not in w["inceptions"]: w["inceptions"].append(v("inception"))
             for k, src in (("movement", "movementL"), ("genre", "genreL"), ("collection", "collectionL")):
                 if not w[k] and v(src) and not v(src).startswith("http"): w[k] = v(src)
         by_artist = {}
@@ -257,13 +345,21 @@ def main(only=None):
                 works[w["id"]] = w
         print(f"   batch {i // 4 + 1}: {len(per)} found, total {len(works)}")
         time.sleep(1)
-    # Pick each work's first image Commons can scale, then keep each painter's best-known PER_ARTIST.
+    # Choose an inception consistent with the painter's life. This matters when Wikidata has several values:
+    # Giotto's Adoration, Rubens's Assumption and Goya's Burial of the Sardine each carry one correct year-value and
+    # one century-precision round year. Singleton bad values use YEAR_OVERRIDE; still-invalid years are omitted below.
     for w in works.values():
         if w["id"] in IMAGE_OVERRIDE: w["images"] = [IMAGE_OVERRIDE[w["id"]]] + w["images"]
+        years = [y for y in (inception_year(v) for v in w.pop("inceptions", [])) if y]
+        span = painter_lifespans.get({v: k for k, v in ids.items()}.get(w["artist"], ""), {})
+        birth, death = span.get("birth"), span.get("death")
+        valid = [y for y in years if (birth is None or y >= birth) and (death is None or y <= death)]
+        w["year"] = YEAR_OVERRIDE.get(w["id"], valid[0] if valid else (years[0] if years else None))
+        w["titleZh"] = clean_zh_title(w.get("titleZh"), w.get("artist"), w.get("artistZh"))
     info = sizes({im for w in works.values() for im in w["images"]})
     dropped, kept, per = [], {}, {}
     for w in sorted(works.values(), key=lambda w: -w["sl"]):
-        ok = [im for im in w.pop("images") if 0 < info.get(im, 0) <= MAX_PIXELS]
+        ok = [im for im in w.pop("images") if image_extension_ok(im) and 0 < info.get(im, 0) <= MAX_PIXELS]
         cat = w.pop("cat", None)
         if per.get(w["artist"], 0) >= PER_ARTIST and w["sl"] < MUST_SL: continue
         if not ok and cat and w["sl"] >= 8: ok = [im for im in [smaller_copy(cat)] if im]
@@ -272,11 +368,25 @@ def main(only=None):
     print(f"   {len(dropped)} works dropped, no scalable image: {dropped[:12]}")
     works = kept
     out = list(works.values())
+    painters_out = {name: painter_lifespans.get(qid, {}) for name, qid in found.items()}
     if only:   # keep every other painter's works from the current catalogue
-        out += [w for w in json.loads(OUT.read_text())["works"] if w["artist"] not in names]
+        old = json.loads(OUT.read_text())
+        out += [w for w in old["works"] if w["artist"] not in names]
+        painters_out = {**old.get("painters", {}), **painters_out}
+    omitted_years, undocumented = [], []
+    for w in out:
+        span = painters_out.get(w["artist"], {})
+        y = w.get("year")
+        if y is not None and ((span.get("birth") is not None and y < span["birth"]) or (span.get("death") is not None and y > span["death"])):
+            if w["id"] not in YEAR_OMIT: undocumented.append(f'{w["id"]} {w["artist"]}: {w["title"]} ({y})')
+            else: omitted_years.append(f'{w["artist"]}: {w["title"]} ({y}) — {YEAR_OMIT[w["id"]]}')
+            w["year"] = None
+    if undocumented:
+        raise RuntimeError("undocumented lifespan-inconsistent years; correct or add a documented omission: " + "; ".join(undocumented[:12]))
+    if omitted_years: print(f"   omitted {len(omitted_years)} documented lifespan-inconsistent years: {omitted_years[:12]}")
     out.sort(key=lambda w: -w["sl"])
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps({"built": time.strftime("%Y-%m-%d"), "works": out}, ensure_ascii=False, indent=0))
+    OUT.write_text(json.dumps({"built": time.strftime("%Y-%m-%d"), "painters": painters_out, "works": out}, ensure_ascii=False, indent=0))
     print(f"wrote {len(out)} works → {OUT}")
 
 

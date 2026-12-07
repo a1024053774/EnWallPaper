@@ -1,5 +1,494 @@
 {
 "built": "2026-12-06",
+"painters": {
+"Johannes Vermeer": {
+"birth": 1632,
+"death": 1675
+},
+"Jan van Eyck": {
+"birth": 1390,
+"death": 1441
+},
+"Vincent van Gogh": {
+"birth": 1853,
+"death": 1890
+},
+"John Constable": {
+"birth": 1776,
+"death": 1837
+},
+"Caspar David Friedrich": {
+"birth": 1774,
+"death": 1840
+},
+"Berthe Morisot": {
+"birth": 1841,
+"death": 1895
+},
+"Henri Rousseau": {
+"birth": 1844,
+"death": 1910
+},
+"Thomas Cole": {
+"birth": 1801,
+"death": 1848
+},
+"Michelangelo": {
+"birth": 1475,
+"death": 1564
+},
+"François Boucher": {
+"birth": 1703,
+"death": 1770
+},
+"Diego Velázquez": {
+"birth": 1599,
+"death": 1660
+},
+"Amedeo Modigliani": {
+"birth": 1884,
+"death": 1920
+},
+"Arnold Böcklin": {
+"birth": 1827,
+"death": 1901
+},
+"Jean-François Millet": {
+"birth": 1814,
+"death": 1875
+},
+"Jean-Honoré Fragonard": {
+"birth": 1732,
+"death": 1806
+},
+"Joshua Reynolds": {
+"birth": 1723,
+"death": 1792
+},
+"Hieronymus Bosch": {
+"birth": 1450,
+"death": 1516
+},
+"Kazimir Malevich": {
+"birth": 1879,
+"death": 1935
+},
+"Rembrandt": {
+"birth": 1606,
+"death": 1669
+},
+"Camille Pissarro": {
+"birth": 1830,
+"death": 1903
+},
+"Zhang Daqian": {
+"birth": 1955
+},
+"Alphonse Mucha": {
+"birth": 1860,
+"death": 1939
+},
+"Anthony van Dyck": {
+"birth": 1599,
+"death": 1641
+},
+"Paul Signac": {
+"birth": 1863,
+"death": 1935
+},
+"Piet Mondrian": {
+"birth": 1872,
+"death": 1944
+},
+"Joan Miró": {
+"birth": 1893,
+"death": 1983
+},
+"Georges Braque": {
+"birth": 1882,
+"death": 1963
+},
+"Odilon Redon": {
+"birth": 1840,
+"death": 1916
+},
+"André Derain": {
+"birth": 1880,
+"death": 1954
+},
+"Giorgio de Chirico": {
+"birth": 1888,
+"death": 1978
+},
+"John Everett Millais": {
+"birth": 1829,
+"death": 1896
+},
+"J. M. W. Turner": {
+"birth": 1775,
+"death": 1851
+},
+"Frans Hals": {
+"birth": 1582,
+"death": 1666
+},
+"Akseli Gallen-Kallela": {
+"birth": 1865,
+"death": 1931
+},
+"Paul Cézanne": {
+"birth": 1839,
+"death": 1906
+},
+"Ilya Repin": {
+"birth": 1844,
+"death": 1930
+},
+"Mary Cassatt": {
+"birth": 1844,
+"death": 1926
+},
+"Alfred Sisley": {
+"birth": 1839,
+"death": 1899
+},
+"Ivan Aivazovsky": {
+"birth": 1817,
+"death": 1900
+},
+"Jean-Antoine Watteau": {
+"birth": 1684,
+"death": 1721
+},
+"Théodore Géricault": {
+"birth": 1791,
+"death": 1824
+},
+"Giovanni Battista Tiepolo": {
+"birth": 1696,
+"death": 1770
+},
+"Dante Gabriel Rossetti": {
+"birth": 1828,
+"death": 1882
+},
+"Carl Larsson": {
+"birth": 1853,
+"death": 1919
+},
+"Lucas Cranach the Elder": {
+"birth": 1472,
+"death": 1553
+},
+"Thomas Gainsborough": {
+"birth": 1727,
+"death": 1788
+},
+"Ivan Shishkin": {
+"birth": 1831,
+"death": 1898
+},
+"Utagawa Hiroshige": {
+"birth": 1797,
+"death": 1858
+},
+"Edward Hopper": {
+"birth": 1882,
+"death": 1967
+},
+"James McNeill Whistler": {
+"birth": 1834,
+"death": 1903
+},
+"Gustave Moreau": {
+"birth": 1826,
+"death": 1898
+},
+"Jan Steen": {
+"birth": 1626,
+"death": 1679
+},
+"Anders Zorn": {
+"birth": 1860,
+"death": 1920
+},
+"Jean-Baptiste-Siméon Chardin": {
+"birth": 1699,
+"death": 1779
+},
+"Ivan Kramskoi": {
+"birth": 1837,
+"death": 1887
+},
+"Isaac Levitan": {
+"birth": 1860,
+"death": 1900
+},
+"Artemisia Gentileschi": {
+"birth": 1593,
+"death": 1654
+},
+"John William Waterhouse": {
+"birth": 1849,
+"death": 1917
+},
+"Jacob van Ruisdael": {
+"birth": 1628,
+"death": 1682
+},
+"Claude Lorrain": {
+"birth": 1600,
+"death": 1682
+},
+"Grant Wood": {
+"birth": 1891,
+"death": 1942
+},
+"Tamara de Lempicka": {
+"birth": 1898,
+"death": 1980
+},
+"Jean-Auguste-Dominique Ingres": {
+"birth": 1780,
+"death": 1867
+},
+"Kitagawa Utamaro": {
+"birth": 1753,
+"death": 1806
+},
+"Titian": {
+"birth": 1490,
+"death": 1576
+},
+"Gustave Caillebotte": {
+"birth": 1848,
+"death": 1894
+},
+"Claude Monet": {
+"birth": 1840,
+"death": 1926
+},
+"El Greco": {
+"birth": 1541,
+"death": 1614
+},
+"Pieter de Hooch": {
+"birth": 1629,
+"death": 1684
+},
+"Eugène Delacroix": {
+"birth": 1798,
+"death": 1863
+},
+"Georges Seurat": {
+"birth": 1859,
+"death": 1891
+},
+"Hasui Kawase": {
+"birth": 1883,
+"death": 1957
+},
+"Winslow Homer": {
+"birth": 1836,
+"death": 1910
+},
+"Gustave Courbet": {
+"birth": 1819,
+"death": 1877
+},
+"Gustav Klimt": {
+"birth": 1862,
+"death": 1918
+},
+"Joaquín Sorolla": {
+"birth": 1863,
+"death": 1923
+},
+"Arkhip Kuindzhi": {
+"birth": 1841,
+"death": 1910
+},
+"Frederic Edwin Church": {
+"birth": 1826,
+"death": 1900
+},
+"Qi Baishi": {
+"birth": 1864,
+"death": 1957
+},
+"Paul Gauguin": {
+"birth": 1848,
+"death": 1903
+},
+"Vilhelm Hammershøi": {
+"birth": 1864,
+"death": 1916
+},
+"Pierre-Auguste Renoir": {
+"birth": 1841,
+"death": 1919
+},
+"Édouard Manet": {
+"birth": 1832,
+"death": 1883
+},
+"Edvard Munch": {
+"birth": 1863,
+"death": 1944
+},
+"Nicolas Poussin": {
+"birth": 1594,
+"death": 1665
+},
+"Caravaggio": {
+"birth": 1571,
+"death": 1610
+},
+"Pieter Bruegel the Elder": {
+"birth": 1525,
+"death": 1569
+},
+"Hilma af Klint": {
+"birth": 1862,
+"death": 1944
+},
+"Egon Schiele": {
+"birth": 1890,
+"death": 1918
+},
+"Franz Marc": {
+"birth": 1880,
+"death": 1916
+},
+"Edgar Degas": {
+"birth": 1834,
+"death": 1917
+},
+"Hans Holbein the Younger": {
+"birth": 1497,
+"death": 1543
+},
+"Francisco Goya": {
+"birth": 1746,
+"death": 1828
+},
+"Salvador Dalí": {
+"birth": 1904,
+"death": 1989
+},
+"Katsushika Hokusai": {
+"birth": 1760,
+"death": 1849
+},
+"Henri Matisse": {
+"birth": 1869,
+"death": 1954
+},
+"Pablo Picasso": {
+"birth": 1881,
+"death": 1973
+},
+"Raphael": {
+"birth": 1483,
+"death": 1520
+},
+"Peter Paul Rubens": {
+"birth": 1577,
+"death": 1640
+},
+"Fra Angelico": {
+"birth": 1390,
+"death": 1455
+},
+"Sandro Botticelli": {
+"birth": 1445,
+"death": 1510
+},
+"Piero della Francesca": {
+"birth": 1415,
+"death": 1492
+},
+"Wassily Kandinsky": {
+"birth": 1866,
+"death": 1944
+},
+"Paolo Veronese": {
+"birth": 1528,
+"death": 1588
+},
+"Xu Beihong": {
+"birth": 1895,
+"death": 1953
+},
+"Leonardo da Vinci": {
+"birth": 1452,
+"death": 1519
+},
+"Albert Bierstadt": {
+"birth": 1830,
+"death": 1902
+},
+"Giotto": {
+"birth": 1267,
+"death": 1337
+},
+"René Magritte": {
+"birth": 1898,
+"death": 1967
+},
+"Henri de Toulouse-Lautrec": {
+"birth": 1864,
+"death": 1901
+},
+"Jacques-Louis David": {
+"birth": 1748,
+"death": 1825
+},
+"Giorgione": {
+"birth": 1478,
+"death": 1510
+},
+"Marc Chagall": {
+"birth": 1887,
+"death": 1985
+},
+"Ogata Kōrin": {
+"birth": 1658,
+"death": 1716
+},
+"Albrecht Dürer": {
+"birth": 1471,
+"death": 1528
+},
+"Tintoretto": {
+"birth": 1519,
+"death": 1594
+},
+"Canaletto": {
+"birth": 1697,
+"death": 1768
+},
+"Élisabeth Vigée Le Brun": {
+"birth": 1755,
+"death": 1842
+},
+"Camille Corot": {
+"birth": 1796,
+"death": 1875
+},
+"John Singer Sargent": {
+"birth": 1856,
+"death": 1925
+},
+"Paul Klee": {
+"birth": 1879,
+"death": 1940
+},
+"Ito Jakuchu": {
+"birth": 1716,
+"death": 1800
+}
+},
 "works": [
 {
 "id": "Q12418",
@@ -228,7 +717,7 @@
 "titleZh": "最后的审判",
 "artist": "Michelangelo",
 "artistZh": "米开朗基罗",
-"year": 1600,
+"year": null,
 "sl": 51,
 "movement": "Mannerism",
 "genre": "religious art",
@@ -366,6 +855,32 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Ilja%20Jefimowitsch%20Repin%20-%20Reply%20of%20the%20Zaporozhian%20Cossacks%20-%20Yorck.jpg"
 },
 {
+"id": "Q1091086",
+"title": "The Third of May 1808",
+"titleZh": "1808年5月3日",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1814,
+"sl": 45,
+"movement": "Romanticism",
+"genre": "history painting",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francisco%20de%20Goya%20y%20Lucientes%20-%20Los%20fusilamientos%20del%20tres%20de%20mayo%20-%201814.jpg"
+},
+{
+"id": "Q152867",
+"title": "La maja desnuda",
+"titleZh": "裸体的马哈",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1795,
+"sl": 45,
+"movement": "Romanticism",
+"genre": "portrait",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Maja%20desnuda%20%28museo%20del%20Prado%29.jpg"
+},
+{
 "id": "Q661378",
 "title": "The Anatomy Lesson of Dr. Nicolaes Tulp",
 "titleZh": "尼古拉斯·杜爾博士的解剖學課",
@@ -403,32 +918,6 @@
 "genre": "landscape painting",
 "collection": "Musée d'Orsay",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Edouard%20Manet%20-%20Luncheon%20on%20the%20Grass%20-%20Google%20Art%20Project.jpg"
-},
-{
-"id": "Q1091086",
-"title": "The Third of May 1808",
-"titleZh": "1808年5月3日",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1814,
-"sl": 45,
-"movement": "Romanticism",
-"genre": "history painting",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francisco%20de%20Goya%20y%20Lucientes%20-%20Los%20fusilamientos%20del%20tres%20de%20mayo%20-%201814.jpg"
-},
-{
-"id": "Q152867",
-"title": "La maja desnuda",
-"titleZh": "裸体的马哈",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1795,
-"sl": 45,
-"movement": "Romanticism",
-"genre": "portrait",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Maja%20desnuda%20%28museo%20del%20Prado%29.jpg"
 },
 {
 "id": "Q17023954",
@@ -795,6 +1284,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Le%20Sacre%20de%20Napol%C3%A9on%20-%20Jacques-Louis%20David%20-%20Mus%C3%A9e%20du%20Louvre%20Peintures%20INV%203699%20%3B%20MR%201437.jpg"
 },
 {
+"id": "Q1150997",
+"title": "Saturn Devouring His Son",
+"titleZh": "农神吞噬其子",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1820,
+"sl": 37,
+"movement": "Romanticism",
+"genre": "mythological painting",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francisco%20de%20Goya%2C%20Saturno%20devorando%20a%20su%20hijo%20%281819-1823%29.jpg"
+},
+{
 "id": "Q2200610",
 "title": "The Yellow House",
 "titleZh": "黃房子",
@@ -884,19 +1386,6 @@
 "genre": null,
 "collection": null,
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Pieter%20Bruegel%20the%20Elder%20-%20The%20Tower%20of%20Babel%20%28Vienna%29%20-%20Google%20Art%20Project%20-%20edited.jpg"
-},
-{
-"id": "Q1150997",
-"title": "Saturn Devouring His Son",
-"titleZh": "农神吞噬其子",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1820,
-"sl": 37,
-"movement": "Romanticism",
-"genre": "mythological painting",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francisco%20de%20Goya%2C%20Saturno%20devorando%20a%20su%20hijo%20%281819-1823%29.jpg"
 },
 {
 "id": "Q175628",
@@ -1047,7 +1536,7 @@
 "titleZh": "奥南的葬礼",
 "artist": "Gustave Courbet",
 "artistZh": "库尔贝",
-"year": 1900,
+"year": null,
 "sl": 34,
 "movement": "realism",
 "genre": "genre art",
@@ -1406,6 +1895,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Annunciation%20%28Leonardo%29%20%28cropped%29.jpg"
 },
 {
+"id": "Q920030",
+"title": "Charles IV of Spain and His Family",
+"titleZh": "卡洛斯四世一家",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1800,
+"sl": 30,
+"movement": "Romanticism",
+"genre": "group portrait",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/La%20familia%20de%20Carlos%20IV%2C%20por%20Francisco%20de%20Goya.jpg"
+},
+{
 "id": "Q2366825",
 "title": "The Hay Wain",
 "titleZh": "干草车",
@@ -1467,7 +1969,7 @@
 "sl": 30,
 "movement": "French Realism",
 "genre": "figure painting",
-"collection": "Louvre Museum",
+"collection": "Musée d'Orsay",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Courbet%20LAtelier%20du%20peintre.jpg"
 },
 {
@@ -1523,19 +2025,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Edgar%20Degas%20-%20In%20a%20Caf%C3%A9%20-%20Google%20Art%20Project%202.jpg"
 },
 {
-"id": "Q920030",
-"title": "Charles IV of Spain and His Family",
-"titleZh": "卡洛斯四世一家",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1800,
-"sl": 30,
-"movement": "Romanticism",
-"genre": "group portrait",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/La%20familia%20de%20Carlos%20IV%2C%20por%20Francisco%20de%20Goya.jpg"
-},
-{
 "id": "Q1327676",
 "title": "Madonna Litta",
 "titleZh": "哺乳聖母",
@@ -1573,6 +2062,19 @@
 "genre": "portrait",
 "collection": "Bavarian State Painting Collections",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/LEONARDO-DA-VINCI%20-%20MADONNA-MIT-DER-NELKE-7779%20917154%20BSTGS.jpg"
+},
+{
+"id": "Q1988253",
+"title": "Black Paintings",
+"titleZh": "黑色繪畫",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1820,
+"sl": 29,
+"movement": null,
+"genre": null,
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Exposici%C3%B3n%20Universal%20de%20Par%C3%ADs%20de%201878%2C%20Palacio%20del%20Trocadero%2C%20arte%20espa%C3%B1ol%2C%20El%20Aquelarre%20de%20Goya.jpg"
 },
 {
 "id": "Q500554",
@@ -1681,7 +2183,7 @@
 {
 "id": "Q2293905",
 "title": "Medusa",
-"titleZh": "美杜莎 (卡拉瓦乔)",
+"titleZh": "美杜莎",
 "artist": "Caravaggio",
 "artistZh": "卡拉瓦乔",
 "year": 1598,
@@ -1703,19 +2205,6 @@
 "genre": "genre art",
 "collection": "Kunsthistorisches Museum",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Pieter%20Bruegel%20the%20Elder%20-%20Peasant%20Wedding%20-%20Google%20Art%20Project.jpg"
-},
-{
-"id": "Q1988253",
-"title": "Black Paintings",
-"titleZh": "黑色繪畫",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1820,
-"sl": 29,
-"movement": null,
-"genre": null,
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Quintasordo.svg"
 },
 {
 "id": "Q2344505",
@@ -1742,6 +2231,19 @@
 "genre": "self-portrait",
 "collection": "Bavarian State Painting Collections",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/D%C3%BCrer%20Alte%20Pinakothek.jpg"
+},
+{
+"id": "Q2735507",
+"title": "The Clothed Maja",
+"titleZh": "着衣的玛哈",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1800,
+"sl": 28,
+"movement": null,
+"genre": "portrait",
+"collection": "Royal Academy of Fine Arts of San Fernando",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Goya%20Maja%20ubrana2.jpg"
 },
 {
 "id": "Q334360",
@@ -1833,19 +2335,6 @@
 "genre": "genre art",
 "collection": "Hessian State Museum Darmstadt",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Die%20Elster%20auf%20dem%20Galgen.jpg"
-},
-{
-"id": "Q2735507",
-"title": "The Clothed Maja",
-"titleZh": "着衣的玛哈",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1800,
-"sl": 28,
-"movement": null,
-"genre": "portrait",
-"collection": "Royal Academy of Fine Arts of San Fernando",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Goya%20Maja%20ubrana2.jpg"
 },
 {
 "id": "Q2030685",
@@ -2186,6 +2675,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Peter%20Paul%20Ruben%27s%20copy%20of%20the%20lost%20Battle%20of%20Anghiari.jpg"
 },
 {
+"id": "Q2983399",
+"title": "The Second of May 1808",
+"titleZh": "1808年5月2日",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1814,
+"sl": 25,
+"movement": null,
+"genre": "history painting",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/El%20dos%20de%20mayo%20de%201808%20en%20Madrid.jpg"
+},
+{
 "id": "Q5930190",
 "title": "Road with Cypress and Star",
 "titleZh": "有絲柏的道路",
@@ -2331,7 +2833,7 @@
 {
 "id": "Q663133",
 "title": "The Cardsharps",
-"titleZh": "老千 (卡拉瓦乔)",
+"titleZh": "老千",
 "artist": "Caravaggio",
 "artistZh": "卡拉瓦乔",
 "year": 1596,
@@ -2357,7 +2859,7 @@
 {
 "id": "Q685916",
 "title": "Crucifixion of Saint Peter",
-"titleZh": "伯多禄被倒钉十字架上 (卡拉瓦乔)",
+"titleZh": "伯多禄被倒钉十字架上",
 "artist": "Caravaggio",
 "artistZh": "卡拉瓦乔",
 "year": 1600,
@@ -2366,19 +2868,6 @@
 "genre": "religious art",
 "collection": "Santa Maria del Popolo",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Crucifixion%20of%20Saint%20Peter-Caravaggio%20%28c.1600%29.jpg"
-},
-{
-"id": "Q2983399",
-"title": "The Second of May 1808",
-"titleZh": "1808年5月2日",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1814,
-"sl": 25,
-"movement": null,
-"genre": "history painting",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/El%20dos%20de%20mayo%20de%201808%20en%20Madrid.jpg"
 },
 {
 "id": "Q2344368",
@@ -2422,7 +2911,7 @@
 {
 "id": "Q488825",
 "title": "Adoration of the Magi",
-"titleZh": "三博士来朝 (波提切利)",
+"titleZh": "三博士来朝",
 "artist": "Sandro Botticelli",
 "artistZh": "波提切利",
 "year": 1475,
@@ -2630,10 +3119,10 @@
 {
 "id": "Q102852946",
 "title": "The Taking of Christ",
-"titleZh": "基督被捕 (卡拉瓦乔)",
+"titleZh": "基督被捕",
 "artist": "Caravaggio",
 "artistZh": "卡拉瓦乔",
-"year": 1700,
+"year": 1602,
 "sl": 24,
 "movement": "Italian Baroque painting",
 "genre": "religious art",
@@ -2760,7 +3249,7 @@
 {
 "id": "Q351300",
 "title": "Adam and Eve",
-"titleZh": "亚当和夏娃 (丢勒)",
+"titleZh": "亚当和夏娃",
 "artist": "Albrecht Dürer",
 "artistZh": "丢勒",
 "year": 1507,
@@ -3020,7 +3509,7 @@
 {
 "id": "Q745098",
 "title": "Rest on the Flight into Egypt",
-"titleZh": "逃往埃及途中歇息 (卡拉瓦乔)",
+"titleZh": "逃往埃及途中歇息",
 "artist": "Caravaggio",
 "artistZh": "卡拉瓦乔",
 "year": 1597,
@@ -3153,7 +3642,7 @@
 "titleZh": "教堂裏的聖母",
 "artist": "Jan van Eyck",
 "artistZh": "扬·凡·艾克",
-"year": 1500,
+"year": null,
 "sl": 22,
 "movement": "Early Netherlandish painting",
 "genre": "religious art",
@@ -3210,7 +3699,7 @@
 "movement": "Hudson River school",
 "genre": "landscape painting",
 "collection": "New York Historical",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Course%20of%20Empire%20-%20Thomas%20Cole%20GIF%20quick.gif"
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Course%20of%20Empire%20-%20The%20Destruction%20%28IA%20the-course-of-empire-the-destruction-thomas-cole%29.jpg"
 },
 {
 "id": "Q1170480",
@@ -3475,7 +3964,7 @@
 {
 "id": "Q1213160",
 "title": "The Entombment",
-"titleZh": "埋葬 (绘画)",
+"titleZh": "埋葬",
 "artist": "Michelangelo",
 "artistZh": "米开朗基罗",
 "year": 1500,
@@ -3618,7 +4107,7 @@
 {
 "id": "Q2528177",
 "title": "Diana and Actaeon",
-"titleZh": "戴安娜與阿克泰翁 (提香)",
+"titleZh": "戴安娜與阿克泰翁",
 "artist": "Titian",
 "artistZh": "提香",
 "year": 1557,
@@ -3709,7 +4198,7 @@
 {
 "id": "Q2732274",
 "title": "Penitent Magdalene",
-"titleZh": "悔罪的玛利亚玛达肋纳 (卡拉瓦乔)",
+"titleZh": "悔罪的玛利亚玛达肋纳",
 "artist": "Caravaggio",
 "artistZh": "卡拉瓦乔",
 "year": 1594,
@@ -3748,7 +4237,7 @@
 {
 "id": "Q2273517",
 "title": "Conversion on the Way to Damascus",
-"titleZh": "圣保禄的归化 (卡拉瓦乔)",
+"titleZh": "圣保禄的归化",
 "artist": "Caravaggio",
 "artistZh": "卡拉瓦乔",
 "year": 1600,
@@ -3878,7 +4367,7 @@
 {
 "id": "Q735061",
 "title": "The Love Letter",
-"titleZh": "情书 (维米尔)",
+"titleZh": "情书",
 "artist": "Johannes Vermeer",
 "artistZh": "维米尔",
 "year": 1668,
@@ -3982,7 +4471,7 @@
 {
 "id": "Q4429116",
 "title": "The Magpie",
-"titleZh": "喜鹊 (油画)",
+"titleZh": "喜鹊",
 "artist": "Claude Monet",
 "artistZh": "莫奈",
 "year": 1868,
@@ -3995,7 +4484,7 @@
 {
 "id": "Q2275610",
 "title": "The Circus",
-"titleZh": "马戏 (修拉)",
+"titleZh": "马戏",
 "artist": "Georges Seurat",
 "artistZh": "修拉",
 "year": 1891,
@@ -4021,7 +4510,7 @@
 {
 "id": "Q2713203",
 "title": "Madonna di Loreto",
-"titleZh": "洛雷托圣母 (卡拉瓦乔)",
+"titleZh": "洛雷托圣母",
 "artist": "Caravaggio",
 "artistZh": "卡拉瓦乔",
 "year": 1605,
@@ -4058,6 +4547,19 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Caravaggio%20-%20Narciso%20%281597-1599%29.jpg"
 },
 {
+"id": "Q2626595",
+"title": "The Seven Works of Mercy",
+"titleZh": "七件善事",
+"artist": "Caravaggio",
+"artistZh": "卡拉瓦乔",
+"year": 1600,
+"sl": 20,
+"movement": "Baroque",
+"genre": "religious art",
+"collection": "Pio Monte della Misericordia",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Seven%20Works%20of%20Mercy-Caravaggio%20%281607%29.jpg"
+},
+{
 "id": "Q510799",
 "title": "Saint Jerome Writing",
 "titleZh": null,
@@ -4073,7 +4575,7 @@
 {
 "id": "Q2419166",
 "title": "The Incredulity of Saint Thomas",
-"titleZh": "多默的怀疑 (卡拉瓦乔)",
+"titleZh": "多默的怀疑",
 "artist": "Caravaggio",
 "artistZh": "卡拉瓦乔",
 "year": 1601,
@@ -4086,7 +4588,7 @@
 {
 "id": "Q698228",
 "title": "Madonna of the Rosary",
-"titleZh": "玫瑰圣母 (卡拉瓦乔)",
+"titleZh": "玫瑰圣母",
 "artist": "Caravaggio",
 "artistZh": "卡拉瓦乔",
 "year": 1607,
@@ -4206,7 +4708,7 @@
 "titleZh": "帕那苏斯山",
 "artist": "Raphael",
 "artistZh": "拉斐尔",
-"year": 1600,
+"year": null,
 "sl": 20,
 "movement": "High Renaissance",
 "genre": "mythological painting",
@@ -4251,6 +4753,19 @@
 "genre": "allegory",
 "collection": "Cooper Hewitt, Smithsonian Design Museum",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Albrecht%20D%C3%BCrer%2C%20Knight%2C%20Death%20and%20Devil%2C%201513%2C%20NGA%206637.jpg"
+},
+{
+"id": "Q500936",
+"title": "The Dog",
+"titleZh": "狗",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1820,
+"sl": 19,
+"movement": null,
+"genre": "landscape painting",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Goya%20Dog.jpg"
 },
 {
 "id": "Q1118295",
@@ -4463,7 +4978,7 @@
 {
 "id": "Q18002417",
 "title": "The Rape of Europa",
-"titleZh": "被劫持的歐羅巴 (提香)",
+"titleZh": "被劫持的歐羅巴",
 "artist": "Titian",
 "artistZh": "提香",
 "year": 1560,
@@ -4617,19 +5132,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Pieter%20Brueghel%20de%20Oude.%20De%20Sombere%20Dag%2C%20GD017111.jpg"
 },
 {
-"id": "Q500936",
-"title": "The Dog",
-"titleZh": "狗",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1820,
-"sl": 19,
-"movement": null,
-"genre": "animal art",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Goya%20Dog.jpg"
-},
-{
 "id": "Q546977",
 "title": "Portrait of Baldassare Castiglione",
 "titleZh": "紳士畫像",
@@ -4731,7 +5233,7 @@
 "movement": "German Renaissance",
 "genre": "religious painting",
 "collection": "National Gallery Prague",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Albrecht%20D%C3%BCrer%20-%20St.%20Jerome%20in%20His%20Study%20-%201989.232%20-%20Cleveland%20Museum%20of%20Art.jpg"
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Albrecht%20D%C3%BCrer%2C%20Saint%20Jerome%20in%20His%20Study%2C%201514%2C%20NGA%206642.jpg"
 },
 {
 "id": "Q2388965",
@@ -4758,6 +5260,19 @@
 "genre": "animal art",
 "collection": "Albertina",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Albrecht%20D%C3%BCrer%20-%20Hare%2C%201502%20-%20Google%20Art%20Project.jpg"
+},
+{
+"id": "Q2528477",
+"title": "Witches' Sabbath",
+"titleZh": "巫婆的安息日",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1820,
+"sl": 18,
+"movement": "Romanticism",
+"genre": "genre art",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/El%20Aquelarre.jpg"
 },
 {
 "id": "Q22329831",
@@ -4944,7 +5459,7 @@
 {
 "id": "Q2236899",
 "title": "Battle of Cascina",
-"titleZh": "卡希纳之战 (米开朗基罗)",
+"titleZh": "卡希纳之战",
 "artist": "Michelangelo",
 "artistZh": "米开朗基罗",
 "year": 1542,
@@ -5215,19 +5730,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Edvard%20Munch%20-%20Vampire%20-%20MM.M.00292%20-%20Munch%20Museum.jpg"
 },
 {
-"id": "Q2626595",
-"title": "The Seven Works of Mercy",
-"titleZh": "七件善事",
-"artist": "Caravaggio",
-"artistZh": "卡拉瓦乔",
-"year": 1600,
-"sl": 18,
-"movement": "Baroque",
-"genre": "religious art",
-"collection": "Pio Monte della Misericordia",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/The%20Seven%20Works%20of%20Mercy-Caravaggio%20%281607%29.jpg"
-},
-{
 "id": "Q2715177",
 "title": "Saint Jerome",
 "titleZh": "聖傑洛姆 (卡拉瓦喬)",
@@ -5278,19 +5780,6 @@
 "genre": "portrait",
 "collection": "Leopold Museum",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Egon%20Schiele%20-%20Portrait%20of%20Wally%20Neuzil%20-%20Google%20Art%20Project.jpg"
-},
-{
-"id": "Q2528477",
-"title": "Witches' Sabbath",
-"titleZh": "巫婆的安息日",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1820,
-"sl": 18,
-"movement": "Romanticism",
-"genre": "genre art",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/El%20Aquelarre.jpg"
 },
 {
 "id": "Q598913",
@@ -5373,7 +5862,7 @@
 {
 "id": "Q2594673",
 "title": "Samson and Delilah",
-"titleZh": "参孙和大利拉 (鲁本斯)",
+"titleZh": "参孙和大利拉",
 "artist": "Peter Paul Rubens",
 "artistZh": "鲁本斯",
 "year": 1609,
@@ -5503,7 +5992,7 @@
 {
 "id": "Q699552",
 "title": "Praying Hands",
-"titleZh": "祈祷的手 (丢勒)",
+"titleZh": "祈祷的手",
 "artist": "Albrecht Dürer",
 "artistZh": "丢勒",
 "year": 1500,
@@ -5880,7 +6369,7 @@
 {
 "id": "Q3234845",
 "title": "The Models",
-"titleZh": "模特儿 (修拉)",
+"titleZh": "模特儿",
 "artist": "Georges Seurat",
 "artistZh": "修拉",
 "year": 1886,
@@ -6153,7 +6642,7 @@
 {
 "id": "Q677682",
 "title": "Resurrection of Christ",
-"titleZh": "基督复活 (拉斐尔)",
+"titleZh": "基督复活",
 "artist": "Raphael",
 "artistZh": "拉斐尔",
 "year": 1500,
@@ -6192,7 +6681,7 @@
 {
 "id": "Q2268725",
 "title": "The Trials of Moses",
-"titleZh": "梅瑟的生平 (波提切利)",
+"titleZh": "梅瑟的生平",
 "artist": "Sandro Botticelli",
 "artistZh": "波提切利",
 "year": 1481,
@@ -6279,6 +6768,19 @@
 "genre": "portrait",
 "collection": "Museum of Fine Arts Boston",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/John%20Singer%20Sargent%20001.jpg"
+},
+{
+"id": "Q2413468",
+"title": "The Colossus",
+"titleZh": null,
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1818,
+"sl": 16,
+"movement": "Romanticism",
+"genre": "mythological painting",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/El%20coloso.jpg"
 },
 {
 "id": "Q4126322",
@@ -6426,10 +6928,10 @@
 {
 "id": "Q1886263",
 "title": "The Crucifixion of Saint Peter",
-"titleZh": "伯多禄被倒钉十字架上 (米开朗基罗)",
+"titleZh": "伯多禄被倒钉十字架上",
 "artist": "Michelangelo",
 "artistZh": "米开朗基罗",
-"year": 1600,
+"year": null,
 "sl": 16,
 "movement": "High Renaissance",
 "genre": "religious art",
@@ -6931,19 +7433,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Holbein%20%E2%80%94%20Dead%20Christ.jpg"
 },
 {
-"id": "Q2413468",
-"title": "The Colossus",
-"titleZh": null,
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1818,
-"sl": 16,
-"movement": "Romanticism",
-"genre": "mythological painting",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/El%20coloso.jpg"
-},
-{
 "id": "Q921429",
 "title": "The Dessert: Harmony in Red (The Red Room)",
 "titleZh": "甜點：紅色的和諧",
@@ -7089,7 +7578,7 @@
 {
 "id": "Q1131272",
 "title": "Temptations of Christ",
-"titleZh": "基督在旷野受试探和洁净癞病人 (波提切利)",
+"titleZh": "基督在旷野受试探和洁净癞病人",
 "artist": "Sandro Botticelli",
 "artistZh": "波提切利",
 "year": 1480,
@@ -7150,6 +7639,58 @@
 "genre": "battle painting",
 "collection": "Imperial War Museum London",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/John%20Singer%20Sargent%20-%20Gassed%20%281919%29.jpg"
+},
+{
+"id": "Q2088930",
+"title": "The Milkmaid of Bordeaux",
+"titleZh": "波尔多的卖牛奶姑娘",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1827,
+"sl": 15,
+"movement": "Neoclassicism",
+"genre": "portrait",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Goya%20MilkMaid.jpg"
+},
+{
+"id": "Q3035829",
+"title": "Don Manuel Osorio de Zuniga",
+"titleZh": "曼努埃尔·奥索里奥·曼里克·德·祖尼加（1784–1792年）",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1787,
+"sl": 15,
+"movement": null,
+"genre": "portrait",
+"collection": "Metropolitan Museum of Art",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Don%20Manuel%20Osorio%20Manrique%20de%20Z%C3%BA%C3%B1iga.jpg"
+},
+{
+"id": "Q1585399",
+"title": "Portrait of Doña Isabel de Porcel",
+"titleZh": "伊莎貝爾·德·波爾賽爾肖像畫",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1805,
+"sl": 15,
+"movement": "Romanticism",
+"genre": "portrait",
+"collection": "National Gallery",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Do%C3%B1a%20Isabel%20de%20Porcel%20by%20Francisco%20de%20Goya.jpg"
+},
+{
+"id": "Q2736334",
+"title": "Witches' Sabbath",
+"titleZh": null,
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1798,
+"sl": 15,
+"movement": null,
+"genre": "fantastic art",
+"collection": "Lázaro Galdiano Museum",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/GOYA%20-%20El%20aquelarre%20%28Museo%20L%C3%A1zaro%20Galdiano%2C%20Madrid%2C%201797-98%29.jpg"
 },
 {
 "id": "Q9391004",
@@ -7492,7 +8033,7 @@
 {
 "id": "Q10322900",
 "title": "Madame Monet wearing a kimono",
-"titleZh": "日本女人 (绘画)",
+"titleZh": "日本女人",
 "artist": "Claude Monet",
 "artistZh": "莫奈",
 "year": 1876,
@@ -7763,58 +8304,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Darmstadtmadonna.jpg"
 },
 {
-"id": "Q2088930",
-"title": "The Milkmaid of Bordeaux",
-"titleZh": "波尔多的卖牛奶姑娘",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1827,
-"sl": 15,
-"movement": "Neoclassicism",
-"genre": "portrait",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Goya%20MilkMaid.jpg"
-},
-{
-"id": "Q3035829",
-"title": "Don Manuel Osorio de Zuniga",
-"titleZh": "曼努埃尔·奥索里奥·曼里克·德·祖尼加（1784–1792年）",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1787,
-"sl": 15,
-"movement": null,
-"genre": "portrait",
-"collection": "Metropolitan Museum of Art",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Don%20Manuel%20Osorio%20Manrique%20de%20Z%C3%BA%C3%B1iga.jpg"
-},
-{
-"id": "Q1585399",
-"title": "Portrait of Doña Isabel de Porcel",
-"titleZh": "伊莎貝爾·德·波爾賽爾肖像畫",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1805,
-"sl": 15,
-"movement": "Romanticism",
-"genre": "portrait",
-"collection": "National Gallery",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Do%C3%B1a%20Isabel%20de%20Porcel%20by%20Francisco%20de%20Goya.jpg"
-},
-{
-"id": "Q2736334",
-"title": "Witches' Sabbath",
-"titleZh": null,
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1798,
-"sl": 15,
-"movement": null,
-"genre": "fantastic art",
-"collection": "Lázaro Galdiano Museum",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/GOYA%20-%20El%20aquelarre%20%28Museo%20L%C3%A1zaro%20Galdiano%2C%20Madrid%2C%201797-98%29.jpg"
-},
-{
 "id": "Q3773123",
 "title": "Woman Reading",
 "titleZh": null,
@@ -8077,7 +8566,7 @@
 {
 "id": "Q3978277",
 "title": "Susanna and the Elders",
-"titleZh": "苏撒拿和长老 (丁托列托)",
+"titleZh": "苏撒拿和长老",
 "artist": "Tintoretto",
 "artistZh": "丁托列托",
 "year": 1555,
@@ -8099,6 +8588,19 @@
 "genre": "religious art",
 "collection": "Dominikanerkloster Frankfurt am Main",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/HMF%20Duerer%20Gruenewald%20Harrich%20Heller-Altar%20DSC%206312.jpg"
+},
+{
+"id": "Q3543882",
+"title": "Atropos",
+"titleZh": "阿特罗波斯",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1819,
+"sl": 14,
+"movement": null,
+"genre": "mythological painting",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Atropos%20o%20Las%20Parcas.jpg"
 },
 {
 "id": "Q3553389",
@@ -8155,7 +8657,7 @@
 {
 "id": "Q2432043",
 "title": "The Conversion of Saul",
-"titleZh": "保禄的皈依 (米开朗基罗)",
+"titleZh": "保禄的皈依",
 "artist": "Michelangelo",
 "artistZh": "米开朗基罗",
 "year": 1542,
@@ -8665,7 +9167,7 @@
 "titleZh": null,
 "artist": "Edvard Munch",
 "artistZh": "蒙克",
-"year": 2000,
+"year": 1899,
 "sl": 14,
 "movement": "Expressionism",
 "genre": null,
@@ -8749,19 +9251,6 @@
 "genre": "portrait",
 "collection": "The Frick Collection",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Hans%20Holbein%2C%20the%20Younger%20-%20Sir%20Thomas%20More%20-%20Google%20Art%20Project.jpg"
-},
-{
-"id": "Q3543882",
-"title": "Atropos",
-"titleZh": "阿特罗波斯",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1820,
-"sl": 14,
-"movement": null,
-"genre": "mythological painting",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Atropos%20o%20Las%20Parcas.jpg"
 },
 {
 "id": "Q3745698",
@@ -8909,7 +9398,7 @@
 {
 "id": "Q595707",
 "title": "Laura",
-"titleZh": "劳拉 (乔尔乔内)",
+"titleZh": "劳拉",
 "artist": "Giorgione",
 "artistZh": "乔尔乔内",
 "year": 1506,
@@ -8944,6 +9433,45 @@
 "genre": null,
 "collection": "Israel Museum",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Angelus%20Novus%2C%201920%20-%20Paul%20Klee.jpg"
+},
+{
+"id": "Q1747282",
+"title": "Fight with Cudgels",
+"titleZh": "棍棒格斗",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1820,
+"sl": 13,
+"movement": null,
+"genre": "genre art",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Duelo%20a%20garrotazos%2C%20por%20Goya.jpg"
+},
+{
+"id": "Q3825327",
+"title": "Blind Man's Bluff",
+"titleZh": null,
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1788,
+"sl": 13,
+"movement": null,
+"genre": "genre art",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/La%20gallina%20ciega%20%28cart%C3%B3n%20restaurado%29%20por%20Francisco%20de%20Goya.jpg"
+},
+{
+"id": "Q6025697",
+"title": "Boys playing soldiers",
+"titleZh": null,
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1778,
+"sl": 13,
+"movement": null,
+"genre": "genre art",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Muchachos%20jugando%20a%20soldados.jpg"
 },
 {
 "id": "Q3399498",
@@ -9026,7 +9554,7 @@
 {
 "id": "Q7712851",
 "title": "The Age of Innocence",
-"titleZh": "纯真年代 (画作)",
+"titleZh": "纯真年代",
 "artist": "Joshua Reynolds",
 "artistZh": "雷诺兹",
 "year": 1788,
@@ -9596,45 +10124,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Edgar%20Degas%2C%20Miss%20La%20La%20at%20the%20Cirque%20Fernando%2C%201879.jpg"
 },
 {
-"id": "Q1747282",
-"title": "Fight with Cudgels",
-"titleZh": "棍棒格斗",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1820,
-"sl": 13,
-"movement": null,
-"genre": "genre art",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Duelo%20a%20garrotazos%2C%20por%20Goya.jpg"
-},
-{
-"id": "Q3825327",
-"title": "Blind Man's Bluff",
-"titleZh": null,
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1788,
-"sl": 13,
-"movement": null,
-"genre": "genre art",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/La%20gallina%20ciega%20%28cart%C3%B3n%20restaurado%29%20por%20Francisco%20de%20Goya.jpg"
-},
-{
-"id": "Q6025697",
-"title": "Boys playing soldiers",
-"titleZh": null,
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1779,
-"sl": 13,
-"movement": null,
-"genre": "genre art",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Muchachos%20jugando%20a%20soldados.jpg"
-},
-{
 "id": "Q1999166",
 "title": "Music",
 "titleZh": "音樂",
@@ -9702,7 +10191,7 @@
 {
 "id": "Q1115514",
 "title": "The Story of Lucretia",
-"titleZh": "卢克丽霞的故事 (波提切利)",
+"titleZh": "卢克丽霞的故事",
 "artist": "Sandro Botticelli",
 "artistZh": "波提切利",
 "year": 1500,
@@ -9754,7 +10243,7 @@
 {
 "id": "Q2067212",
 "title": "Lamentation",
-"titleZh": "哀悼基督 (乔托)",
+"titleZh": "哀悼基督",
 "artist": "Giotto",
 "artistZh": "乔托",
 "year": 1305,
@@ -9906,6 +10395,97 @@
 "genre": "Veduta",
 "collection": "National Gallery",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Canaletto%20-%20The%20Stonemason%27s%20Yard.jpg"
+},
+{
+"id": "Q2537138",
+"title": "The Parasol",
+"titleZh": "陽傘",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1777,
+"sl": 12,
+"movement": null,
+"genre": "portrait",
+"collection": "Hola Ghost",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/El%20Quitasol%20%28Goya%29.jpg"
+},
+{
+"id": "Q920041",
+"title": "The Burial of the Sardine",
+"titleZh": null,
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1814,
+"sl": 12,
+"movement": null,
+"genre": "genre art",
+"collection": "Royal Academy of Fine Arts of San Fernando",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/GOYA%20-%20Entierro%20de%20la%20Sardina%20%28Real%20Academia%20de%20Bellas%20Artes%20de%20San%20Fernando%2C%201812-14%29.jpg"
+},
+{
+"id": "Q15728649",
+"title": "Witches' Flight",
+"titleZh": null,
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1797,
+"sl": 12,
+"movement": null,
+"genre": null,
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francisco%20de%20Goya%20-%20Vuelo%20de%20brujas%20%281798%29.jpg"
+},
+{
+"id": "Q3314110",
+"title": "A Pilgrimage to San Isidro",
+"titleZh": "圣伊西德罗朝圣",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1820,
+"sl": 12,
+"movement": "Romanticism",
+"genre": "genre art",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/La%20romer%C3%ADa%20de%20San%20Isidro.jpg"
+},
+{
+"id": "Q5177084",
+"title": "Countess of Chinchon",
+"titleZh": "欽瓊女伯爵肖像",
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1800,
+"sl": 12,
+"movement": null,
+"genre": "portrait",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Retrato%20de%20la%20condesa%20de%20Chinch%C3%B3n.jpg"
+},
+{
+"id": "Q926809",
+"title": "Portrait of the Marchioness of Santa Cruz",
+"titleZh": null,
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1805,
+"sl": 12,
+"movement": null,
+"genre": "historiated portrait",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Retrato%20de%20la%20Marquesa%20de%20Santa%20Cruz.jpg"
+},
+{
+"id": "Q2736720",
+"title": "Self-portrait with Dr Arrieta",
+"titleZh": null,
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1820,
+"sl": 12,
+"movement": null,
+"genre": "portrait",
+"collection": "Minneapolis Institute of Art",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francisco%20Goya%20Self-Portrait%20with%20Dr%20Arrieta%20MIA%205214.jpg"
 },
 {
 "id": "Q3399452",
@@ -10805,97 +11385,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Venus%20and%20Amor%2C%20by%20Hans%20Holbein%20the%20Younger.jpg"
 },
 {
-"id": "Q2537138",
-"title": "The Parasol",
-"titleZh": "陽傘",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1777,
-"sl": 12,
-"movement": null,
-"genre": "portrait",
-"collection": "Hola Ghost",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/El%20Quitasol%20%28Goya%29.jpg"
-},
-{
-"id": "Q920041",
-"title": "The Burial of the Sardine",
-"titleZh": null,
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1900,
-"sl": 12,
-"movement": null,
-"genre": "genre art",
-"collection": "Royal Academy of Fine Arts of San Fernando",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/GOYA%20-%20Entierro%20de%20la%20Sardina%20%28Real%20Academia%20de%20Bellas%20Artes%20de%20San%20Fernando%2C%201812-14%29.jpg"
-},
-{
-"id": "Q15728649",
-"title": "Witches' Flight",
-"titleZh": null,
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1798,
-"sl": 12,
-"movement": null,
-"genre": null,
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francisco%20de%20Goya%20-%20Vuelo%20de%20brujas%20%281798%29.jpg"
-},
-{
-"id": "Q3314110",
-"title": "A Pilgrimage to San Isidro",
-"titleZh": "圣伊西德罗朝圣",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1819,
-"sl": 12,
-"movement": "Romanticism",
-"genre": "genre art",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/La%20romer%C3%ADa%20de%20San%20Isidro.jpg"
-},
-{
-"id": "Q5177084",
-"title": "Countess of Chinchon",
-"titleZh": "欽瓊女伯爵肖像",
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1800,
-"sl": 12,
-"movement": null,
-"genre": "portrait",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Retrato%20de%20la%20condesa%20de%20Chinch%C3%B3n.jpg"
-},
-{
-"id": "Q926809",
-"title": "Portrait of the Marchioness of Santa Cruz",
-"titleZh": null,
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1805,
-"sl": 12,
-"movement": null,
-"genre": "historiated portrait",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Retrato%20de%20la%20Marquesa%20de%20Santa%20Cruz.jpg"
-},
-{
-"id": "Q2736720",
-"title": "Self-portrait with Dr Arrieta",
-"titleZh": null,
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1820,
-"sl": 12,
-"movement": null,
-"genre": "self-portrait",
-"collection": "Minneapolis Institute of Art",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francisco%20Goya%20Self-Portrait%20with%20Dr%20Arrieta%20MIA%205214.jpg"
-},
-{
 "id": "Q3268045",
 "title": "Luxe, Calme et Volupté",
 "titleZh": "奢华、宁静和享受",
@@ -10966,7 +11455,7 @@
 "titleZh": "圣母蒙召升天",
 "artist": "Peter Paul Rubens",
 "artistZh": "鲁本斯",
-"year": 1501,
+"year": 1626,
 "sl": 12,
 "movement": null,
 "genre": "religious art",
@@ -10992,7 +11481,7 @@
 "titleZh": "圣马尔谷祭台画",
 "artist": "Fra Angelico",
 "artistZh": "安杰利科",
-"year": 1500,
+"year": null,
 "sl": 12,
 "movement": "Italian Renaissance",
 "genre": "religious art",
@@ -11005,7 +11494,7 @@
 "titleZh": "圣母领报图 (安杰利科修士, 圣马尔谷修道院)",
 "artist": "Fra Angelico",
 "artistZh": "安杰利科",
-"year": 1500,
+"year": null,
 "sl": 12,
 "movement": "Italian Renaissance",
 "genre": "religious art",
@@ -11119,7 +11608,7 @@
 {
 "id": "Q3201883",
 "title": "Cupid and Psyche",
-"titleZh": "丘比特与普塞克 (大卫)",
+"titleZh": "丘比特与普塞克",
 "artist": "Jacques-Louis David",
 "artistZh": "大卫",
 "year": 1817,
@@ -11132,7 +11621,7 @@
 {
 "id": "Q490312",
 "title": "Crucifixion",
-"titleZh": "钉十字架 (丁托列托)",
+"titleZh": "钉十字架",
 "artist": "Tintoretto",
 "artistZh": "丁托列托",
 "year": 1565,
@@ -11193,6 +11682,45 @@
 "genre": "religious art",
 "collection": "Art Institute of Chicago",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Crocifissione%20Bianca.jpg"
+},
+{
+"id": "Q3819135",
+"title": "The Inquisition Tribunal",
+"titleZh": null,
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1812,
+"sl": 11,
+"movement": null,
+"genre": "history painting",
+"collection": "Royal Academy of Fine Arts of San Fernando",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francisco%20de%20Goya%20-%20Escena%20de%20Inquisici%C3%B3n%20-%20Google%20Art%20Project.jpg"
+},
+{
+"id": "Q8341785",
+"title": "The Madhouse",
+"titleZh": null,
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1814,
+"sl": 11,
+"movement": null,
+"genre": "genre art",
+"collection": "Royal Academy of Fine Arts of San Fernando",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francisco%20de%20Goya%20-%20La%20casa%20de%20locos%20-%20Google%20Art%20Project.jpg"
+},
+{
+"id": "Q3543898",
+"title": "Christ Crucified",
+"titleZh": null,
+"artist": "Francisco Goya",
+"artistZh": "戈雅",
+"year": 1780,
+"sl": 11,
+"movement": "Neoclassical painting",
+"genre": "religious art",
+"collection": "Museo del Prado",
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Cristo%20en%20la%20cruz%20%28Goya%29.jpg"
 },
 {
 "id": "Q3464466",
@@ -11577,7 +12105,7 @@
 "titleZh": null,
 "artist": "Dante Gabriel Rossetti",
 "artistZh": "罗塞蒂",
-"year": 1900,
+"year": null,
 "sl": 11,
 "movement": "Pre-Raphaelite Brotherhood",
 "genre": "history painting",
@@ -11632,7 +12160,7 @@
 "year": 1531,
 "sl": 11,
 "movement": "German Renaissance",
-"genre": "nude",
+"genre": "mythological painting",
 "collection": "Department of Paintings of the Louvre",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Lucas%20Cranach%20d.%C3%84.%20-%20Drei%20Grazien%2C%201531%20%28Mus%C3%A9e%20du%20Louvre%29.jpg"
 },
@@ -12131,45 +12659,6 @@
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Hans%20the%20Younger%20Holbein%20-%20Christina%20of%20Denmark%2C%20Duchess%20of%20Milan%20-%20Google%20Art%20Project.jpg"
 },
 {
-"id": "Q3819135",
-"title": "The Inquisition Tribunal",
-"titleZh": null,
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1812,
-"sl": 11,
-"movement": null,
-"genre": "history painting",
-"collection": "Royal Academy of Fine Arts of San Fernando",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francisco%20de%20Goya%20-%20Escena%20de%20Inquisici%C3%B3n%20-%20Google%20Art%20Project.jpg"
-},
-{
-"id": "Q8341785",
-"title": "The Madhouse",
-"titleZh": null,
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1814,
-"sl": 11,
-"movement": null,
-"genre": "genre art",
-"collection": "Royal Academy of Fine Arts of San Fernando",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Francisco%20de%20Goya%20-%20La%20casa%20de%20locos%20-%20Google%20Art%20Project.jpg"
-},
-{
-"id": "Q3543898",
-"title": "Christ Crucified",
-"titleZh": null,
-"artist": "Francisco Goya",
-"artistZh": "戈雅",
-"year": 1780,
-"sl": 11,
-"movement": "Neoclassical painting",
-"genre": "religious art",
-"collection": "Museo del Prado",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Cristo%20en%20la%20cruz%20%28Goya%29.jpg"
-},
-{
 "id": "Q4009226",
 "title": "A View of Het Steen in the Early Morning",
 "titleZh": null,
@@ -12227,7 +12716,7 @@
 "titleZh": "下十字架 (安杰利科修士)",
 "artist": "Fra Angelico",
 "artistZh": "安杰利科",
-"year": 1500,
+"year": null,
 "sl": 11,
 "movement": "Early Renaissance",
 "genre": "religious art",
@@ -12367,7 +12856,7 @@
 {
 "id": "Q961661",
 "title": "Allegory of Virtue and Vice",
-"titleZh": "美德与罪恶的寓言 (委罗内塞)",
+"titleZh": "美德与罪恶的寓言",
 "artist": "Paolo Veronese",
 "artistZh": "委罗内塞",
 "year": 1565,
@@ -12445,7 +12934,7 @@
 {
 "id": "Q2452374",
 "title": "The Judgement of Solomon",
-"titleZh": "所罗门的审判 (乔尔乔内)",
+"titleZh": "所罗门的审判",
 "artist": "Giorgione",
 "artistZh": "乔尔乔内",
 "year": 1500,
@@ -12614,7 +13103,7 @@
 {
 "id": "Q3482971",
 "title": "Delphic Sibyl",
-"titleZh": "德尔菲卡 (米开朗基罗)",
+"titleZh": "德尔菲卡",
 "artist": "Michelangelo",
 "artistZh": "米开朗基罗",
 "year": 1508,
@@ -12721,7 +13210,7 @@
 "titleZh": null,
 "artist": "Hieronymus Bosch",
 "artistZh": "博斯",
-"year": 1560,
+"year": null,
 "sl": 10,
 "movement": "Early Netherlandish painting",
 "genre": "allegory",
@@ -12932,9 +13421,9 @@
 "year": 1853,
 "sl": 10,
 "movement": null,
-"genre": "nishiki-e",
+"genre": "meisho-e",
 "collection": "National Diet Library",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/26%20Kozuke.jpg"
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Title%20Page%20for%20the%20series%20Famous%20Places%20in%20the%20Sixty-odd%20Provinces%20of%20Japan.jpg"
 },
 {
 "id": "Q19884479",
@@ -13670,7 +14159,7 @@
 "titleZh": "菲耶索莱祭坛画",
 "artist": "Fra Angelico",
 "artistZh": "安杰利科",
-"year": 1500,
+"year": 1420,
 "sl": 10,
 "movement": "Italian Renaissance",
 "genre": "religious art",
@@ -13758,7 +14247,7 @@
 {
 "id": "Q1103170",
 "title": "Lucretia",
-"titleZh": "卢克丽霞 (委罗内塞)",
+"titleZh": "卢克丽霞",
 "artist": "Paolo Veronese",
 "artistZh": "委罗内塞",
 "year": 1580,
@@ -13826,7 +14315,7 @@
 "titleZh": null,
 "artist": "Leonardo da Vinci",
 "artistZh": "达·芬奇",
-"year": 1597,
+"year": null,
 "sl": 10,
 "movement": "Early Renaissance",
 "genre": "mythological painting",
@@ -13901,7 +14390,7 @@
 {
 "id": "Q9281692",
 "title": "Temptation of Adam",
-"titleZh": "亚当和夏娃的试诱 (丁托列托)",
+"titleZh": "亚当和夏娃的试诱",
 "artist": "Tintoretto",
 "artistZh": "丁托列托",
 "year": 1550,
@@ -13974,7 +14463,7 @@
 "movement": "Rimpa school",
 "genre": null,
 "collection": "Nezu Museum",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/KORIN-Irises-L.jpg"
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/KORIN-Irises-R.jpg"
 },
 {
 "id": "Q2272215",
@@ -14148,7 +14637,7 @@
 {
 "id": "Q3701849",
 "title": "Prophet Daniel",
-"titleZh": "达尼尔 (米开朗基罗)",
+"titleZh": "达尼尔",
 "artist": "Michelangelo",
 "artistZh": "米开朗基罗",
 "year": 1508,
@@ -14161,7 +14650,7 @@
 {
 "id": "Q3760996",
 "title": "Prophet Jeremiah",
-"titleZh": "耶肋米亚先知 (米开朗基罗)",
+"titleZh": "耶肋米亚先知",
 "artist": "Michelangelo",
 "artistZh": "米开朗基罗",
 "year": 1508,
@@ -14174,7 +14663,7 @@
 {
 "id": "Q3765046",
 "title": "Prophet Joel",
-"titleZh": "岳厄尔 (米开朗基罗)",
+"titleZh": "岳厄尔",
 "artist": "Michelangelo",
 "artistZh": "米开朗基罗",
 "year": 1508,
@@ -14187,7 +14676,7 @@
 {
 "id": "Q3802366",
 "title": "Prophet Isaiah",
-"titleZh": "依撒意亚 (米开朗基罗)",
+"titleZh": "依撒意亚",
 "artist": "Michelangelo",
 "artistZh": "米开朗基罗",
 "year": 1508,
@@ -15058,7 +15547,7 @@
 {
 "id": "Q3821251",
 "title": "The Eiffel Tower",
-"titleZh": "埃菲尔铁塔 (修拉)",
+"titleZh": "埃菲尔铁塔",
 "artist": "Georges Seurat",
 "artistZh": "修拉",
 "year": 1889,
@@ -15373,7 +15862,7 @@
 "titleZh": null,
 "artist": "Fra Angelico",
 "artistZh": "安杰利科",
-"year": 1500,
+"year": null,
 "sl": 9,
 "movement": "Italian Renaissance",
 "genre": "religious art",
@@ -15604,7 +16093,7 @@
 {
 "id": "Q19660427",
 "title": "The Entrance to the Grand Canal, Venice",
-"titleZh": "威尼斯大运河的入口 (卡纳莱托)",
+"titleZh": "威尼斯大运河的入口",
 "artist": "Canaletto",
 "artistZh": "卡纳莱托",
 "year": 1730,
@@ -15734,7 +16223,7 @@
 {
 "id": "Q3765109",
 "title": "Prophet Jonah",
-"titleZh": "约纳 (米开朗基罗)",
+"titleZh": "约纳",
 "artist": "Michelangelo",
 "artistZh": "米开朗基罗",
 "year": 1508,
@@ -15747,7 +16236,7 @@
 {
 "id": "Q3960006",
 "title": "Erythraean Sibyl",
-"titleZh": "厄立特里亚 (米开朗基罗)",
+"titleZh": "厄立特里亚",
 "artist": "Michelangelo",
 "artistZh": "米开朗基罗",
 "year": 1508,
@@ -15760,7 +16249,7 @@
 {
 "id": "Q3960008",
 "title": "Libyan Sibyl",
-"titleZh": "利比卡 (米开朗基罗)",
+"titleZh": "利比卡",
 "artist": "Michelangelo",
 "artistZh": "米开朗基罗",
 "year": 1512,
@@ -15906,7 +16395,7 @@
 "titleZh": "最后的审判",
 "artist": "Hieronymus Bosch",
 "artistZh": "博斯",
-"year": 1530,
+"year": null,
 "sl": 8,
 "movement": "Early Netherlandish painting",
 "genre": "religious art",
@@ -16496,7 +16985,7 @@
 "movement": null,
 "genre": "portrait",
 "collection": "National Galleries Scotland",
-"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Thomas%20Gainsborough%20-%20The%20Honourable%20Mrs%20Graham%20%281757%20-%201792%29%20-%20NG%20332%20-%20National%20Galleries%20of%20Scotland.jpg"
+"image": "http://commons.wikimedia.org/wiki/Special:FilePath/Thomas%20Gainsborough%20-%20The%20Honourable%20Mrs%20Graham%20%281757%20-%201792%29%20-%20Google%20Art%20Project.jpg"
 },
 {
 "id": "Q6929863",
@@ -17580,7 +18069,7 @@
 {
 "id": "Q11753618",
 "title": "Leda and the Swan",
-"titleZh": "列達與天鵝 (丁托列托)",
+"titleZh": "列達與天鵝",
 "artist": "Tintoretto",
 "artistZh": "丁托列托",
 "year": 1550,
@@ -17739,7 +18228,7 @@
 "titleZh": null,
 "artist": "Jan van Eyck",
 "artistZh": "扬·凡·艾克",
-"year": 1442,
+"year": null,
 "sl": 7,
 "movement": "Early Netherlandish painting",
 "genre": "religious art",
@@ -19153,7 +19642,7 @@
 {
 "id": "Q3899880",
 "title": "Banlieue",
-"titleZh": "郊区 (修拉)",
+"titleZh": "郊区",
 "artist": "Georges Seurat",
 "artistZh": "修拉",
 "year": 1882,
@@ -19650,7 +20139,7 @@
 "titleZh": "不要摸我 (安杰利科修士)",
 "artist": "Fra Angelico",
 "artistZh": "安杰利科",
-"year": 1500,
+"year": null,
 "sl": 7,
 "movement": "Italian Renaissance",
 "genre": "religious art",
@@ -19673,7 +20162,7 @@
 {
 "id": "Q5494602",
 "title": "Christ Among the Doctors",
-"titleZh": "基督坐在经师中间 (委罗内塞)",
+"titleZh": "基督坐在经师中间",
 "artist": "Paolo Veronese",
 "artistZh": "委罗内塞",
 "year": 1560,
@@ -19816,7 +20305,7 @@
 {
 "id": "Q27957610",
 "title": "Esther before Ahasuerus",
-"titleZh": "以斯帖在亚哈随鲁面前 (丁托列托)",
+"titleZh": "以斯帖在亚哈随鲁面前",
 "artist": "Tintoretto",
 "artistZh": "丁托列托",
 "year": 1547,
@@ -19858,7 +20347,7 @@
 "titleZh": null,
 "artist": "Ogata Kōrin",
 "artistZh": "尾形光琳",
-"year": 1800,
+"year": null,
 "sl": 7,
 "movement": null,
 "genre": null,
@@ -20170,7 +20659,7 @@
 "titleZh": null,
 "artist": "François Boucher",
 "artistZh": "布歇",
-"year": 173,
+"year": 1739,
 "sl": 6,
 "movement": null,
 "genre": "genre art",
@@ -20479,7 +20968,7 @@
 {
 "id": "Q18744757",
 "title": "Venice, Grand Canal",
-"titleZh": "威尼斯大运河的入口 (西涅克)",
+"titleZh": "威尼斯大运河的入口",
 "artist": "Paul Signac",
 "artistZh": "西涅克",
 "year": 1905,
@@ -21161,7 +21650,7 @@
 "year": 1529,
 "sl": 6,
 "movement": null,
-"genre": "genre art",
+"genre": "landscape painting",
 "collection": "Kunsthistorisches Museum",
 "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Lucas%20Cranach%20d.%20%C3%84.%2C%20Kunsthistorisches%20Museum%20Wien%2C%20Gem%C3%A4ldegalerie%20-%20Hirschjagd%20des%20Kurf%C3%BCrsten%20Friedrich%20d.%20Weisen%20-%20GG%203560%20-%20Kunsthistorisches%20Museum.jpg"
 },
@@ -22468,7 +22957,7 @@
 {
 "id": "Q16553687",
 "title": "Christ before Pilate",
-"titleZh": "基督在彼拉多面前受审 (丁托列托)",
+"titleZh": "基督在彼拉多面前受审",
 "artist": "Tintoretto",
 "artistZh": "丁托列托",
 "year": 1565,
@@ -22507,7 +22996,7 @@
 {
 "id": "Q5946505",
 "title": "Joseph and Potiphar's Wife",
-"titleZh": "约瑟与波提乏的妻子 (丁托列托)",
+"titleZh": "约瑟与波提乏的妻子",
 "artist": "Tintoretto",
 "artistZh": "丁托列托",
 "year": 1555,
@@ -22520,7 +23009,7 @@
 {
 "id": "Q9372115",
 "title": "Bacchus, Venus and Ariadne",
-"titleZh": "巴克斯、维纳斯和阿里阿德涅 (丁托列托)",
+"titleZh": "巴克斯、维纳斯和阿里阿德涅",
 "artist": "Tintoretto",
 "artistZh": "丁托列托",
 "year": 1577,
@@ -22871,7 +23360,7 @@
 {
 "id": "Q21849359",
 "title": "Anglers",
-"titleZh": "一排钓鱼人 (卢梭)",
+"titleZh": "一排钓鱼人",
 "artist": "Henri Rousseau",
 "artistZh": "卢梭",
 "year": 1908,
@@ -24252,7 +24741,7 @@
 "titleZh": null,
 "artist": "Jean-Baptiste-Siméon Chardin",
 "artistZh": "夏尔丹",
-"year": 1799,
+"year": null,
 "sl": 5,
 "movement": null,
 "genre": "genre art",
@@ -24759,7 +25248,7 @@
 "titleZh": null,
 "artist": "Edvard Munch",
 "artistZh": "蒙克",
-"year": 1850,
+"year": null,
 "sl": 5,
 "movement": null,
 "genre": null,
@@ -25045,7 +25534,7 @@
 "titleZh": null,
 "artist": "Fra Angelico",
 "artistZh": "安杰利科",
-"year": 1500,
+"year": null,
 "sl": 5,
 "movement": "Italian Renaissance",
 "genre": "religious art",
@@ -25058,7 +25547,7 @@
 "titleZh": null,
 "artist": "Fra Angelico",
 "artistZh": "安杰利科",
-"year": 1500,
+"year": 1440,
 "sl": 5,
 "movement": "Italian Renaissance",
 "genre": "religious art",
@@ -25445,7 +25934,7 @@
 {
 "id": "Q3697612",
 "title": "Flagellation",
-"titleZh": "嘲弄基督 (乔托)",
+"titleZh": "嘲弄基督",
 "artist": "Giotto",
 "artistZh": "乔托",
 "year": 1303,
@@ -25510,10 +25999,10 @@
 {
 "id": "Q650189",
 "title": "Adoration of the Magi",
-"titleZh": "三贤士来朝 (乔托)",
+"titleZh": "三贤士来朝",
 "artist": "Giotto",
 "artistZh": "乔托",
-"year": 1890,
+"year": 1305,
 "sl": 5,
 "movement": "Italian Renaissance",
 "genre": "religious art",
@@ -27398,7 +27887,7 @@
 "titleZh": null,
 "artist": "James McNeill Whistler",
 "artistZh": "惠斯勒",
-"year": 1800,
+"year": null,
 "sl": 4,
 "movement": null,
 "genre": "portrait",
@@ -28136,7 +28625,7 @@
 {
 "id": "Q3900691",
 "title": "The Anglers, Study for la Grande Jatte",
-"titleZh": "一排钓鱼人 (修拉)",
+"titleZh": "一排钓鱼人",
 "artist": "Georges Seurat",
 "artistZh": "修拉",
 "year": 1883,
@@ -28633,7 +29122,7 @@
 "titleZh": null,
 "artist": "Fra Angelico",
 "artistZh": "安杰利科",
-"year": 1500,
+"year": null,
 "sl": 4,
 "movement": "Italian Renaissance",
 "genre": "religious art",
@@ -28646,7 +29135,7 @@
 "titleZh": null,
 "artist": "Fra Angelico",
 "artistZh": "安杰利科",
-"year": 1500,
+"year": null,
 "sl": 4,
 "movement": "Italian Renaissance",
 "genre": "religious art",
@@ -30323,7 +30812,7 @@
 "titleZh": null,
 "artist": "Jean-Antoine Watteau",
 "artistZh": "华托",
-"year": 1800,
+"year": null,
 "sl": 3,
 "movement": null,
 "genre": null,
@@ -30596,7 +31085,7 @@
 "titleZh": null,
 "artist": "Jan Steen",
 "artistZh": "扬·斯特恩",
-"year": 1700,
+"year": null,
 "sl": 3,
 "movement": null,
 "genre": "genre art",
@@ -32390,7 +32879,7 @@
 "titleZh": null,
 "artist": "Canaletto",
 "artistZh": "卡纳莱托",
-"year": 1800,
+"year": null,
 "sl": 3,
 "movement": null,
 "genre": "Veduta",
@@ -33118,7 +33607,7 @@
 "titleZh": null,
 "artist": "Alphonse Mucha",
 "artistZh": "慕夏",
-"year": 1827,
+"year": null,
 "sl": 2,
 "movement": null,
 "genre": null,
@@ -33872,7 +34361,7 @@
 "titleZh": null,
 "artist": "Théodore Géricault",
 "artistZh": "籍里柯",
-"year": 1850,
+"year": null,
 "sl": 2,
 "movement": null,
 "genre": "portrait",
@@ -35263,7 +35752,7 @@
 "titleZh": null,
 "artist": "Ogata Kōrin",
 "artistZh": "尾形光琳",
-"year": 1750,
+"year": null,
 "sl": 2,
 "movement": null,
 "genre": null,

@@ -11,9 +11,29 @@ let kinds: Set<String> = ["Q3305213", "Q11060274", "Q18218093", "Q93184", "Q2891
                           "Q18761202", "Q18887969"]
 let maxPixels = 1_000_000_000   // larger scans cannot be thumbnailed by Commons at any width
 
+/// Fail noisily. In --json mode stdout still receives valid machine-readable JSON; the prose goes to stderr.
 func fatal(_ message: String) -> Never {
+    if jsonMode {
+        printJSON(["error": message])
+    }
     FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(1)
+}
+
+func validateQIDs(_ qids: [String]) {
+    for q in qids where q.range(of: "^Q[1-9]\\d*$", options: .regularExpression) == nil {
+        fatal("invalid Wikidata QID \"\(q)\" (expected Q followed by a nonzero number)")
+    }
+}
+
+func uniquePreservingOrder(_ ids: [String]) -> [String] {
+    var seen = Set<String>()
+    return ids.filter { seen.insert($0).inserted }
+}
+
+func allowedImageFile(_ file: String) -> Bool {
+    let ext = (file as NSString).pathExtension.lowercased()
+    return ["jpg", "jpeg", "png", "tif", "tiff", "webp"].contains(ext)
 }
 
 func wikidata(_ query: [String: String]) async throws -> JSON {
@@ -61,13 +81,22 @@ func labels(_ entity: JSON) -> (en: String?, zh: String?) {
             l?.o("zh")?.s("value") ?? l?.o("zh-hans")?.s("value") ?? l?.o("zh-hant")?.s("value"))
 }
 
-/// Wikidata entities for the given ids in one request (labels in English and Chinese).
+/// Wikidata entities in API-sized batches of 50 (labels in English and Chinese). A response carrying
+/// Wikidata's "error" object is a failure even when HTTP succeeded; partial entity data must not be trusted.
 func entities(_ ids: [String]) async throws -> [String: JSON] {
     guard !ids.isEmpty else { return [:] }
-    let root = try await wikidata(["action": "wbgetentities", "ids": ids.joined(separator: "|"),
-                                   "props": "labels|claims", "languages": "en|zh|zh-hans|zh-hant|mul"])
+    validateQIDs(ids)
     var out: [String: JSON] = [:]
-    for (k, v) in root.o("entities") ?? [:] { if let j = v as? JSON { out[k] = j } }
+    let unique = Array(Set(ids)).sorted()
+    for start in stride(from: 0, to: unique.count, by: 50) {
+        let batch = Array(unique[start..<min(start + 50, unique.count)])
+        let root = try await wikidata(["action": "wbgetentities", "ids": batch.joined(separator: "|"),
+                                       "props": "labels|claims", "languages": "en|zh|zh-hans|zh-hant|mul"])
+        if let err = root.o("error") {
+            throw SourceError.badResponse("wikidata error: \(err.s("info") ?? err.s("code") ?? "unknown")")
+        }
+        for (k, v) in root.o("entities") ?? [:] { if let j = v as? JSON { out[k] = j } }
+    }
     return out
 }
 
@@ -96,9 +125,26 @@ func smallerCopy(category: String) async throws -> String? {
         guard let page = page as? JSON, let title = page.s("title"),
               let info = page.a("imageinfo").first, let w = info["width"] as? Int, let h = info["height"] as? Int else { continue }
         let px = w * h
-        if px <= maxPixels, px > (best?.1 ?? 0) { best = (title, px) }
+        let fileTitle = title.replacingOccurrences(of: "File:", with: "")
+        if px > 0, px <= maxPixels, allowedImageFile(fileTitle), px > (best?.1 ?? 0) { best = (title, px) }
     }
     return best.map { $0.0.replacingOccurrences(of: "File:", with: "") }
+}
+
+/// Strip only Chinese Wikipedia-style disambiguation parentheses that repeat the painter or a generic art noun.
+/// Real subtitles in parentheses stay part of the title. The same rule is in scripts/build-catalog.py.
+func cleanChineseTitle(_ title: String?, artist: String?, artistZh: String?) -> String? {
+    guard let title, let m = title.range(of: #"^(.*?)[\s　]*[（(]([^（）()]+)[）)]$"#, options: .regularExpression) else { return title }
+    let full = String(title[m])
+    guard let open = full.lastIndex(where: { $0 == "（" || $0 == "(" }), full.hasSuffix("）") || full.hasSuffix(")") else { return title }
+    let innerStart = full.index(after: open)
+    let inner = String(full[innerStart..<full.index(before: full.endIndex)]).trimmingCharacters(in: .whitespaces)
+    let generic: Set<String> = ["绘画", "油画", "画作", "作品", "版画", "水彩画", "素描"]
+    let principals = [artist, artistZh].compactMap { $0 }
+    if generic.contains(inner) || principals.contains(inner) || principals.contains(where: { inner == $0 + "作品" }) {
+        return String(full[..<open]).trimmingCharacters(in: .whitespaces)
+    }
+    return title
 }
 
 func specialFilePath(_ file: String) -> String {
@@ -106,7 +152,7 @@ func specialFilePath(_ file: String) -> String {
 }
 
 struct Candidate {
-    var qid: String, title: String?, titleZh: String?, artist: String?, year: Int?, file: String?, usableImage: Bool
+    var qid: String, title: String?, titleZh: String?, artist: String?, year: Int?, file: String?, usableImage: Bool, isAcceptedKind: Bool
 }
 
 /// Resolve candidates: metadata + creator names + image sizes, in three batched requests.
@@ -121,9 +167,10 @@ func probe(_ qids: [String]) async throws -> [Candidate] {
         let (en, zh) = labels(e)
         let painter = claimIDs(e, "P170").first.flatMap { painters[$0] }.flatMap { labels($0).en }
         let file = imageFile(e)
-        let usable = file.flatMap { sizes["File:\($0)"] }.map { $0 <= maxPixels } ?? false
+        let usable = file.flatMap { sizes["File:\($0)"] }.map { $0 > 0 && $0 <= maxPixels } ?? false && (file.map(allowedImageFile) ?? false)
         return Candidate(qid: qid, title: en ?? zh, titleZh: zh, artist: painter, year: inceptionYear(e),
-                         file: file, usableImage: usable)
+                         file: file, usableImage: usable,
+                         isAcceptedKind: !claimIDs(e, "P31").filter { kinds.contains($0) }.isEmpty)
     }
 }
 
@@ -160,8 +207,8 @@ func search(_ query: String) async {
         fatal("metadata lookup failed: \(error.localizedDescription)")
     }
     // Only works whose type the catalogue accepts; the rest (cities, people) are noise for this purpose.
-    let ents = try? await entities(qids)
-    let paintable = candidates.filter { c in ents?[c.qid].map { !claimIDs($0, "P31").filter { kinds.contains($0) }.isEmpty } ?? false }
+    // probe() already fetched these entities once; filtering by P31 uses that same batch instead of a duplicate request.
+    let paintable = candidates.filter { c in c.isAcceptedKind }
     if jsonMode {
         printJSON(["query": query, "candidates": paintable.map {
             ["qid": $0.qid, "title": $0.title ?? "", "titleZh": $0.titleZh ?? NSNull(),
@@ -196,8 +243,11 @@ func add(_ qids: [String]) async {
         guard types.contains(where: { kinds.contains($0) }) else {
             problems.append("\(qid): not a painting/print/drawing (instance of \(types.first ?? "nothing"))"); continue
         }
-        guard imageFile(e) != nil else { problems.append("\(qid): has no image (P18)"); continue }
-        files.append(imageFile(e)!)
+        guard let image = imageFile(e) else { problems.append("\(qid): has no image (P18)"); continue }
+        guard allowedImageFile(image) else {
+            problems.append("\(qid): image format is not supported (jpg/jpeg/png/tif/tiff/webp only)"); continue
+        }
+        files.append(image)
     }
     let sizes: [String: Int]
     do { sizes = try await imageSizes(files) } catch { fatal("image probe failed: \(error.localizedDescription)") }
@@ -206,6 +256,9 @@ func add(_ qids: [String]) async {
         guard let e = ents[qid], let file = imageFile(e),
               !problems.contains(where: { $0.hasPrefix("\(qid):") }) else { continue }
         var chosen = file
+        if let px = sizes["File:\(file)"], px == 0 {
+            problems.append("\(qid): image probe returned zero pixels for File:\(file)"); continue
+        }
         if let px = sizes["File:\(file)"], px > maxPixels {
             // Giant scan Commons cannot scale; swap in the largest scalable file from the work's own category.
             guard let cat = commonsCategory(e),
@@ -216,9 +269,10 @@ func add(_ qids: [String]) async {
         } else if sizes["File:\(file)"] == nil {
             problems.append("\(qid): image probe returned no size for File:\(file)"); continue
         }
-        let (enT, zhT) = labels(e)
-        guard let title = enT ?? zhT else { problems.append("\(qid): no English or Chinese label"); continue }
+        let (enT, zhTRaw) = labels(e)
+        guard let title = enT ?? zhTRaw else { problems.append("\(qid): no English or Chinese label"); continue }
         let artist = enL(claimIDs(e, "P170").first)
+        let zhT = cleanChineseTitle(zhTRaw, artist: artist, artistZh: PainterNames.zh(artist) ?? zhL(claimIDs(e, "P170").first))
         works.append(Masterpieces.Work(
             id: qid, title: title, titleZh: zhT,
             artist: artist, artistZh: PainterNames.zh(artist) ?? zhL(claimIDs(e, "P170").first),
@@ -264,11 +318,12 @@ func list() {
 func remove(_ qids: [String]) {
     let have = UserCatalog.qids()
     let missing = qids.filter { !have.contains($0) }
-    let removed = UserCatalog.remove(Set(qids))
+    let removed: Int
+    do { removed = try UserCatalog.remove(Set(qids)) } catch { fatal("could not update the user catalogue: \(error.localizedDescription)") }
     if jsonMode { printJSON(["removed": removed, "notUserAdded": missing]) }
     else {
         print("removed \(removed) work(s)")
-        for m in missing { print("error: \(m) is not in the user catalogue") }
+        for m in missing { FileHandle.standardError.write(Data("error: \(m) is not in the user catalogue\n".utf8)) }
     }
     if !missing.isEmpty { exit(1) }
 }
@@ -308,14 +363,16 @@ let rest = Array(args.dropFirst())
 
 switch cmd {
 case "search":
-    guard let q = rest.first else { fatal("usage: wallart search <name or painter>") }
-    await search(q)
+    guard !rest.isEmpty else { fatal("usage: wallart search <name or painter>") }
+    await search(rest.joined(separator: " "))
 case "add":
     guard !rest.isEmpty else { fatal("usage: wallart add <QID…>") }
-    await add(rest)
+    validateQIDs(rest)
+    await add(uniquePreservingOrder(rest))
 case "list": list()
 case "remove":
     guard !rest.isEmpty else { fatal("usage: wallart remove <QID…>") }
+    validateQIDs(rest)
     remove(rest)
 case "--help", "-h", "help": print(help)
 default: fatal("unknown subcommand \"\(cmd)\"\n\(help)")

@@ -25,9 +25,18 @@ struct BrowseView: View {
             } else if model.exhibition && !model.items.isEmpty {
                 ExhibitionView()
             } else if let art = model.selected ?? model.visible.first {
-                Detail(art: art)
-                DoubleRule()
-                Strip().frame(height: 128)
+                // Measure the remaining page height and give the strip its fixed share first. Without this explicit
+                // constraint the detail article sizes its ScrollView from the ideal text height at compact window
+                // sizes, letting title text run underneath the footer button.
+                GeometryReader { geo in
+                    VStack(spacing: 0) {
+                        Detail(art: art)
+                            .frame(height: max(geo.size.height - 128, 180))
+                            .clipped()
+                        DoubleRule()
+                        Strip().frame(height: 128)
+                    }
+                }
             } else {
                 Spacer()
             }
@@ -161,7 +170,7 @@ struct BrowseView: View {
             IndexMenu(title: L.t("genre"), current: model.genreFilter.map(L.genre) ?? L.t("all"),
                       options: genres.map { ($0.0, "\(L.genre($0.0))  (\($0.1))") }) { model.genreFilter = $0 }
         }
-        if !model.userQIDs.isEmpty {
+        if model.source == .masterpieces && !model.userQIDs.isEmpty {
             Button(L.t("userAdded")) { model.userOnly.toggle() }.buttonStyle(QuietButtonStyle(active: model.userOnly))
         }
         if model.eraFilter != nil || model.artistFilter != nil || model.countryFilter != nil || model.movementFilter != nil || model.genreFilter != nil || model.userOnly || !model.query.isEmpty {
@@ -175,8 +184,6 @@ struct BrowseView: View {
 struct Detail: View {
     @EnvironmentObject var model: AppModel
     let art: Artwork
-    @StateObject private var caption = Box<Caption?>(nil)
-    @StateObject private var note = Box<Translator.Outcome?>(nil)
     @StateObject private var editing = Box(false)
 
     var body: some View {
@@ -187,24 +194,29 @@ struct Detail: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .id(art.id)
                     .transition(.opacity)
-                Text(figCaption).font(Theme.serif(11, italic: true)).foregroundStyle(Theme.muted).lineLimit(1)
+                Text(figCaption).font(Theme.serif(11, italic: true)).foregroundStyle(Theme.muted)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, 18).padding(.trailing, 24)
             Rectangle().fill(Theme.hairline).frame(width: 1).padding(.vertical, 18)
-            article.frame(width: 430)
+            article.frame(minWidth: 340, idealWidth: 430, maxWidth: 430)
         }
         .animation(.easeInOut(duration: 0.3), value: art.id)
-        .task(id: "\(art.hashValue)|\(model.labelLanguage.rawValue)|\(model.translationGen)") {   // the whole artwork: a local note edits it in place
-            caption.value = Caption(art); note.value = nil
-            let (c, n) = await Wallpaper.caption(for: art, language: model.labelLanguage)
-            caption.value = c; note.value = n
-            // macOS 15–25: the pack is installed and only the .translationTask closure can translate; kick it off.
-            if case .needsSession(let src) = n { model.requestTranslation(from: src) }
+    }
+
+    /// Browse text follows the interface language. The wall-label language is deliberately confined to the text
+    /// rendered onto the wallpaper; otherwise one detail pane mixes two language choices in the same paragraph.
+    var browseCaption: Caption {
+        var c = Caption(art)
+        if L.lang == .zh {
+            c.title = art.titleZh ?? c.title
+            c.artist = art.artistZh ?? PainterNames.zh(art.artist) ?? c.artist
         }
+        return c
     }
 
     var figCaption: String {
-        let c = caption.value ?? Caption(art)
+        let c = browseCaption
         return "\(L.t("fig")) — " + [c.title, c.date, c.credit].compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -213,7 +225,7 @@ struct Detail: View {
     }
 
     var article: some View {
-        let c = caption.value ?? Caption(art)
+        let c = browseCaption
         return VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
@@ -231,7 +243,6 @@ struct Detail: View {
                     if let cr = c.credit {
                         Text(cr.uppercased()).font(Theme.caps(9)).tracking(1.2).foregroundStyle(Theme.muted).padding(.top, 2)
                     }
-                    translationNote
                 }
                 .padding(.leading, 26).padding(.top, 18).padding(.bottom, 12)
             }
@@ -242,27 +253,66 @@ struct Detail: View {
                     .buttonStyle(InkButtonStyle())
                     .disabled(model.busy)
                     .keyboardShortcut(.return, modifiers: .command)
-                HStack(spacing: 16) {
-                    Button { Task { await model.step(-1) } } label: { Image(systemName: "arrow.left") }.help(L.t("previous"))
-                    Button { Task { await model.step(1) } } label: { Image(systemName: "arrow.right") }.help(L.t("next"))
-                    Spacer()
-                    if art.source == .local {
-                        Button(L.lang == .zh ? "编辑信息" : "Edit info") { editing.value = true }
-                    } else {
-                        Button(L.t("save")) { Task { await model.save(art) } }
-                    }
-                    if art.source == .masterpieces && model.userQIDs.contains(AppModel.qid(of: art)) {
-                        Button(L.t("removeUserWork")) { Task { await model.removeUserWork(art) } }
-                    }
-                    if let page = art.pageURL { Button(L.t("openSource")) { NSWorkspace.shared.open(page) } }
-                }
-                .buttonStyle(QuietButtonStyle())
+                detailActions
+                    .buttonStyle(QuietButtonStyle())
             }
             .padding(.leading, 26).padding(.vertical, 16)
         }
         .sheet(isPresented: $editing.value) {
             NoteEditor(art: art) { n in Task { await model.saveNote(n, for: art) } }
         }
+    }
+
+
+    /// Navigation and secondary actions. The single row is used when it fits; otherwise the same actions split
+    /// into two rows inside the reserved footer instead of covering or clipping the article text.
+    var detailActions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) {
+                actionNavigation
+                Spacer()
+                actionButtons
+            }
+            VStack(alignment: .trailing, spacing: 8) {
+                HStack(spacing: 16) { actionNavigation; Spacer(); saveOrEditButton }
+                HStack(spacing: 16) { Spacer(); removeButton; openSourceButton }
+            }
+        }
+    }
+
+    var actionNavigation: some View {
+        HStack(spacing: 16) {
+            Button { Task { await model.step(-1) } } label: { Image(systemName: "arrow.left") }.help(L.t("previous"))
+            Button { Task { await model.step(1) } } label: { Image(systemName: "arrow.right") }.help(L.t("next"))
+        }
+    }
+
+    var saveOrEditButton: some View {
+        Group {
+            if art.source == .local {
+                Button(L.lang == .zh ? "编辑信息" : "Edit info") { editing.value = true }
+            } else {
+                Button(L.t("save")) { Task { await model.save(art) } }
+            }
+        }
+    }
+
+    var removeButton: some View {
+        Group {
+            if art.source == .masterpieces && model.userQIDs.contains(AppModel.qid(of: art)) {
+                Button(L.t("removeUserWork")) { Task { await model.removeUserWork(art) } }
+            }
+        }
+    }
+
+    var openSourceButton: some View {
+        Group {
+            if let page = art.pageURL { Button(L.t("openSource")) { NSWorkspace.shared.open(page) } }
+        }
+    }
+
+    var actionButtons: some View {
+        HStack(spacing: 16) { saveOrEditButton; removeButton; openSourceButton }
     }
 
     /// Wall text set as newspaper copy: a raised initial, two columns when it is long enough.
@@ -306,7 +356,7 @@ struct Detail: View {
     var factFile: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(L.t("factFile").uppercased()).font(Theme.caps(9.5)).tracking(1.6).foregroundStyle(Theme.muted)
-            ForEach([(L.t("artist"), art.artistZh.map { L.lang == .zh ? $0 : art.artist ?? $0 } ?? art.artist),
+            ForEach([(L.t("artist"), browseCaption.artist),
                      (L.t("year"), art.date), (L.t("movement"), art.movement),
                      (L.t("genre"), art.genre.map(L.genre)), (L.t("collection"), art.credit)], id: \.0) { k, v in
                 if let v {
@@ -351,21 +401,6 @@ struct Detail: View {
         .padding(.bottom, 6)
     }
 
-    @ViewBuilder var translationNote: some View {
-        switch note.value {
-        case .needsDownload(let src):
-            HStack(spacing: 10) {
-                Text(L.t("needsDownload")).font(.system(size: 11)).foregroundStyle(Theme.muted)
-                Button(L.t("download")) { model.requestTranslation(from: src) }
-                .buttonStyle(QuietButtonStyle(active: true))
-            }
-            .padding(.top, 10)
-        case .unsupported, .failed:
-            Text(L.t("translationUnavailable")).font(.system(size: 11)).foregroundStyle(Theme.muted).padding(.top, 10)
-        default:
-            EmptyView()
-        }
-    }
 }
 
 // MARK: - Strip
@@ -398,7 +433,7 @@ struct Strip: View {
                             .frame(width: 112)
                             .contentShape(Rectangle())
                             .onTapGesture { withAnimation(.easeOut(duration: 0.2)) { model.selected = a } }
-                            .help(a.title)
+                            .help(a.titleZh.flatMap { L.lang == .zh ? $0 : nil } ?? a.title)
                             .id(a.id)
                         }
                     }

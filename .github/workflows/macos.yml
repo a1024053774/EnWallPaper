@@ -25,19 +25,41 @@ jobs:
       - name: Build (debug)
         run: swift build
 
-      - name: wallcheck --layout
-        run: swift build --product wallcheck && .build/debug/wallcheck --layout
+      - name: wallcheck layout, catalogue data and user-catalogue safety
+        run: |
+          swift build --product wallcheck
+          .build/debug/wallcheck --layout
+          .build/debug/wallcheck --catalog
+          .build/debug/wallcheck --usercatalog-test
+
+      - name: wallart CLI checks
+        run: |
+          swift build --product wallart
+          scripts/test-wallart.zsh .build/debug/wallart
+
+      - name: Forced closure-path translation checks (macOS 26 validation host)
+        if: matrix.os == 'macos-26'
+        run: ENWALLPAPER_TRANSLATION_PATH=macos15 .build/debug/wallcheck --translation-test
 
       - name: Package universal .app
         run: |
           scripts/build-app.sh --public
-          bin=build/EnWallPaper.app/Contents/MacOS/EnWallPaper
-          lipo -info "$bin"
-          lipo -archs "$bin" | grep -q "x86_64" && lipo -archs "$bin" | grep -q "arm64"
-          vtool -show-build "$bin" | grep -q "minos 14.0"
+          scripts/check-public-app.zsh build/EnWallPaper.app
+          for exe in build/EnWallPaper.app/Contents/MacOS/EnWallPaper build/EnWallPaper.app/Contents/Helpers/wallart; do
+            lipo -info "$exe"
+            for arch in arm64 x86_64; do
+              thin="$(mktemp -t enwallpaper-thin)"
+              lipo "$exe" -extract "$arch" -output "$thin"
+              vtool -show-build "$thin" | grep -q "minos 14.0"
+              rm -f "$thin"
+            done
+          done
+          codesign --verify --deep --strict --verbose=2 build/EnWallPaper.app
 
-      - name: Launch the app for 10 seconds
+      - name: Launch smoke (process start only)
         run: |
+          echo "This smoke test proves only that the app process starts and does not leave a crash report."
+          echo "It does not prove login, translation, wallpaper writes, UI layout, or catalogue hot reload."
           open build/EnWallPaper.app
           sleep 10
           pgrep -f "EnWallPaper.app/Contents/MacOS/EnWallPaper"

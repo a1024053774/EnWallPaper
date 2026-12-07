@@ -112,10 +112,12 @@ final class AppModel: ObservableObject {
     @Published var busy = false
     @Published var toast: String?
     @Published var translationConfig: Translator.Request?
-    /// Whether the outstanding translation pass belongs to the wallpaper (not only to a caption being browsed).
+    /// Whether the outstanding translation pass belongs to the wallpaper, and which artwork/generation requested it.
     private var translationRedrawsWallpaper = false
+    private var translationWallpaper: (generation: Int, artworkID: String)?
     /// Main window and menu panel can both be visible; only one of their translation tasks may run a pass.
     private var translationPassInFlight = false
+    private var translationRequestGeneration = 0
     /// Bumped when a closure-side translation pass finishes, so the browse page recomputes its caption from the cache.
     @Published var translationGen = 0
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -145,7 +147,6 @@ final class AppModel: ObservableObject {
     static func qid(of a: Artwork) -> String { a.id.hasPrefix("wd:") ? String(a.id.dropFirst(3)) : a.id }
 
     private func indexItems() {
-        userQIDs = UserCatalog.qids()
         var zh: [String: String] = [:]
         for a in items { if let n = a.artist, let z = a.artistZh, zh[n] == nil { zh[n] = z } }
         artistZh = zh
@@ -226,19 +227,36 @@ final class AppModel: ObservableObject {
 
     // MARK: user catalogues (wallart)
 
-    private var catalogWatch: DispatchSourceFileSystemObject?
+    private var catalogPoll: Timer?
+    private var catalogSnapshot = ""
     private var catalogReload: Task<Void, Never>?
 
-    /// The app's list picks up `wallart add/remove` within a couple of seconds, without a restart.
+    private static func snapshotUserCatalogs() -> String {
+        guard let urls = try? FileManager.default.contentsOfDirectory(
+            at: UserCatalog.directory, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey]) else { return "<missing>" }
+        return urls.filter { $0.pathExtension == "json" }.map { url in
+            let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
+            return "\(url.lastPathComponent):\(values?.fileSize ?? -1):\(values?.contentModificationDate?.timeIntervalSince1970 ?? -1)"
+        }.sorted().joined(separator: "|")
+    }
+
+    /// The app's list picks up `wallart add/remove` within a couple of seconds, without a restart. A one-second
+    /// snapshot poll is intentionally simple: unlike a descriptor held on the directory, it still notices deletion,
+    /// recreation and in-place rewrites of that directory.
     private func watchUserCatalogs() {
         try? FileManager.default.createDirectory(at: UserCatalog.directory, withIntermediateDirectories: true)
-        let fd = open(UserCatalog.directory.path, O_EVTONLY)
-        guard fd >= 0 else { return }
-        let src = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .rename, .delete], queue: .main)
-        src.setEventHandler { [weak self] in self?.userCatalogsChanged() }
-        src.setCancelHandler { close(fd) }
-        catalogWatch = src
-        src.resume()
+        catalogSnapshot = Self.snapshotUserCatalogs()
+        catalogPoll?.invalidate()
+        catalogPoll = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                let now = Self.snapshotUserCatalogs()
+                if now != self.catalogSnapshot {
+                    self.catalogSnapshot = now
+                    self.userCatalogsChanged()
+                }
+            }
+        }
     }
 
     private func userCatalogsChanged() {
@@ -252,7 +270,8 @@ final class AppModel: ObservableObject {
 
     /// Remove a user-added work from the catalogue files; the watcher (and this reload) make it disappear.
     func removeUserWork(_ art: Artwork) async {
-        UserCatalog.remove([Self.qid(of: art)])
+        do { _ = try UserCatalog.remove([Self.qid(of: art)]) }
+        catch let err { error = err.localizedDescription }
         await reload()
     }
 
@@ -281,7 +300,9 @@ final class AppModel: ObservableObject {
             selected = items.first
         }
         do {
-            let list = try await SourceCatalog.load(requested, options: opts)
+            let merged = try await SourceCatalog.loadWithUserQIDs(requested, options: opts)
+            let list = merged.0
+            userQIDs = requested == .masterpieces ? merged.1 : []
             guard requested == source, key == ListCache.key(source, currentOptions()) else { return }   // switched meanwhile
             if list != items { items = list }
             ListCache.save(list, key)
@@ -320,20 +341,32 @@ final class AppModel: ObservableObject {
     /// Renders without touching history or the automatic-change clock; `apply` adds those user-action effects.
     private func render(_ art: Artwork) async throws -> ApplyResult {
         var o = ApplyOptions()
-        o.fit = fit; o.position = labelPosition; o.language = labelLanguage; o.scale = artScale
+        o.fit = fit; o.position = labelPosition; o.language = effectiveLabelLanguage; o.scale = artScale
         (o.style, o.lighting) = hanging(for: art)
         return try await Wallpaper.apply(art, options: o)
     }
 
-    func requestTranslation(from source: String, affectsWallpaper: Bool = false) {
-        translationRedrawsWallpaper = translationRedrawsWallpaper || affectsWallpaper
-        translationConfig = Translator.Request(source: source, target: labelLanguage.rawValue)
+    /// Languages the current system path can actually render. On macOS 14 only original text and the catalogue's
+    /// bundled Chinese titles exist; the stored preference is left intact so removing the forced test mode restores it.
+    var effectiveLabelLanguage: CaptionLanguage {
+        if Translator.path() == .unsupported, labelLanguage != .original, labelLanguage != .zhHans { return .original }
+        return labelLanguage
     }
 
-    private func noteTranslation(_ outcome: Translator.Outcome?, affectsWallpaper: Bool) {
+    func requestTranslation(from source: String, affectsWallpaper: Bool = false, wallpaperArtworkID: String? = nil) {
+        translationRedrawsWallpaper = translationRedrawsWallpaper || affectsWallpaper
+        translationRequestGeneration += 1
+        if affectsWallpaper {
+            translationWallpaper = (translationRequestGeneration, wallpaperArtworkID ?? current?.id ?? "")
+        }
+        translationConfig = Translator.Request(source: source, target: effectiveLabelLanguage.rawValue,
+                                               generation: translationRequestGeneration)
+    }
+
+    private func noteTranslation(_ outcome: Translator.Outcome?, affectsWallpaper: Bool, wallpaperArtworkID: String? = nil) {
         switch outcome {
         case .needsDownload(let src), .needsSession(let src):
-            requestTranslation(from: src, affectsWallpaper: affectsWallpaper)
+            requestTranslation(from: src, affectsWallpaper: affectsWallpaper, wallpaperArtworkID: wallpaperArtworkID)
         case .translated:
             translationGen += 1   // direct macOS 26+ passes fill the cache without a closure; refresh open captions too
         default: break
@@ -341,11 +374,13 @@ final class AppModel: ObservableObject {
     }
 
     /// The two visible UI surfaces both carry `.translationTask`; the first task to reach the model owns the pass.
-    func claimTranslationPass() -> Bool {
-        guard !translationPassInFlight else { return false }
+    func claimTranslationPass(_ request: Translator.Request) -> Bool {
+        guard !translationPassInFlight, translationConfig == request else { return false }
         translationPassInFlight = true
         return true
     }
+
+    func abandonTranslationClaim() { translationPassInFlight = false }
 
     func apply(_ art: Artwork) async {
         guard !busy else { return }
@@ -359,7 +394,7 @@ final class AppModel: ObservableObject {
             history.insert(HistoryEntry(art: art, appliedAt: Date()), at: 0)
             if history.count > 2000 { history.removeLast(history.count - 2000) }   // searchable, so keep plenty
             saveHistory()
-            noteTranslation(r.translationNote, affectsWallpaper: true)
+            noteTranslation(r.translationNote, affectsWallpaper: true, wallpaperArtworkID: art.id)
             show(L.t("applied"))
         } catch {
             show(error.localizedDescription)
@@ -439,7 +474,7 @@ final class AppModel: ObservableObject {
         defer { busy = false }
         do {
             let r = try await render(c)
-            noteTranslation(r.translationNote, affectsWallpaper: true)
+            noteTranslation(r.translationNote, affectsWallpaper: true, wallpaperArtworkID: c.id)
         } catch {
             show(error.localizedDescription)
         }
@@ -496,15 +531,31 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// The `.translationTask` closure finished. Browse captions always refresh after a prepared pass; the wallpaper
-    /// is re-rendered only when this pass was requested for it and every string translated. A cancelled download or a
-    /// failed string leaves the original text in place instead of looping into another download/render request.
-    func translationReady(refresh: Bool, redrawWallpaper: Bool) async {
+    private func retriggerTranslation(_ request: Translator.Request) {
         translationConfig = nil
+        Task { @MainActor [weak self] in
+            guard let self, self.translationConfig == nil else { return }
+            self.translationConfig = request
+        }
+    }
+
+    /// The `.translationTask` closure finished. Only the generation that is still current may refresh captions or
+    /// redraw the wallpaper; a stale pass cannot repaint a label language the user has already left. Cancellation is
+    /// not completion: stashed strings remain pending, no redraw happens, and the request is re-armed for a visible view.
+    func translationReady(request: Translator.Request, result: Translator.DrainResult) async {
         translationPassInFlight = false
-        if refresh { translationGen += 1 }
-        let redraw = redrawWallpaper && translationRedrawsWallpaper
+        guard translationConfig == request else { return }
+        if result.cancelled {
+            retriggerTranslation(request)
+            return
+        }
+        translationConfig = nil
+        if result.prepared { translationGen += 1 }
+        let redraw = result.translatedAll && translationRedrawsWallpaper
+            && translationWallpaper?.generation == request.generation
+            && current?.id == translationWallpaper?.artworkID
         translationRedrawsWallpaper = false
+        translationWallpaper = nil
         if redraw { await reapply() }
     }
 
