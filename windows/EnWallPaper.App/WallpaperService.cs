@@ -179,7 +179,6 @@ public sealed class WallpaperController
     private List<string> RenderedFilesInUse(DesktopWallpaper wallpaper, IReadOnlyList<DisplayTarget> connected)
     {
         var files = new List<string>();
-        var connectedIds = connected.Select(d => d.Id).ToHashSet();
         foreach (var display in connected)
         {
             try
@@ -188,10 +187,6 @@ public sealed class WallpaperController
                 if (Path.GetFullPath(path).StartsWith(Path.GetFullPath(AppPaths.Rendered), StringComparison.OrdinalIgnoreCase)) files.Add(path);
             }
             catch (COMException) { }
-        }
-        foreach (var (id, hung) in _hung)
-        {
-            if (!connectedIds.Contains(id) && hung.RenderedFile != null) files.Add(hung.RenderedFile);
         }
         return files.Distinct().ToList();
     }
