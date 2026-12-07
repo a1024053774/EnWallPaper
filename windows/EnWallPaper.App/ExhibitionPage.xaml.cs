@@ -172,6 +172,15 @@ public sealed partial class ExhibitionPage : Page
         FindScrollViewer(Corridor)?.ChangeView(Math.Max(0, oldOffset * height / oldHeight), null, null);
     }
 
+
+    private static int PieceIndex(List<ExhibitPiece> pieces, ExhibitPiece piece)
+    {
+        var direct = pieces.IndexOf(piece);
+        if (direct >= 0) return direct;
+        if (piece.Art is { } art) return pieces.FindIndex(p => p.Art?.Id == art.Id);
+        return -1;
+    }
+
     private async Task CenterOn(List<ExhibitPiece> pieces, ExhibitPiece piece)
     {
         var index = pieces.IndexOf(piece);
@@ -197,11 +206,11 @@ public sealed partial class ExhibitionPage : Page
             var realized = new List<(ExhibitPiece Piece, FrameworkElement Element)>();
             CollectPieces(Corridor, realized);
             if (realized.Count == 0) return;
-            var exactIndex = realized.FindIndex(x => ReferenceEquals(x.Piece, piece));
-            var anchorIndex = exactIndex >= 0 ? exactIndex : realized.Select((x, i) => (x, i)).OrderBy(x => Math.Abs(pieces.IndexOf(x.x.Piece) - index)).First().i;
+            var exactIndex = realized.FindIndex(x => ReferenceEquals(x.Piece, piece) || (x.Piece.Art != null && x.Piece.Art.Id == piece.Art?.Id));
+            var anchorIndex = exactIndex >= 0 ? exactIndex : realized.Select((x, i) => (x, i)).OrderBy(x => Math.Abs(PieceIndex(pieces, x.x.Piece) - index)).First().i;
             var anchorPiece = realized[anchorIndex].Piece;
             var anchorElement = realized[anchorIndex].Element;
-            var anchorPieceIndex = pieces.IndexOf(anchorPiece);
+            var anchorPieceIndex = PieceIndex(pieces, anchorPiece);
             if (anchorPieceIndex < 0) return;
             var x = anchorElement.TransformToVisual(viewer).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
             var widthScale = anchorPiece.Width <= 0 ? 1 : anchorElement.ActualWidth / anchorPiece.Width;
