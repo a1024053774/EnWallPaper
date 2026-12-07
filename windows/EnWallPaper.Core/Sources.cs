@@ -145,9 +145,8 @@ public static class Masterpieces
                     PageUrl = page,
                     Genre = Genre.Normalize(w.Genre),
                     Movement = MovementNames.Normalize(w.Movement),
-                    // TODO(port): full Traditional→Simplified conversion. Windows has no Apple StringTransform equivalent in a cross-platform core.
-                    TitleZh = w.TitleZh,
-                    ArtistZh = w.ArtistZh,
+                    TitleZh = w.TitleZh == null ? null : ChineseText.ToSimplified(w.TitleZh),
+                    ArtistZh = w.ArtistZh == null ? null : ChineseText.ToSimplified(w.ArtistZh),
                 }
             };
         }).ToArray();

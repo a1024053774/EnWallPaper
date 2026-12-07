@@ -158,3 +158,22 @@ public class PortedRuleTests
     }
 
 }
+
+public class ChineseTextTests
+{
+    [Fact]
+    public void TraditionalCatalogueTitlesBecomeSimplified()
+    {
+        Assert.Equal("艾蒂儿肖像一号", ChineseText.ToSimplified("艾蒂兒肖像一號"));
+        Assert.Equal("尼古拉斯·杜尔博士的解剖学课", ChineseText.ToSimplified("尼古拉斯·杜爾博士的解剖學課"));
+        Assert.Equal("神奈川冲浪里", ChineseText.ToSimplified("神奈川沖浪裏"));
+        Assert.Equal("儿童游戏", ChineseText.ToSimplified("儿童游戏"));
+    }
+
+    [Fact]
+    public void MasterpieceCatalogueLabelsAreConvertedWhenLoaded()
+    {
+        var lesson = Masterpieces.Load().First(a => a.Title.Contains("Anatomy Lesson"));
+        Assert.Equal("尼古拉斯·杜尔博士的解剖学课", lesson.TitleZh);
+    }
+}
