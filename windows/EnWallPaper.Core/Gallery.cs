@@ -203,32 +203,108 @@ public static class GalleryRenderer
         DrawNoise(canvas, rect, recipe);
     }
 
-    private static SKBitmap? _noise;
-    private static SKBitmap NoiseTexture()
+    private static SKBitmap NoiseBitmap(int width, int height, ulong seed, double spread)
     {
-        if (_noise != null) return _noise;
-        const int n = 256;
-        var bmp = new SKBitmap(n, n, SKColorType.Rgba8888, SKAlphaType.Premul);
-        var random = new Random(7);
-        for (var y = 0; y < n; y++)
-        for (var x = 0; x < n; x++)
+        var bmp = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        var state = seed;
+        double Sample()
         {
-            var v = (byte)(128 + (random.NextDouble() + random.NextDouble() - 1) * 100);
+            unchecked { state = state * 6364136223846793005UL + 1442695040888963407UL; }
+            return ((state >> 33) & 0xffff) / 65535.0;
+        }
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+        {
+            var v = (byte)Math.Clamp(128 + (Sample() + Sample() - 1) * spread, 0, 255);
             bmp.SetPixel(x, y, new SKColor(v, v, v));
         }
-        _noise = bmp;
         return bmp;
+    }
+
+    private static SKBitmap ScaledBitmap(SKBitmap source, int width, int height, bool blur = false)
+    {
+        var scaled = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using (var canvas = new SKCanvas(scaled))
+        using (var paint = new SKPaint { IsAntialias = true })
+        {
+            if (blur) paint.ImageFilter = SKImageFilter.CreateBlur(9, 9);
+            canvas.DrawBitmap(source, new SKRect(0, 0, width, height), new SKSamplingOptions(SKCubicResampler.Mitchell), paint);
+        }
+        return scaled;
+    }
+
+    private static SKBitmap? _grain;
+    private static SKBitmap GrainTexture()
+    {
+        if (_grain != null) return _grain;
+        using var large = NoiseBitmap(256, 256, 7, 150);
+        _grain = ScaledBitmap(large, 128, 128);
+        return _grain;
+    }
+
+    private static SKBitmap? _cloud;
+    private static SKBitmap CloudTexture()
+    {
+        if (_cloud != null) return _cloud;
+        const int sw = 48, sh = 30, w = 480, h = 300;
+        using var small = NoiseBitmap(sw, sh, 11, 140);
+        var source = new byte[sw, sh];
+        for (var y = 0; y < sh; y++) for (var x = 0; x < sw; x++) source[x, y] = small.GetPixel(x, y).Red;
+
+        var scaled = new double[w, h];
+        for (var y = 0; y < h; y++)
+        for (var x = 0; x < w; x++)
+        {
+            var sx = x * (sw - 1.0) / (w - 1);
+            var sy = y * (sh - 1.0) / (h - 1);
+            var x0 = (int)sx; var y0 = (int)sy;
+            var x1 = Math.Min(sw - 1, x0 + 1); var y1 = Math.Min(sh - 1, y0 + 1);
+            var fx = sx - x0; var fy = sy - y0;
+            scaled[x, y] = source[x0, y0] * (1 - fx) * (1 - fy) + source[x1, y0] * fx * (1 - fy)
+                         + source[x0, y1] * (1 - fx) * fy + source[x1, y1] * fx * fy;
+        }
+
+        const double sigma = 9;
+        var radius = (int)Math.Ceiling(sigma * 3);
+        var kernel = Enumerable.Range(-radius, radius * 2 + 1).Select(i => Math.Exp(-i * i / (2 * sigma * sigma))).ToArray();
+        var sum = kernel.Sum();
+        for (var i = 0; i < kernel.Length; i++) kernel[i] /= sum;
+        var horizontal = new double[w, h];
+        for (var y = 0; y < h; y++)
+        for (var x = 0; x < w; x++)
+        {
+            var v = 0.0;
+            for (var k = -radius; k <= radius; k++) v += scaled[Math.Clamp(x + k, 0, w - 1), y] * kernel[k + radius];
+            horizontal[x, y] = v;
+        }
+        var output = new SKBitmap(w, h, SKColorType.Rgba8888, SKAlphaType.Premul);
+        for (var y = 0; y < h; y++)
+        for (var x = 0; x < w; x++)
+        {
+            var v = 0.0;
+            for (var k = -radius; k <= radius; k++) v += horizontal[x, Math.Clamp(y + k, 0, h - 1)] * kernel[k + radius];
+            var gray = (byte)Math.Clamp(v, 0, 255);
+            output.SetPixel(x, y, new SKColor(gray, gray, gray));
+        }
+        _cloud = output;
+        return _cloud;
     }
 
     private static void DrawNoise(SKCanvas canvas, SKRect rect, Recipe recipe)
     {
-        using var paint = new SKPaint
+        using var cloudPaint = new SKPaint
+        {
+            BlendMode = SKBlendMode.SoftLight,
+            Color = new SKColor(255, 255, 255, (byte)Math.Clamp(recipe.Cloud * 255, 0, 255)),
+        };
+        canvas.DrawBitmap(CloudTexture(), rect, new SKSamplingOptions(SKCubicResampler.Mitchell), cloudPaint);
+        using var grainPaint = new SKPaint
         {
             BlendMode = SKBlendMode.Overlay,
-            Color = new SKColor(255, 255, 255, (byte)Math.Clamp(recipe.Grain * 255, 0, 80)),
-            Shader = SKShader.CreateBitmap(NoiseTexture(), SKShaderTileMode.Repeat, SKShaderTileMode.Repeat),
+            Color = new SKColor(255, 255, 255, (byte)Math.Clamp(recipe.Grain * 255, 0, 255)),
+            Shader = SKShader.CreateBitmap(GrainTexture(), SKShaderTileMode.Repeat, SKShaderTileMode.Repeat),
         };
-        canvas.DrawRect(rect, paint);
+        canvas.DrawRect(rect, grainPaint);
     }
 
     private static void DrawPattern(SKCanvas canvas, SKRect rect, Recipe recipe, double u)
@@ -259,8 +335,15 @@ public static class GalleryRenderer
                 canvas.DrawRect(rect, back);
                 for (var x = rect.Left; x < rect.Right; x += sw)
                 {
-                    using var paint = new SKPaint { Color = recipe.Wall.Scaled(.90 + random.NextDouble() * .18).Color() };
+                    var tone = recipe.Wall.Scaled(.90 + random.NextDouble() * .18);
+                    using var paint = new SKPaint { Color = tone.Color() };
                     canvas.DrawRect(x, rect.Top, sw - gap, rect.Height, paint);
+                    using var grain = new SKPaint { Color = tone.Scaled(.82).Color().WithAlpha(89) };
+                    for (var line = 0; line < 5; line++)
+                    {
+                        var gx = x + (float)random.NextDouble() * (sw - gap);
+                        canvas.DrawRect(gx, rect.Top, .8f * uf, rect.Height, grain);
+                    }
                     using var shade = new SKPaint { Shader = SKShader.CreateLinearGradient(new SKPoint(x, 0), new SKPoint(x + sw - gap, 0), [new SKColor(255,255,255,25), new SKColor(0,0,0,0), new SKColor(0,0,0,55)], SKShaderTileMode.Clamp) };
                     canvas.DrawRect(x, rect.Top, sw - gap, rect.Height, shade);
                 }
@@ -273,6 +356,8 @@ public static class GalleryRenderer
                 {
                     using var paint = new SKPaint { Color = recipe.Wall.Scaled(.95 + random.NextDouble() * .08).Color() };
                     canvas.DrawRect(rect.Left, y, rect.Width, Math.Min(bh - 1.2f * uf, rect.Bottom - y), paint);
+                    using var grain = new SKPaint { Color = recipe.Wall.Scaled(.9).Color().WithAlpha(77) };
+                    for (var line = 0; line < 4; line++) canvas.DrawRect(rect.Left, y + (float)random.NextDouble() * bh, rect.Width, .6f * uf, grain);
                     using var seam = new SKPaint { Color = recipe.Wall.Scaled(.72).Color() };
                     canvas.DrawRect(rect.Left, y + bh - 1.2f * uf, rect.Width, 1.2f * uf, seam);
                 }
@@ -298,8 +383,23 @@ public static class GalleryRenderer
             }
             case WallPattern.Travertine:
             {
-                using var joint = new SKPaint { Color = new SKColor(156,142,118,55), Style = SKPaintStyle.Stroke, StrokeWidth = .8f * uf };
                 var slabW = 300f * uf; var slabH = 150f * uf;
+                for (var i = 0; i < (int)(rect.Height / (7 * u)); i++)
+                {
+                    var sy = rect.Top + (float)random.NextDouble() * rect.Height;
+                    var warm = random.NextDouble() > .45;
+                    using var streak = new SKPaint { Color = (warm ? new SKColor(185,168,136) : new SKColor(255,255,255)).WithAlpha((byte)(13 + random.NextDouble() * 20)) };
+                    canvas.DrawRect(rect.Left, sy, rect.Width, (float)(1 + random.NextDouble() * 5) * uf, streak);
+                }
+                for (var i = 0; i < (int)(rect.Width * rect.Height / (900 * u * u)); i++)
+                {
+                    var px = rect.Left + (float)random.NextDouble() * rect.Width;
+                    var py = rect.Top + (float)random.NextDouble() * rect.Height;
+                    var pw0 = (float)(1.5 + random.NextDouble() * 5) * uf;
+                    using var pore = new SKPaint { Color = new SKColor(140,124,98).WithAlpha((byte)(26 + random.NextDouble() * 31)) };
+                    canvas.DrawOval(px, py, pw0, pw0 * .45f, pore);
+                }
+                using var joint = new SKPaint { Color = new SKColor(156,142,118,55), Style = SKPaintStyle.Stroke, StrokeWidth = .8f * uf };
                 var row = 0;
                 for (var y = rect.Top; y < rect.Bottom; y += slabH, row++)
                 {
@@ -311,23 +411,35 @@ public static class GalleryRenderer
             case WallPattern.Fabric:
             {
                 var step = 2.2f * uf;
-                using var warp = new SKPaint { Color = new SKColor(255,255,255,10), StrokeWidth = .6f * uf };
-                for (var x = rect.Left; x < rect.Right; x += step) canvas.DrawLine(x, rect.Top, x, rect.Bottom, warp);
-                using var weft = new SKPaint { Color = new SKColor(0,0,0,9), StrokeWidth = .6f * uf };
-                for (var y = rect.Top; y < rect.Bottom; y += step) canvas.DrawLine(rect.Left, y, rect.Right, y, weft);
+                for (var x = rect.Left; x < rect.Right; x += step)
+                {
+                    var light = random.NextDouble() > .5;
+                    using var thread = new SKPaint { Color = (light ? new SKColor(255,255,255) : new SKColor(0,0,0)).WithAlpha((byte)(6 + random.NextDouble() * 9)), StrokeWidth = .6f * uf };
+                    canvas.DrawLine(x, rect.Top, x, rect.Bottom, thread);
+                }
+                for (var y = rect.Top; y < rect.Bottom; y += step)
+                {
+                    var light = random.NextDouble() > .5;
+                    using var thread = new SKPaint { Color = (light ? new SKColor(255,255,255) : new SKColor(0,0,0)).WithAlpha((byte)(5 + random.NextDouble() * 8)), StrokeWidth = .6f * uf };
+                    canvas.DrawLine(rect.Left, y, rect.Right, y, thread);
+                }
                 break;
             }
             case WallPattern.Washi:
             {
-                using var fibre = new SKPaint { Color = new SKColor(184,172,148,55), StrokeWidth = .8f * uf, StrokeCap = SKStrokeCap.Round, IsAntialias = true };
                 var count = (int)(rect.Width * rect.Height / (2600 * u * u));
                 for (var i = 0; i < count; i++)
                 {
                     var x = rect.Left + (float)random.NextDouble() * rect.Width;
                     var y = rect.Top + (float)random.NextDouble() * rect.Height;
-                    var len = (float)(14 + random.NextDouble() * 32) * uf;
+                    var len = (float)(14 + random.NextDouble() * 46) * uf;
                     var ang = (float)(random.NextDouble() * Math.PI);
-                    canvas.DrawLine(x, y, x + MathF.Cos(ang) * len, y + MathF.Sin(ang) * len, fibre);
+                    var light = random.NextDouble() > .5;
+                    using var fibre = new SKPaint { Color = (light ? new SKColor(255,255,255) : new SKColor(184,172,148)).WithAlpha((byte)(51 + random.NextDouble() * 64)), StrokeWidth = (float)(.4 + random.NextDouble() * .7) * uf, StrokeCap = SKStrokeCap.Round, IsAntialias = true, Style = SKPaintStyle.Stroke };
+                    using var path = new SKPath();
+                    path.MoveTo(x, y);
+                    path.QuadTo(x + MathF.Cos(ang + .4f) * len * .5f, y + MathF.Sin(ang + .4f) * len * .5f, x + MathF.Cos(ang) * len, y + MathF.Sin(ang) * len);
+                    canvas.DrawPath(path, fibre);
                 }
                 break;
             }
