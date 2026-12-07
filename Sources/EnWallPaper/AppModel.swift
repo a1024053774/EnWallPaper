@@ -126,7 +126,7 @@ final class AppModel: ObservableObject {
     @Published var translationConfig: Translator.Request?
     /// Whether the outstanding translation pass belongs to the wallpaper, and which artwork/generation requested it.
     private var translationRedrawsWallpaper = false
-    private var translationWallpaper: (generation: Int, artworkIDs: Set<String>)?
+    private var translationWallpaper: (generation: Int, artworkIDs: Set<String>, screens: Set<String>)?
     /// Main window and menu panel can both be visible; only one of their translation tasks may run a pass.
     private var translationPassInFlight = false
     private var translationRequestGeneration = 0
@@ -375,22 +375,24 @@ final class AppModel: ObservableObject {
         return labelLanguage
     }
 
-    func requestTranslation(from source: String, affectsWallpaper: Bool = false, wallpaperArtworkID: String? = nil) {
+    func requestTranslation(from source: String, affectsWallpaper: Bool = false, wallpaperArtworkID: String? = nil, wallpaperScreens: Set<String>? = nil) {
         translationRedrawsWallpaper = translationRedrawsWallpaper || affectsWallpaper
         translationRequestGeneration += 1
         if affectsWallpaper {
             var ids = translationWallpaper?.artworkIDs ?? []
+            var screens = translationWallpaper?.screens ?? []
             ids.insert(wallpaperArtworkID ?? current?.id ?? "")
-            translationWallpaper = (translationRequestGeneration, ids)
+            screens.formUnion(wallpaperScreens ?? targets)
+            translationWallpaper = (translationRequestGeneration, ids, screens)
         }
         translationConfig = Translator.Request(source: source, target: effectiveLabelLanguage.rawValue,
                                                generation: translationRequestGeneration)
     }
 
-    private func noteTranslation(_ outcome: Translator.Outcome?, affectsWallpaper: Bool, wallpaperArtworkID: String? = nil) {
+    private func noteTranslation(_ outcome: Translator.Outcome?, affectsWallpaper: Bool, wallpaperArtworkID: String? = nil, wallpaperScreens: Set<String>? = nil) {
         switch outcome {
         case .needsDownload(let src), .needsSession(let src):
-            requestTranslation(from: src, affectsWallpaper: affectsWallpaper, wallpaperArtworkID: wallpaperArtworkID)
+            requestTranslation(from: src, affectsWallpaper: affectsWallpaper, wallpaperArtworkID: wallpaperArtworkID, wallpaperScreens: wallpaperScreens)
         case .translated:
             translationGen += 1   // direct macOS 26+ passes fill the cache without a closure; refresh open captions too
         default: break
@@ -420,7 +422,7 @@ final class AppModel: ObservableObject {
             history.insert(HistoryEntry(art: art, appliedAt: Date()), at: 0)
             if history.count > 2000 { history.removeLast(history.count - 2000) }   // searchable, so keep plenty
             saveHistory()
-            noteTranslation(r.translationNote, affectsWallpaper: true, wallpaperArtworkID: art.id)
+            noteTranslation(r.translationNote, affectsWallpaper: true, wallpaperArtworkID: art.id, wallpaperScreens: to)
             showApplied(to)
         } catch {
             show(error.localizedDescription)
@@ -527,7 +529,7 @@ final class AppModel: ObservableObject {
         do {
             for (art, group) in Dictionary(grouping: works, by: \.1) {
                 let r = try await hang(art, on: Set(group.map(\.0)))
-                noteTranslation(r.translationNote, affectsWallpaper: true, wallpaperArtworkID: art.id)
+                noteTranslation(r.translationNote, affectsWallpaper: true, wallpaperArtworkID: art.id, wallpaperScreens: Set(group.map(\.0)))
             }
             showApplied(screens)
         } catch {
@@ -620,9 +622,7 @@ final class AppModel: ObservableObject {
         let redraw = result.translatedAll && translationRedrawsWallpaper
             && translationWallpaper?.generation == request.generation
             && !(translationWallpaper?.artworkIDs.isDisjoint(with: onWallIDs) ?? true)
-        let affectedIDs = translationWallpaper?.artworkIDs ?? []
-        let affectedScreens = Set(hung.filter { affectedIDs.contains($0.value.id) }.map(\.key))
-            .intersection(displays.map(\.id))
+        let affectedScreens = (translationWallpaper?.screens ?? []).intersection(displays.map(\.id))
         translationRedrawsWallpaper = false
         translationWallpaper = nil
         if redraw { await reapply(on: affectedScreens.isEmpty ? targets : affectedScreens) }
