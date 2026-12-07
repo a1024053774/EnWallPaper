@@ -765,9 +765,25 @@ public enum UserCatalog {
                 }
                 file.built = built
                 file.works += fresh
+                // Preserve unknown root/work fields in imported catalogues (ranking, painter lifespans, future metadata).
+                var object: [String: Any]
+                if FileManager.default.fileExists(atPath: managedFile.path) {
+                    object = try JSONSerialization.jsonObject(with: Data(contentsOf: managedFile)) as? [String: Any]
+                        ?? ["built": built, "works": []]
+                } else {
+                    object = ["built": built, "works": []]
+                }
+                object["built"] = built
+                var rawWorks = object["works"] as? [[String: Any]] ?? []
                 let enc = JSONEncoder()
-                enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-                try enc.encode(file).write(to: managedFile, options: .atomic)
+                enc.outputFormatting = [.sortedKeys]
+                for work in fresh {
+                    let raw = try JSONSerialization.jsonObject(with: enc.encode(work)) as? [String: Any]
+                    if let raw { rawWorks.append(raw) }
+                }
+                object["works"] = rawWorks
+                let out = try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])
+                try out.write(to: managedFile, options: .atomic)
             }
             return (fresh.count, dups)
         }
@@ -779,17 +795,19 @@ public enum UserCatalog {
         try locked {
             var removed = 0
             for f in files {
-                var file = try decode(f, strict: true)
-                let before = file.works.count
-                file.works.removeAll { qids.contains($0.id) }
-                guard file.works.count != before else { continue }
-                if file.works.isEmpty { try FileManager.default.removeItem(at: f) }
+                _ = try decode(f, strict: true)   // validates shape and non-empty titles first
+                var object = try JSONSerialization.jsonObject(with: Data(contentsOf: f)) as? [String: Any] ?? [:]
+                var rawWorks = object["works"] as? [[String: Any]] ?? []
+                let before = rawWorks.count
+                rawWorks.removeAll { ($0["id"] as? String).map(qids.contains) ?? false }
+                guard rawWorks.count != before else { continue }
+                if rawWorks.isEmpty { try FileManager.default.removeItem(at: f) }
                 else {
-                    let enc = JSONEncoder()
-                    enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-                    try enc.encode(file).write(to: f, options: .atomic)
+                    object["works"] = rawWorks
+                    let out = try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])
+                    try out.write(to: f, options: .atomic)
                 }
-                removed += before - file.works.count
+                removed += before - rawWorks.count
             }
             return removed
         }

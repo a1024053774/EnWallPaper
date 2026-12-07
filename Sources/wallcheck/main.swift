@@ -158,6 +158,40 @@ func checkUserCatalog() -> Int {
         check(userQIDs.contains("Q20268479") && !userQIDs.contains("Q829270"), "genuine user QIDs exclude duplicates of bundled works")
     } catch { check(false, "genuine user QIDs exclude duplicates of bundled works") }
 
+    // Rewrites must preserve unknown catalogue metadata used by generated/imported files.
+    try? FileManager.default.removeItem(atPath: root)
+    try? FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
+    let imported = """
+    {"built":"imported","painters":{"Painter":{"birth":1800,"death":1880}},"works":[
+      {"id":"Q2001","title":"Keep One","image":"https://commons.wikimedia.org/wiki/Special:FilePath/a.jpg","rank":7},
+      {"id":"Q2002","title":"Remove Me","image":"https://commons.wikimedia.org/wiki/Special:FilePath/b.jpg","rank":8}
+    ]}
+    """
+    try? Data(imported.utf8).write(to: URL(fileURLWithPath: root + "/imported.json"))
+    do {
+        _ = try UserCatalog.remove(["Q2002"])
+        let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: root + "/imported.json"))) as? [String: Any]
+        let works = raw?["works"] as? [[String: Any]] ?? []
+        check(raw?["painters"] != nil && works.count == 1 && works[0]["rank"] as? Int == 7,
+              "remove preserves unknown painter and work metadata")
+    } catch { check(false, "remove preserves unknown painter and work metadata") }
+
+    try? FileManager.default.removeItem(atPath: root)
+    try? FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
+    let managedImport = """
+    {"built":"imported","painters":{"Painter":{"birth":1800,"death":1880}},"works":[
+      {"id":"Q2003","title":"Existing","image":"https://commons.wikimedia.org/wiki/Special:FilePath/c.jpg","rank":9}
+    ]}
+    """
+    try? Data(managedImport.utf8).write(to: URL(fileURLWithPath: root + "/user-added.json"))
+    do {
+        _ = try UserCatalog.add([work("Q2004")], built: "test")
+        let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: root + "/user-added.json"))) as? [String: Any]
+        let works = raw?["works"] as? [[String: Any]] ?? []
+        check(raw?["painters"] != nil && works.count == 2 && works[0]["rank"] as? Int == 9,
+              "add preserves unknown managed-file metadata")
+    } catch { check(false, "add preserves unknown managed-file metadata") }
+
     print("user catalogue checks complete")
     return bad
 }
