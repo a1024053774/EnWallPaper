@@ -46,6 +46,7 @@ final class OfflinePack: ObservableObject {
 
     private var task: Task<Void, Never>?
     private var run = 0          // a stopped run winding down must not touch the state of a newer one
+    private var refreshedURLSignature = ""
     /// Recomputed for every refresh/start: wallart additions must join the pack without restarting the app.
     private func catalogURLs() -> [URL] {
         var seen = Set<URL>()
@@ -61,7 +62,9 @@ final class OfflinePack: ObservableObject {
         done = await Task.detached(priority: .utility) {
             list.reduce(0) { n, u in n + (ThumbLoader.diskFile(u).map { FileManager.default.fileExists(atPath: $0.path) } == true ? 1 : 0) }
         }.value
-        if !running { failed = 0 }   // failures belong to a run/list, not to a later corrected catalogue
+        let signature = list.map(\.absoluteString).joined(separator: "|")
+        if !running, !refreshedURLSignature.isEmpty, signature != refreshedURLSignature { failed = 0 }
+        refreshedURLSignature = signature
         for k in CacheKind.allCases { sizes[k] = await k.size() }
     }
 
