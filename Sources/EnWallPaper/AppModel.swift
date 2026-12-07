@@ -306,6 +306,8 @@ final class AppModel: ObservableObject {
             guard requested == source, key == ListCache.key(source, currentOptions()) else { return }   // switched meanwhile
             if list != items { items = list }
             ListCache.save(list, key)
+            if let sel = selected, let fresh = list.first(where: { $0.id == sel.id }) { selected = fresh }
+            if let cur = current, let fresh = list.first(where: { $0.id == cur.id }) { current = fresh }
             if selected.map({ s in !list.contains { $0.id == s.id } }) ?? true { selected = list.first }
             if requested == .natgeo { growNatGeoArchive() }
         } catch {
