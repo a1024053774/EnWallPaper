@@ -25,11 +25,11 @@ public sealed partial class BrowsePage : Page
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
         _controller.ArtworksChanged += ControllerArtworksChanged;
-        SearchBox.PlaceholderText = L10n.Chinese ? "搜索画家、作品" : "Search artists and works";
+        SearchBox.PlaceholderText = L10n.T("searchArtistsAndWorks");
         GenreBox.Header = L10n.T("genre"); MovementBox.Header = L10n.T("movement"); ArtistBox.Header = L10n.T("artist"); CenturyBox.Header = L10n.T("era"); CountryBox.Header = L10n.T("country");
         ApplyButton.Content = L10n.T("setWallpaper");
-        UserOnlyButton.Content = L10n.Chinese ? "自加" : "User-added";
-        RemoveUserButton.Content = L10n.Chinese ? "移除自加作品" : "Remove user-added";
+        UserOnlyButton.Content = L10n.T("userAdded");
+        RemoveUserButton.Content = L10n.T("removeUserAdded");
         LoadStatus.Text = L10n.T("loading") + "…";
         try
         {
@@ -37,13 +37,13 @@ public sealed partial class BrowsePage : Page
         }
         catch (Exception ex)
         {
-            LoadStatus.Text = (L10n.Chinese ? "来源加载失败：" : "Source failed: ") + ex.Message;
+            LoadStatus.Text = (L10n.T("sourceFailed")) + ex.Message;
             return;
         }
         FillFilters();
         _ready = true;
         ApplyFilters();
-        LoadStatus.Text = L10n.Chinese ? $"{_all.Count} 件作品" : $"{_all.Count} works";
+        LoadStatus.Text = L10n.F("worksCount", _all.Count);
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -60,7 +60,7 @@ public sealed partial class BrowsePage : Page
             _all = _controller.Artworks;
             FillFilters();
             ApplyFilters();
-            LoadStatus.Text = L10n.Chinese ? $"{_all.Count} 件作品" : $"{_all.Count} works";
+            LoadStatus.Text = L10n.F("worksCount", _all.Count);
         });
     }
 
@@ -73,10 +73,10 @@ public sealed partial class BrowsePage : Page
             foreach (var v in values.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct().OrderBy(v => v).Take(200)) box.Items.Add(v);
             box.SelectedIndex = 0;
         }
-        Fill(GenreBox, _all.Select(a => a.Genre == null ? null : L10n.Genre(a.Genre)), L10n.Chinese ? "全部题材" : "All subjects");
-        Fill(MovementBox, _all.Select(a => a.Movement), L10n.Chinese ? "全部流派" : "All movements");
-        Fill(ArtistBox, _all.Select(a => a.ArtistZh ?? a.Artist), L10n.Chinese ? "全部画家" : "All painters");
-        Fill(CenturyBox, _all.Select(Century), L10n.Chinese ? "全部世纪" : "All centuries");
+        Fill(GenreBox, _all.Select(a => a.Genre == null ? null : L10n.Genre(a.Genre)), L10n.T("allSubjects"));
+        Fill(MovementBox, _all.Select(a => a.Movement), L10n.T("allMovements"));
+        Fill(ArtistBox, _all.Select(a => a.ArtistZh ?? a.Artist), L10n.T("allPainters"));
+        Fill(CenturyBox, _all.Select(Century), L10n.T("allCenturies"));
         Fill(CountryBox, _all.SelectMany(Countries.Of).Distinct().Select(id => Countries.Label(id, L10n.Chinese)), L10n.T("map.all"));
         var hasUserWorks = _controller?.Settings.Source == SourceID.Masterpieces && _controller.UserQids.Count > 0;
         if (!hasUserWorks) UserOnlyButton.IsChecked = false;
@@ -110,14 +110,14 @@ public sealed partial class BrowsePage : Page
         else Show(null);
     }
 
-    private static string? Century(Artwork a) => a.Year == null ? null : L10n.Chinese ? $"{(a.Year.Value - 1) / 100 + 1} 世纪" : $"{(a.Year.Value - 1) / 100 + 1}th c.";
+    private static string? Century(Artwork a) => a.Year == null ? null : L10n.F("centuryShort", (a.Year.Value - 1) / 100 + 1);
 
     private void SelectionChanged(object sender, SelectionChangedEventArgs e) => Show(ItemsList.SelectedItem as ArtworkItem);
 
     private void Show(ArtworkItem? item)
     {
         HeroImage.Source = item?.Thumb;
-        HeroTitle.Text = item?.Title ?? (L10n.Chinese ? "没有结果" : "No result");
+        HeroTitle.Text = item?.Title ?? (L10n.T("noResult"));
         HeroMeta.Text = item?.Meta ?? "";
         HeroSummary.Text = item?.Summary ?? "";
         EditNoteButton.Visibility = item?.Art.Source == SourceID.Local ? Visibility.Visible : Visibility.Collapsed;
@@ -138,7 +138,7 @@ public sealed partial class BrowsePage : Page
         }
         catch (Exception ex)
         {
-            LoadStatus.Text = (L10n.Chinese ? "移除失败：" : "Remove failed: ") + ex.Message;
+            LoadStatus.Text = (L10n.T("removeFailed")) + ex.Message;
         }
     }
 
@@ -147,21 +147,21 @@ public sealed partial class BrowsePage : Page
         if (ItemsList.SelectedItem is not ArtworkItem item || item.Art.Source != SourceID.Local || _controller == null) return;
         var note = LocalNotes.For(item.Art);
         var artist = new TextBox { Header = L10n.T("artist"), Text = note.Artist };
-        var title = new TextBox { Header = L10n.Chinese ? "名称" : "Title", Text = note.Title };
+        var title = new TextBox { Header = L10n.T("title"), Text = note.Title };
         var date = new TextBox { Header = L10n.T("year"), Text = note.Date };
         var credit = new TextBox { Header = L10n.T("collection"), Text = note.Credit };
         var summary = new TextBox { Header = L10n.T("label"), Text = note.Summary, AcceptsReturn = true, Height = 120, TextWrapping = TextWrapping.Wrap };
         var panel = new StackPanel { Spacing = 10, MinWidth = 430 };
         panel.Children.Add(new TextBlock { Text = item.Art.ImageUrl.LocalPath, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray) });
         foreach (var child in new FrameworkElement[] { artist, title, date, credit, summary }) panel.Children.Add(child);
-        panel.Children.Add(new TextBlock { Text = L10n.Chinese ? "只保存在本机，不改动图片文件。" : "Saved locally; the image file is not changed.", TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(new TextBlock { Text = L10n.T("savedLocallyTheImage"), TextWrapping = TextWrapping.Wrap });
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = L10n.Chinese ? "编辑信息" : "Edit info",
+            Title = L10n.T("editInfo"),
             Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
             PrimaryButtonText = L10n.T("save"),
-            CloseButtonText = L10n.Chinese ? "取消" : "Cancel",
+            CloseButtonText = L10n.T("cancel"),
             DefaultButton = ContentDialogButton.Primary,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;

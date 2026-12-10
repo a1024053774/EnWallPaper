@@ -28,7 +28,7 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 画家→国家对照及双重归属规则 | `Sources/WallCore/Countries.swift` | 同一静态表，供筛选使用；地图视图本轮不做 | 已完成（单元测试覆盖 macOS 示例；Check 检查名画全集无缺失） |
 | 策展规则：画家→流派→年代→来源挑展墙和灯 | `Sources/WallCore/Curator.swift` | `Curator` 原样移植；单元测试预期取自 macOS 规则 | 已完成 |
 | 展墙 21 种（浅 10、深 11）和深浅 counterpart 映射 | `Sources/WallCore/Gallery.swift`、`Themes.swift` | `GalleryStyle` / `WallTone` / recipes 原样移植；SkiaSharp 绘制墙面纹理、画框、衬卡 | 已完成（21 种 recipes、墙色、画框/衬卡已与 macOS `wallcheck --styles` 同尺寸对照；本轮补齐 macOS 同款 LCG 噪声、低频云斑、木格栅/木板纹理、石灰华孔洞、织物经纬和宣纸纤维；砖、橡木、格栅、混凝土对照视觉一致） |
-| 打光 14 种（跟随展墙、关、洗墙、射灯、画灯、天光等） | `Sources/WallCore/Lights.swift` | `Lighting` 原样移植；用 SkiaSharp 渐变、混合模式、模糊 mask 实现，宽画 2–3 盏射灯 | 部分完成（14 种枚举、模糊 mask、明暗墙自适应、宽画多灯、Wash 筒灯、DarkSpot 轨道灯、窗形光和顶部光带已按 macOS 参考补齐；13 种灯同尺寸左右对照已生成，主人确认前保持部分完成） |
+| 打光 14 种（跟随展墙、关、洗墙、射灯、画灯、天光等） | `Sources/WallCore/Lights.swift` | `Lighting` 原样移植；用 SkiaSharp 渐变、混合模式、模糊 mask 实现，宽画 2–3 盏射灯 | 已完成（14 种枚举、模糊 mask、明暗墙自适应、宽画多灯、灯具形状和光晕按 macOS 参考移植；CI macOS runner 对同一 commit 生成参考图，13 种灯同尺寸左右对照和 lighting-metrics.csv 为 artifact；遮展签、降采样去纹理噪声后的亮度 SSIM 0.9705–0.9873，均 ≥0.97；侧窗光左上角暗三角按主人说明不视为缺陷） |
 | 画廊装裱：完整显示作品，不被屏幕裁切 | `Sources/WallCore/Gallery.swift` | `FitMode.matte`；每屏按物理像素和 DPI scale 渲染 | 已完成（IddCx 虚拟屏 + 物理屏双屏实测，100%/150% 缩放均完整挂画且展签未裁切） |
 | 画面铺满屏幕（cover，裁切边缘） | `Sources/WallCore/Composer.swift` | `FitMode.fill`，与 macOS 相同居中 cover | 已完成 |
 | 画作大小 60%–125%，松手重画 | `Sources/WallCore/Gallery.swift`、`EnWallPaper/SettingsView.swift` | 设置页滑块映射 0.7–1.4 并持久化；托盘滑块和自动重画未做 | 已完成（范围 60%–125%；真实 UI 验证拖动中不重画、松开只重画一次） |

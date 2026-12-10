@@ -254,7 +254,7 @@ public sealed partial class ExhibitionPage : Page
         if (works.Any(a => a.Source.Group() == SourceGroup.Art && a.Year != null))
         {
             groups = works.GroupBy(a => a.Year == null ? int.MaxValue : Era.Bucket(a.Year.Value)).OrderBy(g => g.Key)
-                .Select(g => (g.Key == int.MaxValue ? L10n.Chinese ? "年代不详" : "Undated" : L10n.Chinese ? $"{g.Key / 100 + 1} 世纪" : $"{g.Key / 100 + 1}th century", g.OrderBy(a => a.Year ?? 0).ToList()));
+                .Select(g => (g.Key == int.MaxValue ? L10n.T("undated") : L10n.F("centuryLong", g.Key / 100 + 1), g.OrderBy(a => a.Year ?? 0).ToList()));
         }
         else if (works.Any(a => a.Genre != null))
         {
@@ -266,7 +266,7 @@ public sealed partial class ExhibitionPage : Page
         return groups.Select(g =>
         {
             var style = g.Works.Count == 0 ? GalleryStyle.Floater : g.Works.Select(a => Curator.Recommend(a).Style).GroupBy(s => s).OrderByDescending(x => x.Count()).First().Key;
-            return new Room(g.Title, L10n.Chinese ? $"{g.Works.Count} 件作品" : $"{g.Works.Count} works", style, g.Works);
+            return new Room(g.Title, L10n.F("worksCount", g.Works.Count), style, g.Works);
         }).ToList();
     }
 
@@ -283,9 +283,9 @@ public sealed partial class ExhibitionPage : Page
             Title = kind == ExhibitPieceKind.Sign ? room?.Title ?? "" : item?.Title ?? "",
             Artist = item?.Artist ?? "",
             Date = art?.Date ?? "",
-            RoomNumber = kind == ExhibitPieceKind.Sign ? L10n.Chinese ? $"第 {number} 展厅" : $"ROOM {number}" : "",
+            RoomNumber = kind == ExhibitPieceKind.Sign ? L10n.F("roomNumber", number) : "",
             Subtitle = room?.Subtitle ?? "",
-            StyleName = kind == ExhibitPieceKind.Sign ? L10n.Chinese ? $"{style} · 策展选择" : $"{style} · CURATOR" : "",
+            StyleName = kind == ExhibitPieceKind.Sign ? L10n.F("curatorChoice", style) : "",
             Thumb = item?.Thumb,
             WallBrush = ExhibitPiece.Brush(look.Wall),
             FloorBrush = ExhibitPiece.Brush(look.Floor.Bottom),

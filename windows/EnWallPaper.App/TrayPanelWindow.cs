@@ -74,8 +74,8 @@ public sealed class TrayPanelWindow : Window
         actions.ColumnDefinitions.Add(new ColumnDefinition());
         var previousButton = MakeButton("←", () => _previous()); Grid.SetColumn(previousButton, 0); actions.Children.Add(previousButton);
         var nextButton = MakeButton("→", () => _next()); Grid.SetColumn(nextButton, 1); actions.Children.Add(nextButton);
-        var random = MakeButton(L10n.Chinese ? "随机" : "Random", () => _apply()); Grid.SetColumn(random, 2); actions.Children.Add(random);
-        var saveButton = MakeButton(L10n.Chinese ? "存原图" : "Save", () => _save()); Grid.SetColumn(saveButton, 3); actions.Children.Add(saveButton);
+        var random = MakeButton(L10n.T("random"), () => _apply()); Grid.SetColumn(random, 2); actions.Children.Add(random);
+        var saveButton = MakeButton(L10n.T("saveOriginal"), () => _save()); Grid.SetColumn(saveButton, 3); actions.Children.Add(saveButton);
         stack.Children.Add(actions);
 
         stack.Children.Add(MakeButton(L10n.T("openWindow"), () => { HidePanel(); _open(); }));
@@ -93,7 +93,7 @@ public sealed class TrayPanelWindow : Window
 
         var upNextPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         _upNextPanel = upNextPanel;
-        stack.Children.Add(new TextBlock { Text = L10n.Chinese ? "接下来" : "Up next", FontSize = 11, Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray) });
+        stack.Children.Add(new TextBlock { Text = L10n.T("upNext"), FontSize = 11, Foreground = new SolidColorBrush(Microsoft.UI.Colors.Gray) });
         stack.Children.Add(upNextPanel);
         _ = FillUpNext(upNextPanel);
 
@@ -165,8 +165,8 @@ public sealed class TrayPanelWindow : Window
 
     private ComboBox MakeTargetCombo()
     {
-        var box = new ComboBox { Header = L10n.Chinese ? "应用到" : "Apply To", HorizontalAlignment = HorizontalAlignment.Stretch };
-        box.Items.Add(new ComboBoxItem { Content = L10n.Chinese ? "全部屏幕" : "All Screens", Tag = "" });
+        var box = new ComboBox { Header = L10n.T("applyTo"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        box.Items.Add(new ComboBoxItem { Content = L10n.T("allScreens"), Tag = "" });
         var displays = _controller.GetDisplays();
         foreach (var display in displays) box.Items.Add(new ComboBoxItem { Content = display.Name, Tag = display.Id });
         var target = _controller.Settings.TargetMonitorId;

@@ -22,7 +22,7 @@ public sealed partial class HistoryPage : Page
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
         SourceBox.Items.Clear();
-        SearchBox.PlaceholderText = L10n.Chinese ? "搜索历史" : "Search history";
+        SearchBox.PlaceholderText = L10n.T("searchHistory");
         SourceBox.Header = L10n.T("sources");
         ApplyButton.Content = L10n.T("setWallpaper");
         SourceBox.Items.Add(L10n.T("all"));
@@ -71,11 +71,11 @@ public sealed partial class HistoryPage : Page
         {
             var day = at.ToLocalTime().Date;
             var today = DateTime.Now.Date;
-            if (day == today) return L10n.Chinese ? "今天" : "Today";
-            if (day == today.AddDays(-1)) return L10n.Chinese ? "昨天" : "Yesterday";
+            if (day == today) return L10n.T("today");
+            if (day == today.AddDays(-1)) return L10n.T("yesterday");
             var week = (int)today.DayOfWeek; if (week == 0) week = 7;
-            if (day >= today.AddDays(-(week - 1)) && day < today.AddDays(-1)) return L10n.Chinese ? "本周" : "This week";
-            return day.ToString(L10n.Chinese ? "yyyy 年 M 月" : "MMMM yyyy");
+            if (day >= today.AddDays(-(week - 1)) && day < today.AddDays(-1)) return L10n.T("thisWeek");
+            return day.ToString(L10n.T("mmmmYyyy"));
         }
         var groups = rows.GroupBy(r => GroupName(r.Entry.AppliedAt)).Select(g => new Group { Name = g.Key, Items = g.ToList() }).ToList();
         _groupShapes = groups.Select(g => (g.Name, g.Items.Count)).ToList();
@@ -129,7 +129,7 @@ public sealed partial class HistoryPage : Page
     {
         if (sender is not FrameworkElement { DataContext: Row row } element || _controller == null) return;
         var menu = new MenuFlyout();
-        var delete = new MenuFlyoutItem { Text = L10n.Chinese ? "删除" : "Delete" };
+        var delete = new MenuFlyoutItem { Text = L10n.T("delete") };
         delete.Click += async (_, _) => { await _controller.DeleteHistoryAsync(row.Entry); ApplyFilters(); };
         menu.Items.Add(delete);
         menu.ShowAt(element, e.GetPosition(element));

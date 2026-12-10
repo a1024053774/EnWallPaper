@@ -23,7 +23,7 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         L10n.Chinese = Controller.Settings.ChineseInterface;
         ApplyLanguage(reload: false);
-        _status = L10n.Chinese ? "就绪" : "Ready";
+        _status = L10n.T("ready");
         _lastAutomatic = Controller.Settings.LastChangeAt != default ? Controller.Settings.LastChangeAt : Controller.History.Count == 0 ? DateTimeOffset.MinValue : Controller.History.Max(h => h.AppliedAt);
         _lastInterval = Controller.Settings.Interval;
         ContentFrame.Navigate(typeof(BrowsePage), Controller);
@@ -39,7 +39,7 @@ public sealed partial class MainWindow : Window
     {
         L10n.Chinese = Controller.Settings.ChineseInterface;
         BrowseItem.Content = L10n.T("browse");
-        ExhibitionItem.Content = L10n.Chinese ? "展厅" : "Exhibition";
+        ExhibitionItem.Content = L10n.T("exhibition");
         HistoryItem.Content = L10n.T("history");
         SettingsItem.Content = L10n.T("settings");
         if (!reload) return;
@@ -89,7 +89,7 @@ public sealed partial class MainWindow : Window
 
     private async Task ApplyArtworkCoreAsync(Artwork? artwork, bool recordHistory)
     {
-        SetStatus(L10n.Chinese ? "正在下载并装裱……" : "Downloading and hanging…");
+        SetStatus(L10n.T("downloadingAndHanging"));
         try
         {
             var files = await Controller.ApplyAsync(artwork, recordHistory);
@@ -100,11 +100,11 @@ public sealed partial class MainWindow : Window
             }
             SetStatus(files.Count == 0 && !Controller.HasConnectedTarget
                 ? Controller.DisplayName(Controller.Settings.TargetMonitorId)
-                : L10n.Chinese ? $"已设置到 {files.Count} 块显示器。" : $"Applied to {files.Count} monitor(s)");
+                : L10n.F("appliedToMonitors", files.Count));
         }
         catch (Exception ex)
         {
-            SetStatus((L10n.Chinese ? "失败：" : "Failed: ") + ex.Message);
+            SetStatus((L10n.T("failed")) + ex.Message);
         }
     }
 
@@ -129,9 +129,9 @@ public sealed partial class MainWindow : Window
                 var files = await Controller.RedrawTargetedAsync();
                 SetStatus(files.Count == 0 && !Controller.HasConnectedTarget
                     ? Controller.DisplayName(Controller.Settings.TargetMonitorId)
-                    : L10n.Chinese ? $"已设置到 {files.Count} 块显示器。" : $"Applied to {files.Count} monitor(s)");
+                    : L10n.F("appliedToMonitors", files.Count));
             }
-            catch (Exception ex) { SetStatus((L10n.Chinese ? "失败：" : "Failed: ") + ex.Message); }
+            catch (Exception ex) { SetStatus((L10n.T("failed")) + ex.Message); }
             finally { _applying = false; }
         }
         finally { _wallpaperGate.Release(); }
@@ -161,7 +161,7 @@ public sealed partial class MainWindow : Window
         await _wallpaperGate.WaitAsync();
         try
         {
-            SetStatus(delta < 0 ? (L10n.Chinese ? "正在恢复上一张……" : "Restoring previous…") : (L10n.Chinese ? "正在切换下一张……" : "Changing to next…"));
+            SetStatus(delta < 0 ? (L10n.T("restoringPrevious")) : (L10n.T("changingToNext")));
             try
             {
                 var files = await Controller.StepAsync(delta);
@@ -170,9 +170,9 @@ public sealed partial class MainWindow : Window
                     _lastAutomatic = DateTimeOffset.Now;
                     await Controller.ChangeSettingsAsync(SettingsStore.Load() with { LastChangeAt = _lastAutomatic });
                 }
-                SetStatus(L10n.Chinese ? $"已设置到 {files.Count} 块显示器。" : $"Applied to {files.Count} monitor(s)");
+                SetStatus(L10n.F("appliedToMonitors", files.Count));
             }
-            catch (Exception ex) { SetStatus((L10n.Chinese ? "失败：" : "Failed: ") + ex.Message); }
+            catch (Exception ex) { SetStatus((L10n.T("failed")) + ex.Message); }
         }
         finally { _wallpaperGate.Release(); }
     }
@@ -182,9 +182,9 @@ public sealed partial class MainWindow : Window
         try
         {
             var path = await Controller.SaveOriginalAsync();
-            SetStatus(path == null ? L10n.Chinese ? "还没有当前壁纸" : "No current wallpaper" : (L10n.Chinese ? "已保存：" : "Saved: ") + path);
+            SetStatus(path == null ? L10n.T("noCurrentWallpaper") : L10n.T("savedPrefix") + path);
         }
-        catch (Exception ex) { SetStatus((L10n.Chinese ? "保存失败：" : "Save failed: ") + ex.Message); }
+        catch (Exception ex) { SetStatus((L10n.T("saveFailed")) + ex.Message); }
     }
 
     public async Task RefreshArtworkAsync(Artwork art)
@@ -197,10 +197,10 @@ public sealed partial class MainWindow : Window
             {
                 var files = await Controller.RefreshArtworkAsync(art);
                 SetStatus(files.Count == 0
-                    ? L10n.Chinese ? "作品信息已更新。" : "Artwork information updated."
-                    : L10n.Chinese ? $"已更新 {files.Count} 块显示器。" : $"Updated {files.Count} monitor(s)");
+                    ? L10n.T("artworkInformationUpdated")
+                    : L10n.F("updatedMonitors", files.Count));
             }
-            catch (Exception ex) { SetStatus((L10n.Chinese ? "失败：" : "Failed: ") + ex.Message); }
+            catch (Exception ex) { SetStatus((L10n.T("failed")) + ex.Message); }
         }
         finally
         {

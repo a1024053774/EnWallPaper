@@ -89,8 +89,8 @@ public sealed partial class SettingsPage : Page
     private void LocalizeStatic()
     {
         TitleText.Text = L10n.T("settings");
-        TargetCombo.Header = L10n.Chinese ? "应用到" : "Apply To";
-        TargetNote.Text = L10n.Chinese ? "设为壁纸、自动更换和下面的画面设置只作用于所选屏幕。" : "New wallpapers, automatic changes and the picture settings below act on this choice only.";
+        TargetCombo.Header = L10n.T("applyTo");
+        TargetNote.Text = L10n.T("newWallpapersAutomaticChanges");
         SourceCombo.Header = L10n.T("sources");
         UiLanguageCombo.Header = L10n.T("uiLanguage");
         CaptionLanguageCombo.Header = L10n.T("labelLanguage");
@@ -105,7 +105,7 @@ public sealed partial class SettingsPage : Page
         SaveFolderBox.Header = L10n.T("saveFolder");
         AddFolderButton.Content = L10n.T("add");
         ApplyNowButton.Content = L10n.T("setWallpaper");
-        CaptionNote.Text = L10n.Chinese ? "展签使用作品原文或目录中已有的中文标题。" : "Labels use the original text or Chinese titles already in the catalogue.";
+        CaptionNote.Text = L10n.T("labelsUseTheOriginal");
     }
 
 
@@ -114,7 +114,7 @@ public sealed partial class SettingsPage : Page
         if (_controller == null) return;
         var displays = _controller.GetDisplays();
         TargetCombo.Items.Clear();
-        TargetCombo.Items.Add(new ComboBoxItem { Content = L10n.Chinese ? "全部屏幕" : "All Screens", Tag = "" });
+        TargetCombo.Items.Add(new ComboBoxItem { Content = L10n.T("allScreens"), Tag = "" });
         foreach (var display in displays) TargetCombo.Items.Add(new ComboBoxItem { Content = display.Name, Tag = display.Id });
         var target = _controller.Settings.TargetMonitorId;
         if (target != null && displays.All(d => d.Id != target))
@@ -140,7 +140,7 @@ public sealed partial class SettingsPage : Page
     private void UpdateOfflineStatus()
     {
         var pack = OfflinePack.Shared;
-        OfflineStatus.Text = $"离线包 Offline pack：{pack.Done}/{pack.Total}，失败 {pack.Failed}" + (pack.Running ? "，下载中 downloading" : "");
+        OfflineStatus.Text = L10n.F("offlinePackStatus", pack.Done, pack.Total, pack.Failed) + (pack.Running ? L10n.T("downloadingSuffix") : "");
         StartOfflineButton.IsEnabled = !pack.Running;
         StopOfflineButton.IsEnabled = pack.Running;
     }
@@ -183,7 +183,7 @@ public sealed partial class SettingsPage : Page
     {
         var market = BingMarket.All.FirstOrDefault(m => m.Id == marketId) ?? BingMarket.All[0];
         BingMonthCombo.Items.Clear();
-        BingMonthCombo.Items.Add(new ComboBoxItem { Content = L10n.Chinese ? "最新" : "Latest", Tag = null });
+        BingMonthCombo.Items.Add(new ComboBoxItem { Content = L10n.T("latest"), Tag = null });
         foreach (var month in market.ArchiveMonths()) BingMonthCombo.Items.Add(new ComboBoxItem { Content = month, Tag = month });
         SelectTag(BingMonthCombo, selected);
     }
@@ -333,20 +333,20 @@ public sealed partial class SettingsPage : Page
         if (_controller == null) return;
         var folders = _controller.Settings.LocalFolders;
         LocalFoldersText.Text = folders.Count == 0
-            ? L10n.Chinese ? "本地文件夹：未添加。" : "No local folders."
-            : (L10n.Chinese ? "本地文件夹：" : "Local folders:") + Environment.NewLine + string.Join(Environment.NewLine, folders);
+            ? L10n.T("noLocalFolders")
+            : L10n.T("localFoldersPrefix") + Environment.NewLine + string.Join(Environment.NewLine, folders);
     }
 
     private void FillCachePanel()
     {
         CachePanel.Children.Clear();
-        CachePanel.Children.Add(new TextBlock { Text = L10n.Chinese ? "缓存管理" : "Cache", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+        CachePanel.Children.Add(new TextBlock { Text = L10n.T("cache"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
         foreach (var usage in CacheManager.Usage())
         {
             var row = new Grid { ColumnSpacing = 10 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var cacheName = usage.Name switch { "thumbnails" => L10n.Chinese ? "缩略图" : "Thumbnails", "originals" => L10n.Chinese ? "原图" : "Originals", "lists" => L10n.Chinese ? "来源列表" : "Source lists", _ => L10n.Chinese ? "渲染壁纸" : "Rendered" };
+            var cacheName = usage.Name switch { "thumbnails" => L10n.T("thumbnails"), "originals" => L10n.T("originals"), "lists" => L10n.T("sourceLists"), _ => L10n.T("rendered") };
             var text = new TextBlock { Text = $"{cacheName}: {usage.Bytes / 1024.0 / 1024.0:0.0} MB · {usage.Files}", VerticalAlignment = VerticalAlignment.Center };
             var button = new Button { Content = L10n.T("clear"), Tag = usage.Name };
             Grid.SetColumn(button, 1);

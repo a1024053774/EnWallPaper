@@ -87,10 +87,10 @@ public sealed class WallpaperController
 
     public string DisplayName(string? id)
     {
-        if (id == null) return L10n.Chinese ? "全部屏幕" : "All Screens";
+        if (id == null) return L10n.T("allScreens");
         var connected = GetDisplays().FirstOrDefault(d => d.Id == id);
         if (connected != null) return connected.Name;
-        return (Settings.TargetMonitorName ?? "?") + (L10n.Chinese ? "（未连接）" : " (not connected)");
+        return (Settings.TargetMonitorName ?? "?") + (L10n.T("notConnected"));
     }
 
     private List<DisplayTarget> TargetDisplays(IReadOnlyList<DisplayTarget> displays) =>
