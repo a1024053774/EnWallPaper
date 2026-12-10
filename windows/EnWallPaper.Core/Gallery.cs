@@ -186,7 +186,7 @@ public static class GalleryRenderer
         DrawWall(canvas, bounds, recipe, u);
         DrawShadow(canvas, hanging.Outer, shortSide, bounds.Height);
         DrawFrameAndArt(canvas, art, hanging, recipe, u, bounds.Height);
-        LightingRenderer.Draw(canvas, bounds, hanging.Outer, lighting, u, IsDark(recipe.Wall));
+        LightingRenderer.Draw(canvas, bounds, wallRect, hanging.Outer, lighting, u, IsDark(recipe.Wall));
         if (label != null && hanging.Label is { } lr) label.Draw(canvas, lr, bounds.Height, hanging.CompactLabel);
     }
 
@@ -546,14 +546,15 @@ public static class GalleryRenderer
 
 internal static class LightingRenderer
 {
-    public static void Draw(SKCanvas canvas, RectD wall, RectD artOuter, Lighting lighting, double scale, bool dark)
+    public static void Draw(SKCanvas canvas, RectD wall, RectD displayWall, RectD artOuter, Lighting lighting, double scale, bool dark)
     {
         var h = wall.Height;
         var ar = artOuter.ToTop(h);
+        var ceiling = (float)(h - displayWall.MaxY);
         switch (lighting)
         {
-            case Lighting.Wash: Wash(canvas, wall, ar, scale, dark); break;
-            case Lighting.Spot: Spot(canvas, wall, ar, scale, 1, null, new SKColor(255,226,184), dark); break;
+            case Lighting.Wash: Wash(canvas, wall, ar, scale, dark, ceiling, (float)displayWall.Height); break;
+            case Lighting.Spot: Spot(canvas, wall, ar, scale, 1, null, new SKColor(255,226,184), dark, ceiling); break;
             case Lighting.PictureLight:
             {
                 var wallRect = wall.ToTop(h);
@@ -589,10 +590,10 @@ internal static class LightingRenderer
                 PaintThroughMask(canvas, wallRect, ar, cone, new SKColor(255,226,184,140), SKBlendMode.SoftLight);
                 PaintThroughMask(canvas, wallRect, ar, cone, new SKColor(255,226,184,26), SKBlendMode.Screen);
                 PaintThroughMask(canvas, wallRect, wallRect, cone, new SKColor(255,226,184,(byte)(255 * (dark ? .22 : .16))), SKBlendMode.Screen, ar);
-                DrawPictureLamp(canvas, ar, scale);
+                DrawPictureLamp(canvas, ar, scale, ceiling);
                 break;
             }
-            case Lighting.Skylight: DrawSkylight(canvas, wall, ar, scale); break;
+            case Lighting.Skylight: DrawSkylight(canvas, wall, ar, scale, dark); break;
             case Lighting.Framing:
             {
                 var wallRect = wall.ToTop(h);
@@ -606,16 +607,16 @@ internal static class LightingRenderer
                 PaintThroughMask(canvas, wallRect, wallRect, outside, new SKColor(21,18,15,(byte)(255 * (dark ? .80f : .74f))), SKBlendMode.Multiply);
                 PaintThroughMask(canvas, wallRect, ar, inside, new SKColor(255,236,219,77), SKBlendMode.SoftLight);
                 PaintThroughMask(canvas, wallRect, ar, inside, new SKColor(255,236,219,13), SKBlendMode.Screen);
-                DrawTrack(canvas, wall, [(float)ar.MidX], scale);
+                DrawTrack(canvas, [(float)ar.MidX], scale, ceiling);
                 break;
             }
-            case Lighting.Vault: VaultLight(canvas, wall, scale, dark, 1); break;
-            case Lighting.DarkSpot: Spot(canvas, wall, ar, scale, .78f, dark ? .84f : .74f, new SKColor(255,215,179), dark); break;
+            case Lighting.Vault: VaultLight(canvas, wall, scale, dark, 1, ceiling); break;
+            case Lighting.DarkSpot: Spot(canvas, wall, ar, scale, .78f, dark ? .84f : .74f, new SKColor(255,215,179), dark, ceiling); break;
             case Lighting.SideWindow: SideWindowLight(canvas, wall, ar, scale, dark); break;
-            case Lighting.Luminous: LuminousLight(canvas, wall, scale, dark); break;
+            case Lighting.Luminous: LuminousLight(canvas, wall, scale, dark, ceiling); break;
             case Lighting.Candle: CandleLight(canvas, wall, ar, scale, dark); break;
-            case Lighting.Cove: CoveLight(canvas, wall, scale, dark); break;
-            case Lighting.Hybrid: VaultLight(canvas, wall, scale, dark, .55); Spot(canvas, wall, ar, scale, 1.05f, dark ? .40f : .30f, new SKColor(255,236,219), dark); break;
+            case Lighting.Cove: CoveLight(canvas, wall, scale, dark, ceiling); break;
+            case Lighting.Hybrid: VaultLight(canvas, wall, scale, dark, .55, ceiling); Spot(canvas, wall, ar, scale, 1.05f, dark ? .40f : .30f, new SKColor(255,236,219), dark, ceiling); break;
         }
     }
 
@@ -625,14 +626,12 @@ internal static class LightingRenderer
         return aspect > 2.3 ? 3 : aspect > 1.35 ? 2 : 1;
     }
 
-    private static double CeilingY(RectD bounds, double u) => 33 * u + 9 * u;
-
-    private static void DrawTrack(SKCanvas canvas, RectD bounds, IEnumerable<float> xs, double u)
+    private static void DrawTrack(SKCanvas canvas, IEnumerable<float> xs, double u, float ceiling)
     {
         var list = xs.ToArray();
         if (list.Length == 0) return;
         var uf = (float)u;
-        var top = (float)CeilingY(bounds, u);
+        var top = ceiling + 4 * uf;
         using var body = new SKPaint { Color = new SKColor(28, 28, 30), IsAntialias = true };
         using var rim = new SKPaint { Color = new SKColor(255, 255, 255, 42) };
         var x0 = list.Min() - 70 * uf; var x1 = list.Max() + 70 * uf;
@@ -648,18 +647,28 @@ internal static class LightingRenderer
             path.LineTo(x - 10 * uf, top + 44 * uf);
             path.Close();
             canvas.DrawPath(path, body);
+            canvas.Save();
+            canvas.ClipPath(path);
+            using var canShade = new SKPaint
+            {
+                Shader = SKShader.CreateLinearGradient(new SKPoint(x - 10 * uf, 0), new SKPoint(x + 10 * uf, 0),
+                    [new SKColor(255,255,255,13), new SKColor(255,255,255,61), new SKColor(255,255,255,5), new SKColor(0,0,0,51)],
+                    [0, .32f, .6f, 1], SKShaderTileMode.Clamp),
+            };
+            canvas.DrawRect(x - 10 * uf, top + 14 * uf, 20 * uf, 30 * uf, canShade);
+            canvas.Restore();
             using var lens = new SKPaint { Color = new SKColor(255, 244, 222), IsAntialias = true };
             canvas.DrawOval(x, top + 46.5f * uf, 8.5f * uf, 2.5f * uf, lens);
             EllipseScreen(canvas, x, top + 46.5f * uf, 26 * uf, 13 * uf, new SKColor(255, 226, 184, 140), new SKColor(255, 226, 184, 0));
         }
     }
 
-    private static void DrawPictureLamp(SKCanvas canvas, SKRect outer, double u)
+    private static void DrawPictureLamp(SKCanvas canvas, SKRect outer, double u, float ceiling)
     {
         var uf = (float)u;
         var hoodW = Math.Clamp(outer.Width * .46f, 96 * uf, 420 * uf);
         var hoodH = 11 * uf;
-        var room = Math.Max(0, outer.Top - 42 * uf);
+        var room = Math.Max(0, outer.Top - ceiling);
         var arm = Math.Max(6 * uf, Math.Min(Math.Min(outer.Height * .075f, room - 22 * uf), 52 * uf));
         var x = outer.MidX;
         var hoodY = outer.Top - arm - hoodH;
@@ -671,7 +680,7 @@ internal static class LightingRenderer
         EllipseScreen(canvas, x, hoodY - 1 * uf, hoodW * .62f, 34 * uf, new SKColor(255, 226, 184, 56), new SKColor(255, 226, 184, 0));
     }
 
-    private static void DrawSkylight(SKCanvas canvas, RectD wall, SKRect outer, double u)
+    private static void DrawSkylight(SKCanvas canvas, RectD wall, SKRect outer, double u, bool dark)
     {
         var wallRect = wall.ToTop(wall.Height);
         var width = wallRect.Width; var height = wallRect.Height;
@@ -698,7 +707,7 @@ internal static class LightingRenderer
         });
         using var shade = InvertMask(panes);
         PaintThroughMask(canvas, wallRect, wallRect, shade, new SKColor(42,45,51,61), SKBlendMode.Multiply);
-        PaintThroughMask(canvas, wallRect, wallRect, panes, new SKColor(238,243,255,92), SKBlendMode.Screen, outer);
+        PaintThroughMask(canvas, wallRect, wallRect, panes, new SKColor(238,243,255,(byte)(255 * (dark ? .30 : .36))), SKBlendMode.Screen, outer);
         PaintThroughMask(canvas, wallRect, outer, panes, new SKColor(238,243,255,140), SKBlendMode.SoftLight);
         PaintThroughMask(canvas, wallRect, outer, panes, new SKColor(238,243,255,26), SKBlendMode.Screen);
     }
@@ -751,7 +760,7 @@ internal static class LightingRenderer
             using var paint = new SKPaint { Color = SKColors.White, IsAntialias = true };
             m.DrawOval(glowRect, paint);
         });
-        PaintThroughMask(canvas, wallRect, wallRect, glow, new SKColor(255,206,158,46), SKBlendMode.Screen, art);
+        PaintThroughMask(canvas, wallRect, wallRect, glow, new SKColor(255,206,158,(byte)(255 * (dark ? .22 : .18))), SKBlendMode.Screen, art);
         PaintThroughMask(canvas, wallRect, art, glow, new SKColor(255,206,158,140), SKBlendMode.SoftLight);
         DrawCandle(canvas, art, scale);
     }
@@ -796,7 +805,7 @@ internal static class LightingRenderer
     }
 
 
-    private static void Spot(SKCanvas canvas, RectD wall, SKRect art, double scale, float spread, float? shadeAlpha, SKColor tint, bool dark)
+    private static void Spot(SKCanvas canvas, RectD wall, SKRect art, double scale, float spread, float? shadeAlpha, SKColor tint, bool dark, float ceiling)
     {
         var wallRect = wall.ToTop(wall.Height);
         var n = SpotCount(new RectD(art.Left, art.Top, art.Width, art.Height));
@@ -820,10 +829,10 @@ internal static class LightingRenderer
                 m.DrawOval(new SKRect(x - crx, cy - cry, x + crx, cy + cry), paint);
             }
         });
-        PaintThroughMask(canvas, wallRect, wallRect, core, tint.WithAlpha(61), SKBlendMode.Screen, art);
+        PaintThroughMask(canvas, wallRect, wallRect, core, tint.WithAlpha((byte)(255 * (dark ? .30 : .24))), SKBlendMode.Screen, art);
         PaintThroughMask(canvas, wallRect, art, core, tint.WithAlpha(153), SKBlendMode.SoftLight);
         PaintThroughMask(canvas, wallRect, art, core, tint.WithAlpha(23), SKBlendMode.Screen);
-        var lensY = (float)CeilingY(wall, scale) + 50 * (float)scale;
+        var lensY = ceiling + 50 * (float)scale;
         using var beams = CreateMask(wallRect, 9 * (float)scale, false, m =>
         {
             foreach (var x in xs)
@@ -847,7 +856,7 @@ internal static class LightingRenderer
             }
         });
         PaintThroughMask(canvas, wallRect, wallRect, beams, tint.WithAlpha((byte)(255 * (dark ? .16 : .15))), SKBlendMode.Screen);
-        DrawTrack(canvas, wall, xs, scale);
+        DrawTrack(canvas, xs, scale, ceiling);
     }
 
     private static SKBitmap CreateMask(SKRect bounds, float blur, bool invert, Action<SKCanvas> draw)
@@ -905,13 +914,12 @@ internal static class LightingRenderer
         canvas.Restore();
     }
 
-    private static void Wash(SKCanvas canvas, RectD wall, SKRect outer, double scale, bool dark)
+    private static void Wash(SKCanvas canvas, RectD wall, SKRect outer, double scale, bool dark, float ceilingY, float wallHeight)
     {
         var wallRect = wall.ToTop(wall.Height);
         var width = wallRect.Width;
         var height = wallRect.Height;
         var uf = (float)scale;
-        var ceiling = (float)CeilingY(wall, scale) - 9 * uf;
         var count = Math.Max(3, (int)Math.Round(width / (300 * scale)));
         var step = width / count;
         var xs = Enumerable.Range(0, count).Select(i => step * (i + .5f)).ToArray();
@@ -920,7 +928,7 @@ internal static class LightingRenderer
             using var paint = new SKPaint { Color = SKColors.White, IsAntialias = true };
             foreach (var x in xs)
             {
-                var r = new SKRect(x - step * .62f, ceiling - height * .20f, x + step * .62f, ceiling + height * 1.05f);
+                var r = new SKRect(x - step * .62f, ceilingY - wallHeight * .20f, x + step * .62f, ceilingY + wallHeight * 1.05f);
                 m.DrawOval(r, paint);
             }
         });
@@ -936,12 +944,12 @@ internal static class LightingRenderer
         }) canvas.DrawRect(wallRect, p);
         foreach (var x in xs)
         {
-            var trimY = ceiling + 9 * uf - 4 * uf;
+            var trimY = ceilingY - .5f * uf;
             using var trimPaint = new SKPaint { Color = new SKColor(dark ? (byte)42 : (byte)201, dark ? (byte)42 : (byte)197, dark ? (byte)44 : (byte)190), IsAntialias = true };
             using var lampPaint = new SKPaint { Color = new SKColor(255, 242, 218), IsAntialias = true };
             canvas.DrawOval(new SKRect(x - 13 * uf, trimY, x + 13 * uf, trimY + 4.5f * uf), trimPaint);
             canvas.DrawOval(new SKRect(x - 8 * uf, trimY + 1.2f * uf, x + 8 * uf, trimY + 3.3f * uf), lampPaint);
-            EllipseScreen(canvas, x, trimY + 1 * uf, 34 * uf, 16 * uf, soft.WithAlpha(115), soft.WithAlpha(0));
+            EllipseScreen(canvas, x, ceilingY + 3 * uf, 34 * uf, 16 * uf, soft.WithAlpha(115), soft.WithAlpha(0));
         }
     }
 
@@ -961,10 +969,9 @@ internal static class LightingRenderer
         canvas.Restore();
     }
 
-    private static void VaultLight(SKCanvas canvas, RectD wall, double scale, bool dark, double strength)
+    private static void VaultLight(SKCanvas canvas, RectD wall, double scale, bool dark, double strength, float ceiling)
     {
         var rect = wall.ToTop(wall.Height);
-        var ceiling = (float)CeilingY(wall, scale) - 9 * (float)scale;
         var day = new SKColor(255, 247, 240);
         LinearEx(canvas, rect, new SKPoint(0, ceiling), new SKPoint(0, rect.Bottom),
             [day.WithAlpha((byte)(255 * (dark ? .20 : .26) * strength)), day.WithAlpha((byte)(255 * .06 * strength)), day.WithAlpha(0)], [0, .45f, 1], SKBlendMode.Screen);
@@ -973,10 +980,9 @@ internal static class LightingRenderer
         EllipseScreen(canvas, rect.MidX, ceiling, rect.Width * .7f, 60 * (float)scale, day.WithAlpha((byte)(255 * .22 * strength)), day.WithAlpha(0));
     }
 
-    private static void LuminousLight(SKCanvas canvas, RectD wall, double scale, bool dark)
+    private static void LuminousLight(SKCanvas canvas, RectD wall, double scale, bool dark, float ceiling)
     {
         var rect = wall.ToTop(wall.Height);
-        var ceiling = (float)CeilingY(wall, scale) - 9 * (float)scale;
         var white = new SKColor(255, 255, 253);
         using (var fill = new SKPaint { Color = white.WithAlpha((byte)(255 * (dark ? .05 : .07))), BlendMode = SKBlendMode.Screen }) canvas.DrawRect(rect, fill);
         LinearEx(canvas, rect, new SKPoint(0, ceiling), new SKPoint(0, ceiling + 140 * (float)scale), [white.WithAlpha(51), white.WithAlpha(0)], [0, 1], SKBlendMode.Screen);
@@ -985,10 +991,9 @@ internal static class LightingRenderer
         canvas.DrawRect(0, ceiling + 6 * (float)scale, rect.Width, 3 * (float)scale, lip);
     }
 
-    private static void CoveLight(SKCanvas canvas, RectD wall, double scale, bool dark)
+    private static void CoveLight(SKCanvas canvas, RectD wall, double scale, bool dark, float ceiling)
     {
         var rect = wall.ToTop(wall.Height);
-        var ceiling = (float)CeilingY(wall, scale) - 9 * (float)scale;
         var warm = new SKColor(255, 220, 190);
         LinearEx(canvas, rect, new SKPoint(0, ceiling), new SKPoint(0, rect.Height * .2f),
             [warm.WithAlpha((byte)(255 * (dark ? .30 : .28))), warm.WithAlpha(20), warm.WithAlpha(0)], [0, .5f, 1], SKBlendMode.Screen);
