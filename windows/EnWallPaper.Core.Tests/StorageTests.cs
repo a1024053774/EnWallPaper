@@ -347,4 +347,25 @@ public class UserCatalogTests
         finally { Directory.Delete(dir, true); }
     }
 
+
+    [Fact]
+    public void DuplicateWorksArraysAreRejectedBeforeAnyRemoval()
+    {
+        var dir = TempDir();
+        try
+        {
+            var target = Work("Q99999989", "Do Not Partially Remove");
+            var good = Path.Combine(dir, "a-good.json");
+            var bad = Path.Combine(dir, "z-bad.json");
+            UserCatalog.Add([target], "2026-12-09", dir);
+            File.Copy(Path.Combine(dir, "user-added.json"), good);
+            File.Delete(Path.Combine(dir, "user-added.json"));
+            var before = File.ReadAllText(good);
+            File.WriteAllText(bad, """{"built":"bad","works":[],"Works":[]}""");
+            Assert.ThrowsAny<Exception>(() => UserCatalog.Remove([target.Id], dir));
+            Assert.Equal(before, File.ReadAllText(good));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
 }

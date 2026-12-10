@@ -48,7 +48,9 @@ public static class UserCatalog
     {
         try
         {
-            var file = JsonSerializer.Deserialize<Masterpieces.CatalogFile>(File.ReadAllText(path), ReadOptions)
+            var text = File.ReadAllText(path);
+            ValidateShape(text);
+            var file = JsonSerializer.Deserialize<Masterpieces.CatalogFile>(text, ReadOptions)
                        ?? throw new JsonException("empty catalogue");
             if (file.Works is null || file.Works.Any(w => w is null)) throw new JsonException("catalogue works must be objects");
             return file;
@@ -57,6 +59,14 @@ public static class UserCatalog
         {
             throw UserCatalogError.Unreadable(path);
         }
+    }
+
+    private static void ValidateShape(string text)
+    {
+        if (JsonNode.Parse(text) is not JsonObject root) throw new JsonException("catalogue root must be an object");
+        var worksKeys = root.Where(kv => string.Equals(kv.Key, "works", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (worksKeys.Length > 1) throw new JsonException("duplicate works arrays");
+        if (worksKeys.Length == 1 && worksKeys[0].Value is not JsonArray) throw new JsonException("works must be an array");
     }
 
     public static List<Masterpieces.Work> Works(string? directory = null)
