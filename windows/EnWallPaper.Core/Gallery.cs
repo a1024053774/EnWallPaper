@@ -478,6 +478,13 @@ public static class GalleryRenderer
             DrawMoulding(canvas, rect, inner, band);
             rect = inner;
         }
+        if (recipe.Frame.Count != 0)
+        {
+            using var outline = new SKPaint { Color = new SKColor(0, 0, 0, 115), Style = SKPaintStyle.Stroke, StrokeWidth = .6f, IsAntialias = true };
+            canvas.DrawRect(outer.Left + .3f, outer.Top + .3f, outer.Width - .6f, outer.Height - .6f, outline);
+            using var topLight = new SKPaint { Color = new SKColor(255, 255, 255, 46), IsAntialias = true };
+            canvas.DrawRect(outer.Left + 1, outer.Top + .4f, outer.Width - 2, 1, topLight);
+        }
         if (recipe.Mat > 0)
         {
             using var matPaint = new SKPaint { Color = recipe.MatColor.Color(), IsAntialias = true };
@@ -506,21 +513,29 @@ public static class GalleryRenderer
 
     private static void DrawMoulding(SKCanvas canvas, SKRect outer, SKRect inner, FrameBand band)
     {
-        DrawSide(outer.Left, outer.Top, outer.Right, outer.Top, inner.Left, inner.Top, inner.Right, inner.Top, true);
-        DrawSide(outer.Left, outer.Bottom, outer.Right, outer.Bottom, inner.Left, inner.Bottom, inner.Right, inner.Bottom, false);
-        DrawSide(outer.Left, outer.Top, outer.Left, outer.Bottom, inner.Left, inner.Top, inner.Left, inner.Bottom, true);
-        DrawSide(outer.Right, outer.Top, outer.Right, outer.Bottom, inner.Right, inner.Top, inner.Right, inner.Bottom, false);
+        DrawSide(1.18,
+            outer.Left, outer.Top, outer.Right, outer.Top, inner.Left, inner.Top, inner.Right, inner.Top,
+            new SKPoint(0, outer.Top), new SKPoint(0, inner.Top));
+        DrawSide(.78,
+            outer.Left, outer.Bottom, outer.Right, outer.Bottom, inner.Left, inner.Bottom, inner.Right, inner.Bottom,
+            new SKPoint(0, outer.Bottom), new SKPoint(0, inner.Bottom));
+        DrawSide(1.0,
+            outer.Left, outer.Top, outer.Left, outer.Bottom, inner.Left, inner.Top, inner.Left, inner.Bottom,
+            new SKPoint(outer.Left, 0), new SKPoint(inner.Left, 0));
+        DrawSide(.92,
+            outer.Right, outer.Top, outer.Right, outer.Bottom, inner.Right, inner.Top, inner.Right, inner.Bottom,
+            new SKPoint(outer.Right, 0), new SKPoint(inner.Right, 0));
 
-        void DrawSide(float x0, float y0, float x1, float y1, float ix0, float iy0, float ix1, float iy1, bool lit)
+        void DrawSide(double light, float x0, float y0, float x1, float y1, float ix0, float iy0, float ix1, float iy1, SKPoint gradientStart, SKPoint gradientEnd)
         {
             using var path = new SKPath();
             path.MoveTo(x0, y0); path.LineTo(x1, y1); path.LineTo(ix1, iy1); path.LineTo(ix0, iy0); path.Close();
-            var baseColor = band.Color.Scaled(lit ? 1.10 : .82);
+            var baseColor = band.Color.Scaled(light);
             var crest = baseColor.Scaled(1 + band.Gloss);
             using var paint = new SKPaint
             {
                 IsAntialias = true,
-                Shader = SKShader.CreateLinearGradient(new SKPoint(x0, y0), new SKPoint(ix0, iy0),
+                Shader = SKShader.CreateLinearGradient(gradientStart, gradientEnd,
                     [baseColor.Scaled(.82).Color(), crest.Color(), baseColor.Color(), baseColor.Scaled(.70).Color()],
                     [0, .38f, .7f, 1], SKShaderTileMode.Clamp),
             };
@@ -549,7 +564,7 @@ internal static class LightingRenderer
                     m.DrawOval(pool, paint);
                 });
                 using var shade = InvertMask(lit);
-                PaintThroughMask(canvas, wallRect, wallRect, shade, new SKColor(30,25,20,92), SKBlendMode.Multiply);
+                PaintThroughMask(canvas, wallRect, wallRect, shade, new SKColor(30,25,20,(byte)(255 * (dark ? .50 : .36))), SKBlendMode.Multiply);
                 var reach = ar.Top + ar.Height * .72f;
                 using var cone = CreateMask(wallRect, 14 * (float)scale, false, m =>
                 {
@@ -561,12 +576,19 @@ internal static class LightingRenderer
                     path.LineTo(ar.Right + ar.Width * .06f, reach);
                     path.LineTo(ar.Left - ar.Width * .06f, reach);
                     path.Close();
-                    using var paint = new SKPaint { Color = SKColors.White, IsAntialias = true };
-                    m.DrawPath(path, paint);
+                    m.Save();
+                    m.ClipPath(path);
+                    using var paint = new SKPaint
+                    {
+                        Shader = SKShader.CreateLinearGradient(new SKPoint(0, top), new SKPoint(0, reach),
+                            [SKColors.White, new SKColor(255, 255, 255, 0)], SKShaderTileMode.Clamp),
+                    };
+                    m.DrawRect(wallRect, paint);
+                    m.Restore();
                 });
                 PaintThroughMask(canvas, wallRect, ar, cone, new SKColor(255,226,184,140), SKBlendMode.SoftLight);
                 PaintThroughMask(canvas, wallRect, ar, cone, new SKColor(255,226,184,26), SKBlendMode.Screen);
-                PaintThroughMask(canvas, wallRect, wallRect, cone, new SKColor(255,226,184,41), SKBlendMode.Screen, ar);
+                PaintThroughMask(canvas, wallRect, wallRect, cone, new SKColor(255,226,184,(byte)(255 * (dark ? .22 : .16))), SKBlendMode.Screen, ar);
                 DrawPictureLamp(canvas, ar, scale);
                 break;
             }
@@ -627,8 +649,8 @@ internal static class LightingRenderer
             path.Close();
             canvas.DrawPath(path, body);
             using var lens = new SKPaint { Color = new SKColor(255, 244, 222), IsAntialias = true };
-            canvas.DrawOval(x, top + 44 * uf, 8.5f * uf, 2.8f * uf, lens);
-            Radial(canvas, x, top + 44 * uf, 24 * uf, new SKColor(255, 226, 184, 100), new SKColor(255, 226, 184, 0));
+            canvas.DrawOval(x, top + 46.5f * uf, 8.5f * uf, 2.5f * uf, lens);
+            EllipseScreen(canvas, x, top + 46.5f * uf, 26 * uf, 13 * uf, new SKColor(255, 226, 184, 140), new SKColor(255, 226, 184, 0));
         }
     }
 
@@ -843,7 +865,7 @@ internal static class LightingRenderer
         }
         var blurred = new SKBitmap(w, h, SKColorType.Rgba8888, SKAlphaType.Premul);
         using var canvas2 = new SKCanvas(blurred);
-        using var paint = new SKPaint { ImageFilter = SKImageFilter.CreateBlur(blur * k, blur * k) };
+        using var paint = new SKPaint { ImageFilter = SKImageFilter.CreateBlur(blur * k, blur * k, SKShaderTileMode.Clamp) };
         canvas2.DrawBitmap(bitmap, 0, 0, paint);
         bitmap.Dispose();
         return blurred;
@@ -872,14 +894,14 @@ internal static class LightingRenderer
         var target = colored.GetPixelSpan();
         for (var i = 0; i < source.Length; i += 4)
         {
-            var alpha = source[i + 3] * color.Alpha / 255;
-            target[i] = (byte)(color.Red * alpha / 255);
-            target[i + 1] = (byte)(color.Green * alpha / 255);
-            target[i + 2] = (byte)(color.Blue * alpha / 255);
+            var alpha = (source[i + 3] * color.Alpha + 127) / 255;
+            target[i] = (byte)((color.Red * alpha + 127) / 255);
+            target[i + 1] = (byte)((color.Green * alpha + 127) / 255);
+            target[i + 2] = (byte)((color.Blue * alpha + 127) / 255);
             target[i + 3] = (byte)alpha;
         }
         using var paint = new SKPaint { BlendMode = blend, IsAntialias = true };
-        canvas.DrawBitmap(colored, wall, paint);
+        canvas.DrawBitmap(colored, wall, new SKSamplingOptions(SKCubicResampler.Mitchell), paint);
         canvas.Restore();
     }
 
