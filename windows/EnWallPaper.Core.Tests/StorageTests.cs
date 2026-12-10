@@ -277,4 +277,19 @@ public class UserCatalogTests
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void NullWorkEntryDoesNotBlockBundledCatalogue()
+    {
+        var dir = TempDir();
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "bad.json"), """{"built":"2026-12-09","works":[null]}""");
+            var (arts, userQids) = Masterpieces.LoadWithUserQIDs(dir);
+            Assert.NotEmpty(arts);
+            Assert.Empty(userQids);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
 }

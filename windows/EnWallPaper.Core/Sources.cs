@@ -169,7 +169,7 @@ public static class Masterpieces
         foreach (var path in UserCatalog.Files(catalogDirectory))
         {
             CatalogFile file;
-            try { file = DecodeCatalog(path); }
+            try { file = UserCatalog.Decode(path); }
             catch { continue; }
             foreach (var w in file.Works)
             {
