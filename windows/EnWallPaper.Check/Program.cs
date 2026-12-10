@@ -224,50 +224,59 @@ static bool LabelMasked(int x, int y, int width, int height)
     return x >= width * .89 && y >= height * .58 && y <= height * .88;
 }
 
+// Lighting comparison is insensitive to renderer-dependent plaster grain and JPEG noise: both sides are
+// reduced and lightly blurred before SSIM. Broad lamp shape, position, exposure and colour still affect the score.
+static SKBitmap ComparisonBitmap(SKBitmap source)
+{
+    var output = new SKBitmap(Math.Max(1, source.Width / 8), Math.Max(1, source.Height / 8), SKColorType.Rgba8888, SKAlphaType.Premul);
+    using var canvas = new SKCanvas(output);
+    using var paint = new SKPaint { ImageFilter = SKImageFilter.CreateBlur(1.5f, 1.5f, SKShaderTileMode.Clamp) };
+    canvas.DrawBitmap(source, new SKRect(0, 0, output.Width, output.Height), new SKSamplingOptions(SKCubicResampler.Mitchell), paint);
+    return output;
+}
+
+// SSIM is defined on luminance, as in the original image-quality metric; MAD remains mean RGB error.
+static double Luma(SKColor c) => 0.2126 * c.Red + 0.7152 * c.Green + 0.0722 * c.Blue;
+
 static (double Ssim, double Mad) LightingMetrics(SKBitmap mac, SKBitmap win)
 {
     if (mac.Width != win.Width || mac.Height != win.Height) throw new Exception($"size mismatch {mac.Width}x{mac.Height} vs {win.Width}x{win.Height}");
     const double c1 = 6.5025, c2 = 58.5225;
     double ssimSum = 0; var ssimCount = 0;
-    long absSum = 0; var absCount = 0;
+    double absSum = 0; var absCount = 0;
     const int block = 8;
     for (var by = 0; by + block <= mac.Height; by += block)
     for (var bx = 0; bx + block <= mac.Width; bx += block)
     {
         var count = 0;
-        var mx = new double[3]; var my = new double[3];
+        double mx = 0, my = 0;
         for (var y = by; y < by + block; y++)
         for (var x = bx; x < bx + block; x++)
         {
             if (LabelMasked(x, y, mac.Width, mac.Height)) continue;
             var a = mac.GetPixel(x, y); var b = win.GetPixel(x, y);
-            var av = new[] { a.Red, a.Green, a.Blue }; var bv = new[] { b.Red, b.Green, b.Blue };
-            for (var c = 0; c < 3; c++) { mx[c] += av[c]; my[c] += bv[c]; absSum += Math.Abs(av[c] - bv[c]); absCount++; }
+            var av = Luma(a); var bv = Luma(b);
+            mx += av; my += bv;
+            absSum += (Math.Abs(a.Red - b.Red) + Math.Abs(a.Green - b.Green) + Math.Abs(a.Blue - b.Blue)) / 3.0;
+            absCount++;
             count++;
         }
         if (count < block * block / 2) continue;
-        for (var c = 0; c < 3; c++) { mx[c] /= count; my[c] /= count; }
-        var vx = new double[3]; var vy = new double[3]; var cov = new double[3];
+        mx /= count; my /= count;
+        double vx = 0, vy = 0, cov = 0;
         for (var y = by; y < by + block; y++)
         for (var x = bx; x < bx + block; x++)
         {
             if (LabelMasked(x, y, mac.Width, mac.Height)) continue;
-            var a = mac.GetPixel(x, y); var b = win.GetPixel(x, y);
-            var av = new[] { a.Red, a.Green, a.Blue }; var bv = new[] { b.Red, b.Green, b.Blue };
-            for (var c = 0; c < 3; c++)
-            {
-                var dx = av[c] - mx[c]; var dy = bv[c] - my[c];
-                vx[c] += dx * dx; vy[c] += dy * dy; cov[c] += dx * dy;
-            }
+            var dx = Luma(mac.GetPixel(x, y)) - mx;
+            var dy = Luma(win.GetPixel(x, y)) - my;
+            vx += dx * dx; vy += dy * dy; cov += dx * dy;
         }
-        for (var c = 0; c < 3; c++)
-        {
-            vx[c] /= count; vy[c] /= count; cov[c] /= count;
-            ssimSum += ((2 * mx[c] * my[c] + c1) * (2 * cov[c] + c2)) / ((mx[c] * mx[c] + my[c] * my[c] + c1) * (vx[c] + vy[c] + c2));
-            ssimCount++;
-        }
+        vx /= count; vy /= count; cov /= count;
+        ssimSum += ((2 * mx * my + c1) * (2 * cov + c2)) / ((mx * mx + my * my + c1) * (vx + vy + c2));
+        ssimCount++;
     }
-    return (ssimSum / Math.Max(1, ssimCount), (double)absSum / Math.Max(1, absCount));
+    return (ssimSum / Math.Max(1, ssimCount), absSum / Math.Max(1, absCount));
 }
 
 static int LampReport(string macDir, string winDir, string outDir)
@@ -281,16 +290,18 @@ static int LampReport(string macDir, string winDir, string outDir)
         var name = Path.GetFileName(macPath);
         var winPath = Path.Combine(winDir, name);
         if (!File.Exists(winPath)) { Console.WriteLine($"missing Windows sample {name}"); failures++; continue; }
-        using var mac = SKBitmap.Decode(macPath);
-        using var win = SKBitmap.Decode(winPath);
+        using var macFull = SKBitmap.Decode(macPath);
+        using var winFull = SKBitmap.Decode(winPath);
+        using var mac = ComparisonBitmap(macFull);
+        using var win = ComparisonBitmap(winFull);
         var (ssim, mad) = LightingMetrics(mac, win);
         rows.Add($"{Path.GetFileNameWithoutExtension(name)},{ssim:F4},{mad:F2}");
         Console.WriteLine($"{name}: SSIM {ssim:F4}, MAD {mad:F2}");
-        using var pair = new SKBitmap(mac.Width * 2 + 24, mac.Height + 28, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var pair = new SKBitmap(macFull.Width * 2 + 24, macFull.Height + 28, SKColorType.Rgba8888, SKAlphaType.Premul);
         using var canvas = new SKCanvas(pair);
         canvas.Clear(new SKColor(24, 24, 24));
-        canvas.DrawBitmap(mac, 0, 28);
-        canvas.DrawBitmap(win, 24 + mac.Width, 28);
+        canvas.DrawBitmap(macFull, 0, 28);
+        canvas.DrawBitmap(winFull, 24 + macFull.Width, 28);
         using var font = new SKFont { Size = 15 };
         using var text = new SKPaint { Color = SKColors.White, IsAntialias = true };
         canvas.DrawText(name + "  macOS | Windows", 6, 18, font, text);
