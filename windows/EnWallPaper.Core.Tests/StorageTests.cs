@@ -391,10 +391,12 @@ public class UserCatalogTests
         {
             var empty = Work("Q99999988", "");
             var writeOptions = new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
+            var emptyNode = System.Text.Json.JsonSerializer.SerializeToNode(empty, writeOptions)!.AsObject();
+            emptyNode["curatorNote"] = "keep me";
             var root = new System.Text.Json.Nodes.JsonObject
             {
                 ["built"] = "old",
-                ["works"] = new System.Text.Json.Nodes.JsonArray(System.Text.Json.JsonSerializer.SerializeToNode(empty, writeOptions)),
+                ["works"] = new System.Text.Json.Nodes.JsonArray(emptyNode),
             };
             File.WriteAllText(Path.Combine(dir, "user-added.json"), root.ToJsonString());
             var replacement = Work(empty.Id, "Correctly Titled");
@@ -402,6 +404,8 @@ public class UserCatalogTests
             Assert.Equal(1, result.Added);
             Assert.DoesNotContain(empty.Id, result.Duplicates);
             Assert.Single(UserCatalog.Works(dir), w => w.Id == replacement.Id);
+            var rewritten = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "user-added.json")))!.AsObject();
+            Assert.Equal("keep me", rewritten["works"]!.AsArray()[0]!["curatorNote"]!.GetValue<string>());
         }
         finally { Directory.Delete(dir, true); }
     }

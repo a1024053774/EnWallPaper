@@ -169,14 +169,29 @@ public static class UserCatalog
                     works = [];
                     root["works"] = works;
                 }
-                var freshIds = fresh.Select(w => w.Id).ToHashSet();
-                for (var i = works.Count - 1; i >= 0; i--)
-                    if (works[i] is JsonObject existing
-                        && StringProperty(existing, "id") is { } existingId
-                        && freshIds.Contains(existingId)
-                        && string.IsNullOrWhiteSpace(StringProperty(existing, "title"))) works.RemoveAt(i);
                 foreach (var work in fresh)
-                    works.Add(JsonSerializer.SerializeToNode(work, WriteOptions));
+                {
+                    var replacement = JsonSerializer.SerializeToNode(work, WriteOptions)!.AsObject();
+                    var replaced = false;
+                    for (var i = works.Count - 1; i >= 0; i--)
+                    {
+                        if (works[i] is not JsonObject existing
+                            || StringProperty(existing, "id") is not { } existingId
+                            || existingId != work.Id
+                            || !string.IsNullOrWhiteSpace(StringProperty(existing, "title"))) continue;
+                        if (replaced)
+                        {
+                            works.RemoveAt(i);
+                            continue;
+                        }
+                        foreach (var kv in existing)
+                            if (!replacement.Any(r => string.Equals(r.Key, kv.Key, StringComparison.OrdinalIgnoreCase)))
+                                replacement[kv.Key] = kv.Value?.DeepClone();
+                        works[i] = replacement;
+                        replaced = true;
+                    }
+                    if (!replaced) works.Add(replacement);
+                }
                 JsonFileStore.WriteAtomic(managed, root.ToJsonString(WriteOptions));
             }
             return (fresh.Count, duplicates);
