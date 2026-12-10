@@ -126,6 +126,7 @@ public sealed class UpdateCenter
             {
                 StagedVersion = existing.Version;
                 SetPhase(UpdatePhase.ReadyToInstall);
+                installAutomatically = SettingsStore.Load().AutomaticallyInstallUpdates;
                 return;
             }
 
@@ -146,9 +147,17 @@ public sealed class UpdateCenter
             var stagePath = Path.Combine(UpdateDirectory, "stage-" + versionName);
             if (Directory.Exists(stagePath)) Directory.Delete(stagePath, true);
             Directory.CreateDirectory(stagePath);
-            ExtractZipSafely(zipPath, stagePath);
-            if (!File.Exists(Path.Combine(stagePath, "EnWallPaper.App.exe")) || !File.Exists(Path.Combine(stagePath, "wallart.exe")))
-                throw new InvalidOperationException("Update archive is incomplete");
+            try
+            {
+                ExtractZipSafely(zipPath, stagePath);
+                if (!File.Exists(Path.Combine(stagePath, "EnWallPaper.App.exe")) || !File.Exists(Path.Combine(stagePath, "wallart.exe")))
+                    throw new InvalidOperationException(L10n.T("updateArchiveIncomplete"));
+            }
+            catch
+            {
+                try { if (Directory.Exists(stagePath)) Directory.Delete(stagePath, true); } catch { }
+                throw;
+            }
             try { File.Delete(zipPath); } catch { }
             CleanupOldDownloads(stagePath);
             StagedVersion = release.Version;
@@ -172,7 +181,7 @@ public sealed class UpdateCenter
         var staged = FindStagedUpdate();
         if (staged == null)
         {
-            ErrorMessage = "No staged update";
+            ErrorMessage = L10n.T("updateNoStaged");
             SetPhase(UpdatePhase.Error);
             return;
         }
@@ -181,7 +190,7 @@ public sealed class UpdateCenter
             SetPhase(UpdatePhase.Installing);
             var installDirectory = Path.GetFullPath(AppContext.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             var exe = Path.Combine(installDirectory, "EnWallPaper.App.exe");
-            if (!File.Exists(exe)) throw new InvalidOperationException("Current install directory does not contain EnWallPaper.App.exe");
+            if (!File.Exists(exe)) throw new InvalidOperationException(L10n.T("updateInstallFolderInvalid"));
             var script = WriteApplyScript(staged.DirectoryPath, installDirectory);
             Process.Start(new ProcessStartInfo
             {
@@ -235,7 +244,7 @@ public sealed class UpdateCenter
             {
                 var suffix = Path.GetFileName(directory)["stage-".Length..];
                 if (!UpdateChecker.TryParseVersion(suffix, out var version)) continue;
-                if (!File.Exists(Path.Combine(directory, "EnWallPaper.App.exe"))) continue;
+                if (!File.Exists(Path.Combine(directory, "EnWallPaper.App.exe")) || !File.Exists(Path.Combine(directory, "wallart.exe"))) continue;
                 staged.Add(new StagedUpdate(version, directory));
             }
             return staged.Where(s => s.Version > CurrentVersion()).OrderByDescending(s => s.Version).FirstOrDefault();
@@ -248,6 +257,7 @@ public sealed class UpdateCenter
         try
         {
             if (!Directory.Exists(UpdateDirectory)) return;
+            foreach (var file in Directory.GetFiles(UpdateDirectory, "EnWallPaper-windows-x64-*.zip*")) File.Delete(file);
             foreach (var directory in Directory.GetDirectories(UpdateDirectory, "stage-*"))
             {
                 var suffix = Path.GetFileName(directory)["stage-".Length..];
@@ -266,7 +276,7 @@ public sealed class UpdateCenter
             var destination = Path.GetFullPath(Path.Combine(root, entry.FullName));
             if (!destination.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(destination, root, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Unsafe path inside update archive");
+                throw new InvalidOperationException(L10n.T("updateArchiveUnsafe"));
         }
         archive.ExtractToDirectory(stagePath);
     }

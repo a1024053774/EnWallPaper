@@ -45,6 +45,15 @@ public class UpdateTests
     }
 
     [Fact]
+    public void ReleaseListChoosesHighestWindowsVersionNotCreationOrder()
+    {
+        var json = "[" + ReleaseJson("windows-v0.2.9") + "," + ReleaseJson("windows-v0.3.0") + "]";
+        var result = UpdateChecker.ParseReleases(json, new Version(0, 2, 0, 0));
+        Assert.Equal(UpdateCheckStatus.UpdateAvailable, result.Status);
+        Assert.Equal(new Version(0, 3, 0, 0), result.Release!.Version);
+    }
+
+    [Fact]
     public void AtomParserReadsReleaseTagsInFeedOrder()
     {
         const string xml = """
@@ -79,6 +88,13 @@ public class UpdateTests
     }
 
     [Fact]
+    public void GitHubReleasePagePrereleaseLabelIsDetected()
+    {
+        Assert.True(UpdateChecker.HtmlIndicatesPrerelease("""<span class="Label">Pre-release</span>"""));
+        Assert.False(UpdateChecker.HtmlIndicatesPrerelease("""<span class="Label">Latest</span>"""));
+    }
+
+    [Fact]
     public void VersionParserAcceptsReleasePrefixesAndPadsMissingParts()
     {
         Assert.True(UpdateChecker.TryParseVersion("windows-v0.2", out var version));
@@ -86,6 +102,7 @@ public class UpdateTests
         Assert.True(UpdateChecker.TryParseVersion("release-2026.12.10.3", out version));
         Assert.Equal(new Version(2026, 12, 10, 3), version);
         Assert.False(UpdateChecker.TryParseVersion("windows-latest", out _));
+        Assert.False(UpdateChecker.TryParseVersion("v999999999999.1", out _));
     }
     [Fact]
     public void UpdateSettingsDefaultToManualInstallAndSurviveOldJson()

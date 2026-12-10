@@ -260,6 +260,10 @@ public static class L10n
         ["updateNoWindowsAsset"] = ("最新发布里没有 Windows x64 zip", "The latest release has no Windows x64 zip"),
         ["updateFailed"] = ("更新失败：", "Update failed: "),
         ["updateNotChecked"] = ("还没有检查更新", "No update check yet"),
+        ["updateNoStaged"] = ("没有已准备好的更新", "No prepared update"),
+        ["updateArchiveIncomplete"] = ("更新包不完整", "The update archive is incomplete"),
+        ["updateInstallFolderInvalid"] = ("当前安装目录没有 EnWallPaper.App.exe", "The current install folder does not contain EnWallPaper.App.exe"),
+        ["updateArchiveUnsafe"] = ("更新包里有不安全的路径", "The update archive contains an unsafe path"),
         ["yesterday"] = ("昨天", "Yesterday"),
     };
 

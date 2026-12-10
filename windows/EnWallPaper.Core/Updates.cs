@@ -55,13 +55,15 @@ public static partial class UpdateChecker
     {
         if (json is not JsonArray releases) return new UpdateCheckResult(UpdateCheckStatus.NoRelease);
         var sawStableRelease = false;
+        UpdateReleaseInfo? best = null;
         foreach (var item in releases)
         {
             if (item is not JsonObject release || Bool(release, "draft") || Bool(release, "prerelease")) continue;
             sawStableRelease = true;
             var result = ParseReleaseObject(release, currentVersion);
-            if (result.Release != null) return result;
+            if (result.Release != null && (best == null || result.Release.Version > best.Version)) best = result.Release;
         }
+        if (best != null) return new UpdateCheckResult(best.Version > currentVersion ? UpdateCheckStatus.UpdateAvailable : UpdateCheckStatus.UpToDate, best);
         return new UpdateCheckResult(sawStableRelease ? UpdateCheckStatus.NoWindowsAsset : UpdateCheckStatus.NoRelease);
     }
 
@@ -117,14 +119,15 @@ public static partial class UpdateChecker
     {
         var xml = await Http.TextAsync(ReleasesAtomUri, cancellationToken);
         var sawVersionedRelease = false;
+        UpdateReleaseInfo? best = null;
         foreach (var tag in ReleaseTagsFromAtom(xml).Take(10))
         {
             if (!TryParseVersion(tag, out var version)) continue;
             sawVersionedRelease = true;
             var info = await ResolveWebReleaseAsync(tag, version, cancellationToken);
-            if (info == null) continue;
-            return new UpdateCheckResult(version > currentVersion ? UpdateCheckStatus.UpdateAvailable : UpdateCheckStatus.UpToDate, info);
+            if (info != null && (best == null || info.Version > best.Version)) best = info;
         }
+        if (best != null) return new UpdateCheckResult(best.Version > currentVersion ? UpdateCheckStatus.UpdateAvailable : UpdateCheckStatus.UpToDate, best);
         return new UpdateCheckResult(sawVersionedRelease ? UpdateCheckStatus.NoWindowsAsset : UpdateCheckStatus.NoRelease);
     }
 
@@ -146,10 +149,14 @@ public static partial class UpdateChecker
             }
             if ((int)resp.StatusCode is < 200 or >= 300) throw new SourceException($"Update asset HTTP {(int)resp.StatusCode}");
             var size = resp.Content.Headers.ContentLength ?? 0;
+            var pageHtml = await Http.TextAsync(pageUrl, cancellationToken);
+            if (HtmlIndicatesPrerelease(pageHtml)) return null;
             return new UpdateReleaseInfo(tag, version, null, pageUrl, downloadPageUrl, size);
         }
         throw new SourceException("Update asset redirected too many times");
     }
+
+    public static bool HtmlIndicatesPrerelease(string html) => html.Contains(">Pre-release<", StringComparison.Ordinal);
 
     public static bool TryParseVersion(string? text, out Version version)
     {
@@ -157,12 +164,17 @@ public static partial class UpdateChecker
         if (string.IsNullOrWhiteSpace(text)) return false;
         var match = VersionRegex().Match(text);
         if (!match.Success) return false;
-        static int Part(GroupCollection groups, int index) => groups[index].Success ? int.Parse(groups[index].Value) : 0;
-        version = new Version(
-            int.Parse(match.Groups[1].Value),
-            int.Parse(match.Groups[2].Value),
-            Part(match.Groups, 3),
-            Part(match.Groups, 4));
+        static int Part(GroupCollection groups, int index)
+        {
+            if (!groups[index].Success) return 0;
+            return int.TryParse(groups[index].Value, out var part) ? part : -1;
+        }
+        var major = Part(match.Groups, 1);
+        var minor = Part(match.Groups, 2);
+        var build = Part(match.Groups, 3);
+        var revision = Part(match.Groups, 4);
+        if (major < 0 || minor < 0 || build < 0 || revision < 0) return false;
+        version = new Version(major, minor, build, revision);
         return true;
     }
 
