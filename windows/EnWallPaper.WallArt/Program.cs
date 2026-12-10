@@ -125,9 +125,9 @@ internal static class WallArtCli
         return output;
     }
 
-    private static async Task<Dictionary<string, int>> ImageSizes(IReadOnlyList<string> files)
+    private static async Task<Dictionary<string, long>> ImageSizes(IReadOnlyList<string> files)
     {
-        var output = new Dictionary<string, int>();
+        var output = new Dictionary<string, long>();
         foreach (var chunk in files.Chunk(50))
         {
             var titles = chunk.Select(f => "File:" + f);
@@ -140,7 +140,7 @@ internal static class WallArtCli
             {
                 if (kv.Value is not JsonObject page || S(page, "title") is not { } title) continue;
                 if (A(page, "imageinfo")?.FirstOrDefault() is not JsonObject info) continue;
-                if (I(info, "width") is { } w && I(info, "height") is { } h) output[title] = checked(w * h);
+                if (I(info, "width") is { } w && I(info, "height") is { } h) output[title] = (long)w * h;
             }
         }
         return output;
@@ -153,14 +153,14 @@ internal static class WallArtCli
             ["action"] = "query", ["generator"] = "categorymembers", ["gcmtitle"] = "Category:" + category,
             ["gcmtype"] = "file", ["gcmlimit"] = "50", ["prop"] = "imageinfo", ["iiprop"] = "size",
         });
-        (string Title, int Pixels)? best = null;
+        (string Title, long Pixels)? best = null;
         if (O(O(root, "query"), "pages") is not { } pages) return null;
         foreach (var kv in pages)
         {
             if (kv.Value is not JsonObject page || S(page, "title") is not { } title) continue;
             if (A(page, "imageinfo")?.FirstOrDefault() is not JsonObject info) continue;
             if (I(info, "width") is not { } w || I(info, "height") is not { } h) continue;
-            var px = checked(w * h);
+            var px = (long)w * h;
             if (px > 0 && px <= MaxPixels && AllowedImageFile(title) && px > (best?.Pixels ?? 0)) best = (title, px);
         }
         return best?.Title.Replace("File:", "", StringComparison.Ordinal);
@@ -295,7 +295,7 @@ internal static class WallArtCli
             if (!AllowedImageFile(image)) { problems.Add($"{qid}: image format is not supported (jpg/jpeg/png/tif/tiff/webp only)"); continue; }
             files.Add(image);
         }
-        Dictionary<string, int> sizes;
+        Dictionary<string, long> sizes;
         try { sizes = await ImageSizes(files); } catch (Exception ex) { Fatal("image probe failed: " + ex.Message); return; }
 
         foreach (var qid in qids)
