@@ -59,14 +59,23 @@ jobs:
           name: macos-wallcheck-styles
           path: artifacts/macos-styles
 
-      - name: Render samples
-        run: |
-          dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- walls artifacts/check
-          dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- lights artifacts/check
-          dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- compare artifacts/check
-          dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- layout artifacts/check
-          dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- countries artifacts/check
-          dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- lamp-report artifacts/macos-styles artifacts/check artifacts/lighting-report
+      - name: Render wall samples
+        run: dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- walls artifacts/check
+
+      - name: Render lighting samples
+        run: dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- lights artifacts/check
+
+      - name: Compare samples
+        run: dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- compare artifacts/check
+
+      - name: Check layout and curator rules
+        run: dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- layout artifacts/check
+
+      - name: Check country catalogue
+        run: dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- countries artifacts/check
+
+      - name: Compare lighting with macOS references
+        run: dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- lamp-report artifacts/macos-styles artifacts/check artifacts/lighting-report
 
       - name: Publish self-contained x64
         run: dotnet publish windows/EnWallPaper.App/EnWallPaper.App.csproj --configuration Release -p:Platform=x64 -r win-x64 --self-contained true -o artifacts/publish
