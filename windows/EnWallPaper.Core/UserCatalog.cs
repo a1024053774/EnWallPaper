@@ -96,7 +96,7 @@ public static class UserCatalog
         try { ids.UnionWith(Masterpieces.BundledWorks().Select(w => w.Id)); } catch { }
         foreach (var file in Files(directory))
         {
-            try { ids.UnionWith(Decode(file).Works.Select(w => w.Id)); } catch { }
+            try { ids.UnionWith(Decode(file).Works.Where(w => !string.IsNullOrWhiteSpace(w.Title)).Select(w => w.Id)); } catch { }
         }
         return ids;
     }

@@ -382,4 +382,27 @@ public class UserCatalogTests
     }
 
 
+
+    [Fact]
+    public void EmptyTitleEntryDoesNotCountAsDuplicateWhenAddingAgain()
+    {
+        var dir = TempDir();
+        try
+        {
+            var empty = Work("Q99999988", "");
+            var writeOptions = new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
+            var root = new System.Text.Json.Nodes.JsonObject
+            {
+                ["built"] = "old",
+                ["works"] = new System.Text.Json.Nodes.JsonArray(System.Text.Json.JsonSerializer.SerializeToNode(empty, writeOptions)),
+            };
+            File.WriteAllText(Path.Combine(dir, "user-added.json"), root.ToJsonString());
+            var replacement = Work(empty.Id, "Correctly Titled");
+            var result = UserCatalog.Add([replacement], "2026-12-09", dir);
+            Assert.Equal(1, result.Added);
+            Assert.DoesNotContain(empty.Id, result.Duplicates);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
 }
