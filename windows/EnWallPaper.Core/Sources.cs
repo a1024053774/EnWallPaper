@@ -64,13 +64,13 @@ public static class PainterNames
 
 public static class Masterpieces
 {
-    private sealed class CatalogFile
+    public sealed class CatalogFile
     {
         public string Built { get; set; } = "";
         public List<Work> Works { get; set; } = [];
     }
 
-    private sealed class Work
+    public sealed class Work
     {
         public string Id { get; set; } = "";
         public string Title { get; set; } = "";
@@ -118,39 +118,70 @@ public static class Masterpieces
         }
     }
 
-    public static IReadOnlyList<Artwork> Load()
+    private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
+
+    private static CatalogFile DecodeCatalog(string path)
     {
-        var json = File.ReadAllText(CatalogPath());
-        var file = JsonSerializer.Deserialize<CatalogFile>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
-                   ?? throw new SourceException("Masterpieces catalogue unreadable");
-        return file.Works.SelectMany(w =>
+        var json = File.ReadAllText(path);
+        return JsonSerializer.Deserialize<CatalogFile>(json, ReadOptions) ?? throw new SourceException("Masterpieces catalogue unreadable");
+    }
+
+    private static IEnumerable<Artwork> ArtworksFrom(IEnumerable<Work> works)
+    {
+        var seen = new HashSet<string>();
+        foreach (var w in works)
         {
+            if (!seen.Add(w.Id) || string.IsNullOrWhiteSpace(w.Title)) continue;
             var baseUrl = w.Image.Replace("http://", "https://", StringComparison.OrdinalIgnoreCase);
-            if (!Uri.TryCreate(baseUrl + "?width=3840", UriKind.Absolute, out var img)) return [];
+            if (!Uri.TryCreate(baseUrl + "?width=3840", UriKind.Absolute, out var img)) continue;
             var page = w.Id.StartsWith("File:", StringComparison.Ordinal)
                 ? new Uri("https://commons.wikimedia.org/wiki/" + Uri.EscapeDataString(w.Id))
                 : new Uri("https://www.wikidata.org/wiki/" + w.Id);
-            return new[]
+            yield return new Artwork
             {
-                new Artwork
-                {
-                    Id = "wd:" + w.Id,
-                    Source = SourceID.Masterpieces,
-                    Title = w.Title,
-                    Artist = w.Artist,
-                    Date = w.Year?.ToString(),
-                    Credit = w.Collection,
-                    ImageUrl = img,
-                    ThumbUrl = new Uri(baseUrl + "?width=480"),
-                    PageUrl = page,
-                    Genre = Genre.Normalize(w.Genre),
-                    Movement = MovementNames.Normalize(w.Movement),
-                    TitleZh = w.TitleZh == null ? null : ChineseText.ToSimplified(w.TitleZh),
-                    ArtistZh = w.ArtistZh == null ? null : ChineseText.ToSimplified(w.ArtistZh),
-                }
+                Id = "wd:" + w.Id,
+                Source = SourceID.Masterpieces,
+                Title = w.Title,
+                Artist = w.Artist,
+                Date = w.Year?.ToString(),
+                Credit = w.Collection,
+                ImageUrl = img,
+                ThumbUrl = new Uri(baseUrl + "?width=480"),
+                PageUrl = page,
+                Genre = Genre.Normalize(w.Genre),
+                Movement = MovementNames.Normalize(w.Movement),
+                TitleZh = w.TitleZh == null ? null : ChineseText.ToSimplified(w.TitleZh),
+                ArtistZh = w.ArtistZh == null ? null : ChineseText.ToSimplified(w.ArtistZh),
             };
-        }).ToArray();
+        }
     }
+
+    public static IReadOnlyList<Work> BundledWorks() => DecodeCatalog(CatalogPath()).Works;
+
+    /// The bundled catalogue plus every readable user catalogue. The returned QIDs are only the works
+    /// genuinely introduced by user files; a user entry repeating a bundled work neither shadows it nor is marked user-added.
+    public static (IReadOnlyList<Artwork> Artworks, HashSet<string> UserQids) LoadWithUserQIDs(string? catalogDirectory = null)
+    {
+        var baseWorks = BundledWorks();
+        var baseIds = baseWorks.Select(w => w.Id).ToHashSet();
+        var userQids = new HashSet<string>();
+        var userWorks = new List<Work>();
+        foreach (var path in UserCatalog.Files(catalogDirectory))
+        {
+            CatalogFile file;
+            try { file = DecodeCatalog(path); }
+            catch { continue; }
+            foreach (var w in file.Works)
+            {
+                if (string.IsNullOrWhiteSpace(w.Title) || baseIds.Contains(w.Id)) continue;
+                userQids.Add(w.Id);
+                userWorks.Add(w);
+            }
+        }
+        return (ArtworksFrom(baseWorks.Concat(userWorks)).ToArray(), userQids);
+    }
+
+    public static IReadOnlyList<Artwork> Load() => LoadWithUserQIDs().Artworks;
 }
 
 public static class Met

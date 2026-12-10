@@ -17,6 +17,7 @@
                 <ColumnDefinition Width="0.8*" />
                 <ColumnDefinition Width="0.8*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBox x:Name="SearchBox" Grid.Column="0" PlaceholderText="搜索画家、作品" TextChanged="FiltersChanged" />
             <ComboBox x:Name="GenreBox" Grid.Column="1" Header="题材" SelectionChanged="FiltersChanged" />
@@ -24,7 +25,8 @@
             <ComboBox x:Name="ArtistBox" Grid.Column="3" Header="画家" SelectionChanged="FiltersChanged" />
             <ComboBox x:Name="CenturyBox" Grid.Column="4" Header="世纪" SelectionChanged="FiltersChanged" />
             <ComboBox x:Name="CountryBox" Grid.Column="5" Header="国家" SelectionChanged="FiltersChanged" />
-            <Button Grid.Column="6" x:Name="ApplyButton" Content="设为壁纸" Click="ApplyClicked" VerticalAlignment="Bottom" />
+            <ToggleButton Grid.Column="6" x:Name="UserOnlyButton" Content="自加" Click="UserOnlyClicked" VerticalAlignment="Bottom" Visibility="Collapsed" />
+            <Button Grid.Column="7" x:Name="ApplyButton" Content="设为壁纸" Click="ApplyClicked" VerticalAlignment="Bottom" />
         </Grid>
 
         <Grid Grid.Row="1" ColumnSpacing="18">
@@ -41,6 +43,7 @@
                     <TextBlock x:Name="HeroMeta" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                     <TextBlock x:Name="HeroSummary" TextWrapping="Wrap" LineHeight="24" />
                     <Button x:Name="EditNoteButton" Content="编辑信息" Click="EditNoteClicked" HorizontalAlignment="Left" Visibility="Collapsed" />
+                    <Button x:Name="RemoveUserButton" Content="移除自加作品" Click="RemoveUserClicked" HorizontalAlignment="Left" Visibility="Collapsed" />
                     <TextBlock x:Name="LoadStatus" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </ScrollViewer>

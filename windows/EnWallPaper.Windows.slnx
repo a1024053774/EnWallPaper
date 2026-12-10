@@ -5,4 +5,5 @@
   <Project Path="EnWallPaper.Check/EnWallPaper.Check.csproj" />
   <Project Path="EnWallPaper.Core.Tests/EnWallPaper.Core.Tests.csproj" />
   <Project Path="EnWallPaper.Core/EnWallPaper.Core.csproj" />
+  <Project Path="EnWallPaper.WallArt/EnWallPaper.WallArt.csproj" />
 </Solution>

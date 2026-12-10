@@ -10,6 +10,7 @@ public sealed class WallpaperController
 {
     public AppSettings Settings { get; private set; } = SettingsStore.Load();
     public IReadOnlyList<Artwork> Artworks { get; private set; } = [];
+    public HashSet<string> UserQids { get; private set; } = [];
     private Artwork? _current;
     private readonly List<HistoryEntry> _history = HistoryStore.Load();
     private readonly Dictionary<string, HungEntry> _hung = HungStore.Load();
@@ -21,6 +22,50 @@ public sealed class WallpaperController
     public event Action? ArtworksChanged;
     public event Action? CurrentChanged;
     public event Action? TargetChanged;
+    private int _catalogChangeVersion;
+    private FileSystemWatcher? _catalogWatcher;
+
+    public WallpaperController()
+    {
+        try
+        {
+            Directory.CreateDirectory(UserCatalog.DirectoryPath);
+            _catalogWatcher = new FileSystemWatcher(UserCatalog.DirectoryPath, "*.json")
+            {
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
+                IncludeSubdirectories = false,
+                EnableRaisingEvents = true,
+            };
+            _catalogWatcher.Created += CatalogFileChanged;
+            _catalogWatcher.Changed += CatalogFileChanged;
+            _catalogWatcher.Deleted += CatalogFileChanged;
+            _catalogWatcher.Renamed += CatalogFileChanged;
+        }
+        catch { }
+    }
+
+    private void CatalogFileChanged(object sender, FileSystemEventArgs e)
+    {
+        var version = Interlocked.Increment(ref _catalogChangeVersion);
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(1500);
+                if (version != _catalogChangeVersion || Settings.Source != SourceID.Masterpieces) return;
+                await EnsureArtworksAsync(refresh: true);
+            }
+            catch { }
+        });
+    }
+
+    public static string QidOf(Artwork art) => art.Id.StartsWith("wd:", StringComparison.Ordinal) ? art.Id[3..] : art.Id;
+
+    public async Task RemoveUserWorkAsync(Artwork art)
+    {
+        UserCatalog.Remove([QidOf(art)]);
+        await EnsureArtworksAsync(refresh: true);
+    }
 
     public Artwork? Current
     {
@@ -75,6 +120,11 @@ public sealed class WallpaperController
         return displays;
     }
 
+    private void RefreshUserQids()
+    {
+        UserQids = Settings.Source == SourceID.Masterpieces ? Masterpieces.LoadWithUserQIDs().UserQids : [];
+    }
+
     public async Task<IReadOnlyList<Artwork>> EnsureArtworksAsync(bool refresh = false)
     {
         var dailyExpired = Settings.Source.IsDaily() && _artworksLoadedDate.Date != DateTime.Today;
@@ -89,6 +139,7 @@ public sealed class WallpaperController
         if (Artworks.Count == 0 || refresh || dailyExpired)
         {
             Artworks = await SourceRuntime.LoadCachedThenRefreshAsync(Settings);
+            RefreshUserQids();
             _artworksLoadedDate = DateTime.Now;
             ArtworksChanged?.Invoke();
         }
@@ -106,6 +157,7 @@ public sealed class WallpaperController
             if (Settings.Source == settings.Source)
             {
                 Artworks = fresh;
+                RefreshUserQids();
                 _artworksLoadedDate = DateTime.Now;
                 ArtworksChanged?.Invoke();
             }

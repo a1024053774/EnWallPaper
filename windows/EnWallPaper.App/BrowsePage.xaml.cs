@@ -28,6 +28,8 @@ public sealed partial class BrowsePage : Page
         SearchBox.PlaceholderText = L10n.Chinese ? "搜索画家、作品" : "Search artists and works";
         GenreBox.Header = L10n.T("genre"); MovementBox.Header = L10n.T("movement"); ArtistBox.Header = L10n.T("artist"); CenturyBox.Header = L10n.T("era"); CountryBox.Header = L10n.T("country");
         ApplyButton.Content = L10n.T("setWallpaper");
+        UserOnlyButton.Content = L10n.Chinese ? "自加" : "User-added";
+        RemoveUserButton.Content = L10n.Chinese ? "移除自加作品" : "Remove user-added";
         LoadStatus.Text = L10n.T("loading") + "…";
         try
         {
@@ -75,6 +77,7 @@ public sealed partial class BrowsePage : Page
         Fill(ArtistBox, _all.Select(a => a.ArtistZh ?? a.Artist), L10n.Chinese ? "全部画家" : "All painters");
         Fill(CenturyBox, _all.Select(Century), L10n.Chinese ? "全部世纪" : "All centuries");
         Fill(CountryBox, _all.SelectMany(Countries.Of).Distinct().Select(id => Countries.Label(id, L10n.Chinese)), L10n.T("map.all"));
+        UserOnlyButton.Visibility = _controller?.Settings.Source == SourceID.Masterpieces && _controller.UserQids.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void FiltersChanged(object sender, object e) => ApplyFilters();
@@ -91,6 +94,7 @@ public sealed partial class BrowsePage : Page
             if (Selected(ArtistBox) is { } artist && (a.ArtistZh ?? a.Artist) != artist) return false;
             if (Selected(CenturyBox) is { } century && Century(a) != century) return false;
             if (Selected(CountryBox) is { } country && !Countries.Of(a).Select(id => Countries.Label(id, L10n.Chinese)).Contains(country)) return false;
+            if (UserOnlyButton.IsChecked == true && (a.Source != SourceID.Masterpieces || _controller == null || !_controller.UserQids.Contains(WallpaperController.QidOf(a)))) return false;
             if (query.Length == 0) return true;
             var haystack = PainterNames.RemoveDiacritics(string.Join(' ', a.Title, a.TitleZh, a.Artist, a.ArtistZh, a.Movement, a.Date)).ToLowerInvariant();
             return haystack.Contains(PainterNames.RemoveDiacritics(query).ToLowerInvariant());
@@ -114,6 +118,18 @@ public sealed partial class BrowsePage : Page
         HeroMeta.Text = item?.Meta ?? "";
         HeroSummary.Text = item?.Summary ?? "";
         EditNoteButton.Visibility = item?.Art.Source == SourceID.Local ? Visibility.Visible : Visibility.Collapsed;
+        RemoveUserButton.Visibility = item != null && _controller != null && item.Art.Source == SourceID.Masterpieces && _controller.UserQids.Contains(WallpaperController.QidOf(item.Art)) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UserOnlyClicked(object sender, RoutedEventArgs e) => ApplyFilters();
+
+    private async void RemoveUserClicked(object sender, RoutedEventArgs e)
+    {
+        if (ItemsList.SelectedItem is not ArtworkItem item || _controller == null) return;
+        await _controller.RemoveUserWorkAsync(item.Art);
+        _all = _controller.Artworks;
+        FillFilters();
+        ApplyFilters();
     }
 
     private async void EditNoteClicked(object sender, RoutedEventArgs e)

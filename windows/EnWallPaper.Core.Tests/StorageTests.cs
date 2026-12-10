@@ -165,3 +165,116 @@ public class WorkAreaInsetsTests
         Assert.Equal(24, sideBar.Bottom);
     }
 }
+
+public class UserCatalogTests
+{
+    private static Masterpieces.Work Work(string id, string title) => new()
+    {
+        Id = id,
+        Title = title,
+        Artist = "Test Painter",
+        Year = 1900,
+        Image = "https://commons.wikimedia.org/wiki/Special:FilePath/test.jpg",
+        Movement = "Impressionism",
+        Genre = "landscape",
+    };
+
+    private static string TempDir()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "enwallpaper-catalog-test-" + Guid.NewGuid());
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    [Fact]
+    public void UserCatalogMergesAndMarksOnlyGenuinelyAddedQids()
+    {
+        var dir = TempDir();
+        try
+        {
+            var bundled = Masterpieces.BundledWorks()[0];
+            var added = Work("Q99999999", "User Added Test");
+            var json = $$"""
+{"built":"2026-12-09","works":[{{System.Text.Json.JsonSerializer.Serialize(bundled)}},{{System.Text.Json.JsonSerializer.Serialize(added)}}]}
+""";
+            File.WriteAllText(Path.Combine(dir, "user-added.json"), json);
+            var (arts, userQids) = Masterpieces.LoadWithUserQIDs(dir);
+            Assert.Contains(userQids, q => q == added.Id);
+            Assert.DoesNotContain(userQids, q => q == bundled.Id);
+            Assert.Single(arts.Where(a => a.Id == "wd:" + added.Id));
+            Assert.Single(arts.Where(a => a.Id == "wd:" + bundled.Id));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void AddPreservesUnknownFieldsAndRefusesDuplicates()
+    {
+        var dir = TempDir();
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "user-added.json"), """{"built":"old","works":[],"futureRoot":{"keep":true}}""");
+            var work = Work("Q99999998", "Preserve Test");
+            var first = UserCatalog.Add([work], "2026-12-09", dir);
+            Assert.Equal(1, first.Added);
+            var raw = File.ReadAllText(Path.Combine(dir, "user-added.json"));
+            Assert.Contains("futureRoot", raw);
+            var second = UserCatalog.Add([work], "2026-12-09", dir);
+            Assert.Equal(0, second.Added);
+            Assert.Contains(work.Id, second.Duplicates);
+            Assert.Single(UserCatalog.Works(dir));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void MalformedManagedFileIsNotOverwritten()
+    {
+        var dir = TempDir();
+        try
+        {
+            var path = Path.Combine(dir, "user-added.json");
+            const string corrupt = "{ broken user data";
+            File.WriteAllText(path, corrupt);
+            Assert.ThrowsAny<Exception>(() => UserCatalog.Add([Work("Q99999997", "Must Not Write")], "2026-12-09", dir));
+            Assert.Equal(corrupt, File.ReadAllText(path));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void ConcurrentAddsDoNotOverwriteEachOther()
+    {
+        var dir = TempDir();
+        try
+        {
+            var a = Work("Q99999996", "Concurrent A");
+            var b = Work("Q99999995", "Concurrent B");
+            Parallel.Invoke(
+                () => UserCatalog.Add([a], "2026-12-09", dir),
+                () => UserCatalog.Add([b], "2026-12-09", dir));
+            var ids = UserCatalog.Works(dir).Select(w => w.Id).ToHashSet();
+            Assert.Contains(a.Id, ids);
+            Assert.Contains(b.Id, ids);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void RemoveValidatesAllFilesBeforeRewritingAny()
+    {
+        var dir = TempDir();
+        try
+        {
+            var target = Work("Q99999994", "Remove Me");
+            var good = Path.Combine(dir, "user-added.json");
+            var corrupt = Path.Combine(dir, "zz-corrupt.json");
+            UserCatalog.Add([target], "2026-12-09", dir);
+            var before = File.ReadAllText(good);
+            File.WriteAllText(corrupt, "{ broken");
+            Assert.ThrowsAny<Exception>(() => UserCatalog.Remove([target.Id], dir));
+            Assert.Equal(before, File.ReadAllText(good));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+}
