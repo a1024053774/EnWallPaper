@@ -219,9 +219,10 @@ static int CuratorCheck()
 
 static bool LabelMasked(int x, int y, int width, int height)
 {
-    // The samples use CaptionPosition.bottomRight. Text shaping legitimately differs between CoreText and Skia,
-    // so the fixed plaque region is excluded on both sides before comparison.
-    return x >= width * .89 && y >= height * .58 && y <= height * .88;
+    // The wallcheck samples use CaptionPosition.bottomRight on a 1512×982 canvas. Hanger places the print
+    // label at x ≈ .762–.779 of the canvas and y ≈ .528–.540 through .763–.774, depending on lamp headroom.
+    // Text shaping legitimately differs between CoreText and Skia, so exclude the full envelope on both sides.
+    return x >= width * .75 && y >= height * .515 && y <= height * .79;
 }
 
 // Lighting comparison is insensitive to renderer-dependent plaster grain and JPEG noise: both sides are
