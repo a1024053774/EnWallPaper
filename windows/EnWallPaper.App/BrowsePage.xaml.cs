@@ -60,6 +60,7 @@ public sealed partial class BrowsePage : Page
             _all = _controller.Artworks;
             FillFilters();
             ApplyFilters();
+            LoadStatus.Text = L10n.Chinese ? $"{_all.Count} 件作品" : $"{_all.Count} works";
         });
     }
 
@@ -77,7 +78,9 @@ public sealed partial class BrowsePage : Page
         Fill(ArtistBox, _all.Select(a => a.ArtistZh ?? a.Artist), L10n.Chinese ? "全部画家" : "All painters");
         Fill(CenturyBox, _all.Select(Century), L10n.Chinese ? "全部世纪" : "All centuries");
         Fill(CountryBox, _all.SelectMany(Countries.Of).Distinct().Select(id => Countries.Label(id, L10n.Chinese)), L10n.T("map.all"));
-        UserOnlyButton.Visibility = _controller?.Settings.Source == SourceID.Masterpieces && _controller.UserQids.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var hasUserWorks = _controller?.Settings.Source == SourceID.Masterpieces && _controller.UserQids.Count > 0;
+        if (!hasUserWorks) UserOnlyButton.IsChecked = false;
+        UserOnlyButton.Visibility = hasUserWorks ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void FiltersChanged(object sender, object e) => ApplyFilters();
@@ -126,10 +129,17 @@ public sealed partial class BrowsePage : Page
     private async void RemoveUserClicked(object sender, RoutedEventArgs e)
     {
         if (ItemsList.SelectedItem is not ArtworkItem item || _controller == null) return;
-        await _controller.RemoveUserWorkAsync(item.Art);
-        _all = _controller.Artworks;
-        FillFilters();
-        ApplyFilters();
+        try
+        {
+            await _controller.RemoveUserWorkAsync(item.Art);
+            _all = _controller.Artworks;
+            FillFilters();
+            ApplyFilters();
+        }
+        catch (Exception ex)
+        {
+            LoadStatus.Text = (L10n.Chinese ? "移除失败：" : "Remove failed: ") + ex.Message;
+        }
     }
 
     private async void EditNoteClicked(object sender, RoutedEventArgs e)
