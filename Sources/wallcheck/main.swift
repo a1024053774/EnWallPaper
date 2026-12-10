@@ -137,6 +137,7 @@ func checkUpdate() -> Int {
     """
     check(UpdateCatalog.assetURL(inHTML: html, version: "0.2.0")?.absoluteString == "https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.0/EnWallPaper-0.2.0.zip",
           "release HTML parser chooses the asset matching the tag version")
+    check(UpdateCatalog.assetURL(inHTML: html, version: "0.3.0") == nil, "release HTML parser never substitutes an older asset for the requested version")
 
     // Build a minimal signed app bundle, zip it, unpack it, and run the same validation the updater uses. This catches
     // lost plist keys, broken unzip handling and strict-signature checks without needing a release to exist.
@@ -169,6 +170,14 @@ func checkUpdate() -> Int {
         zipIt.arguments = ["-c", "-k", "--keepParent", app.path, zip.path]; try zipIt.run(); zipIt.waitUntilExit()
         check(zipIt.terminationStatus == 0, "test update zip can be created")
         try UpdateInstaller.validateAsset(zip: zip)
+        let evilZip = root.appendingPathComponent("evil.zip")
+        let makeEvil = Process(); makeEvil.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        makeEvil.arguments = ["-c", "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1],'w'); z.writestr('../evil.txt','bad'); z.close()", evilZip.path]
+        try makeEvil.run(); makeEvil.waitUntilExit()
+        do {
+            try UpdateInstaller.validateAsset(zip: evilZip)
+            check(false, "zip path traversal is rejected")
+        } catch { check(true, "zip path traversal is rejected") }
         let unpackedRoot = root.appendingPathComponent("unpacked")
         try FileManager.default.createDirectory(at: unpackedRoot, withIntermediateDirectories: true)
         let unpacked = try UpdateInstaller.unpack(zip: zip, into: unpackedRoot)

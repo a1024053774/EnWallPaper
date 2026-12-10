@@ -307,25 +307,30 @@ final class AppModel: ObservableObject {
         let opts = currentOptions()
         let requested = source
         let key = ListCache.key(requested, opts)
+        // Cached catalogues can be several MB; decode them off the UI actor too. Awaiting the task suspends rather
+        // than blocking, so the interface stays responsive while still showing the cache long before the network answers.
+        let cached = await Task.detached(priority: .userInitiated) { ListCache.load(key) }.value
+        guard requested == source, key == ListCache.key(source, currentOptions()) else { return }   // switched meanwhile
         if items.first?.source != requested {
             // Another source: drop the old list and its filters, and show what we fetched last time while the network catches up.
             clearFilters()
-            items = ListCache.load(key) ?? []
+            items = cached ?? []
             selected = items.first
-        } else if let cached = ListCache.load(key), items.first.map({ a in !cached.contains { $0.id == a.id } }) ?? true {
+        } else if let cached, items.first.map({ a in !cached.contains { $0.id == a.id } }) ?? true {
             items = cached      // same source, other region or month
             selected = items.first
         }
         do {
             // Catalogue decoding/filtering can take tens of milliseconds even before the network; keep it off the UI actor.
             let merged = try await Task.detached(priority: .userInitiated) {
-                try await SourceCatalog.loadWithUserQIDs(requested, options: opts)
+                let merged = try await SourceCatalog.loadWithUserQIDs(requested, options: opts)
+                ListCache.save(merged.0, key)
+                return merged
             }.value
             let list = merged.0
             userQIDs = requested == .masterpieces ? merged.1 : []
             guard requested == source, key == ListCache.key(source, currentOptions()) else { return }   // switched meanwhile
             if list != items { items = list }
-            ListCache.save(list, key)
             if let sel = selected, let fresh = list.first(where: { $0.id == sel.id }) { selected = fresh }
             if let cur = current, let fresh = list.first(where: { $0.id == cur.id }) { current = fresh }
             if selected.map({ s in !list.contains { $0.id == s.id } }) ?? true { selected = list.first }

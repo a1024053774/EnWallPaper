@@ -78,16 +78,14 @@ public enum UpdateCatalog {
     public static func assetURL(inHTML html: String, version: String) -> URL? {
         let pattern = #"href=\"([^\"]*?/releases/download/[^\"]*?EnWallPaper-([0-9]+(?:\.[0-9]+)*)\.zip)\""#
         guard let re = try? NSRegularExpression(pattern: pattern) else { return nil }
-        var first: URL?
         for m in re.matches(in: html, range: NSRange(html.startIndex..., in: html)) {
             guard let linkRange = Range(m.range(at: 1), in: html), let versionRange = Range(m.range(at: 2), in: html) else { continue }
             var link = String(html[linkRange]).replacingOccurrences(of: "&amp;", with: "&")
             if link.hasPrefix("/") { link = "https://github.com" + link }
-            guard let url = URL(string: link) else { continue }
-            if first == nil { first = url }
-            if String(html[versionRange]) == version { return url }
+            guard let url = URL(string: link), String(html[versionRange]) == version else { continue }
+            return url
         }
-        return first
+        return nil
     }
 
     /// Reads the latest release page. A 404 means the project has no release yet, which is not an update failure.
@@ -137,6 +135,11 @@ public enum UpdateInstaller {
         let size = Int64((try? zip.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
         guard size > 0 else { throw UpdateError.badAsset("empty download") }
         guard size <= UpdateCatalog.maximumAssetBytes else { throw UpdateError.badAsset("larger than \(UpdateCatalog.maximumAssetBytes >> 20) MB") }
+        // Archives are extracted before the bundle can be validated, so reject traversal entries up front.
+        let entries = try output("/usr/bin/unzip", ["-Z1", zip.path]).split(whereSeparator: \.isNewline).map(String.init)
+        for entry in entries where entry.hasPrefix("/") || entry.split(separator: "/").contains("..") {
+            throw UpdateError.badAsset("archive contains an unsafe path")
+        }
     }
 
     /// Unzips with Apple's ditto and returns the one .app at the top level of the archive.
@@ -151,7 +154,9 @@ public enum UpdateInstaller {
     public static func installableTarget(_ target: URL) throws {
         if target.path.contains("/AppTranslocation/") { throw UpdateError.translocated }
         let parent = target.deletingLastPathComponent().path
-        guard FileManager.default.isWritableFile(atPath: parent), FileManager.default.isWritableFile(atPath: target.path) else {
+        // Replacing the bundle renames it within its parent; unlike editing it in place, that needs write permission
+        // on the parent directory rather than on the possibly read-only bundle itself.
+        guard FileManager.default.isWritableFile(atPath: parent) else {
             throw UpdateError.notWritable(target.path)
         }
     }
