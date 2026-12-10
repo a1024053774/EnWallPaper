@@ -54,6 +54,7 @@ public static class L10n
         ["general"] = ("通用", "General"),
         ["sources"] = ("来源", "Sources"),
         ["off"] = ("关闭", "Off"),
+        ["close"] = ("关闭", "Close"),
         ["every15m"] = ("每 15 分钟", "Every 15 minutes"),
         ["every1h"] = ("每小时", "Every hour"),
         ["every3h"] = ("每 3 小时", "Every 3 hours"),
