@@ -401,6 +401,7 @@ public class UserCatalogTests
             var result = UserCatalog.Add([replacement], "2026-12-09", dir);
             Assert.Equal(1, result.Added);
             Assert.DoesNotContain(empty.Id, result.Duplicates);
+            Assert.Single(UserCatalog.Works(dir), w => w.Id == replacement.Id);
         }
         finally { Directory.Delete(dir, true); }
     }

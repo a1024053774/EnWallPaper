@@ -169,6 +169,12 @@ public static class UserCatalog
                     works = [];
                     root["works"] = works;
                 }
+                var freshIds = fresh.Select(w => w.Id).ToHashSet();
+                for (var i = works.Count - 1; i >= 0; i--)
+                    if (works[i] is JsonObject existing
+                        && StringProperty(existing, "id") is { } existingId
+                        && freshIds.Contains(existingId)
+                        && string.IsNullOrWhiteSpace(StringProperty(existing, "title"))) works.RemoveAt(i);
                 foreach (var work in fresh)
                     works.Add(JsonSerializer.SerializeToNode(work, WriteOptions));
                 JsonFileStore.WriteAtomic(managed, root.ToJsonString(WriteOptions));
