@@ -25,6 +25,9 @@ public sealed record AppSettings
     public DateTimeOffset LastChangeAt { get; init; }
     public string? TargetMonitorId { get; init; }
     public string? TargetMonitorName { get; init; }
+    public bool AutomaticUpdates { get; init; } = true;
+    public bool AutomaticallyInstallUpdates { get; init; }
+    public DateTimeOffset LastUpdateCheckAt { get; init; }
 }
 
 public sealed record HungEntry(Artwork Art, string? RenderedFile, DateTimeOffset AppliedAt);
