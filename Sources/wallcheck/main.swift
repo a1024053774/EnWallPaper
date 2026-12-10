@@ -178,6 +178,14 @@ func checkUpdate() -> Int {
             try UpdateInstaller.validateAsset(zip: evilZip)
             check(false, "zip path traversal is rejected")
         } catch { check(true, "zip path traversal is rejected") }
+        let linkZip = root.appendingPathComponent("link.zip")
+        let makeLink = Process(); makeLink.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        makeLink.arguments = ["-c", "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1],'w'); i=zipfile.ZipInfo('link'); i.external_attr=0o120777<<16; z.writestr(i,'/tmp'); z.close()", linkZip.path]
+        try makeLink.run(); makeLink.waitUntilExit()
+        do {
+            try UpdateInstaller.validateAsset(zip: linkZip)
+            check(false, "zip symbolic links are rejected")
+        } catch { check(true, "zip symbolic links are rejected") }
         let unpackedRoot = root.appendingPathComponent("unpacked")
         try FileManager.default.createDirectory(at: unpackedRoot, withIntermediateDirectories: true)
         let unpacked = try UpdateInstaller.unpack(zip: zip, into: unpackedRoot)

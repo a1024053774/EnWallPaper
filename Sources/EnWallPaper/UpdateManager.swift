@@ -110,10 +110,12 @@ final class UpdateManager: ObservableObject {
             NSWorkspace.shared.open(update.pageURL)
             return
         }
-        phase = .downloading(update)
         var unpackRoot: URL?
         defer { if let unpackRoot { try? FileManager.default.removeItem(at: unpackRoot) } }
         do {
+            // Fail before spending bandwidth when this running location can never be replaced (notably App Translocation).
+            try UpdateInstaller.installableTarget(Bundle.main.bundleURL)
+            phase = .downloading(update)
             let (zip, response) = try await HTTP.download(from: asset)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                 try? FileManager.default.removeItem(at: zip)

@@ -140,6 +140,10 @@ public enum UpdateInstaller {
         for entry in entries where entry.hasPrefix("/") || entry.split(separator: "/").contains("..") {
             throw UpdateError.badAsset("archive contains an unsafe path")
         }
+        // A symlink entry plus a later child path is another way to escape the extraction directory.
+        for line in try output("/usr/bin/zipinfo", ["-l", zip.path]).split(whereSeparator: \.isNewline) where line.hasPrefix("l") {
+            throw UpdateError.badAsset("archive contains a symbolic link")
+        }
     }
 
     /// Unzips with Apple's ditto and returns the one .app at the top level of the archive.
@@ -179,7 +183,7 @@ public enum UpdateInstaller {
         set -u
         pid="$1"; target="$2"; source="$3"; backup="$4"; reopen="$5"
         while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
-        mv "$target" "$backup" || exit 1
+        mv "$target" "$backup" || { rm -rf "$source"; exit 1; }
         if ditto "$source" "$target"; then
             rm -rf "$source"
             if [ "$reopen" = "0" ]; then
@@ -192,6 +196,7 @@ public enum UpdateInstaller {
             fi
             rm -rf "$target"
         fi
+        rm -rf "$target" 2>/dev/null || true
         mv "$backup" "$target" 2>/dev/null || true
         exit 1
         """
