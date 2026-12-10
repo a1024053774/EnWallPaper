@@ -30,6 +30,7 @@ public sealed partial class MainWindow : Window
         var storageWarning = string.Join("；", new[] { SettingsStore.LastLoadError, HistoryStore.LastLoadError }.Where(x => x != null));
         if (storageWarning.Length > 0) SetStatus(storageWarning);
         if (Controller.Settings.OfflinePackWanted) OfflinePack.Shared.Start();
+        UpdateCenter.Shared.Start();
         _autoTimer.Tick += async (_, _) => await AutomaticTick();
         _autoTimer.Start();
     }

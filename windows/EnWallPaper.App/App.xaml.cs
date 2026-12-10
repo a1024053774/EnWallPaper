@@ -119,7 +119,7 @@ public partial class App : Application
         _quitting = true;
         _trayIcon?.Dispose();
         _window?.Close();
-        Environment.Exit(0);
+        Exit();
     }
 
     private static string InstancePidFile => Path.Combine(EnWallPaper.Core.AppPaths.LocalCache, "instance.pid");
