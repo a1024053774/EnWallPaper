@@ -190,7 +190,7 @@ struct Detail: View {
         HStack(spacing: 0) {
             // Lead picture with its figure caption, like a front-page photo.
             VStack(alignment: .leading, spacing: 8) {
-                Thumb(url: art.imageURL, maxPixel: 2400, contentMode: .fit)
+                Thumb(url: art.thumbURL ?? art.imageURL, maxPixel: 900, contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .id(art.id)
                     .transition(.opacity)

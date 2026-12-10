@@ -42,9 +42,10 @@
   - 作品介绍放在画框旁边，永不压画；空间不够时自动换到画框下方或改用精简版
   - 样张：`swift run wallcheck --styles evidence`，输出 `evidence/styles/_sheet.jpg`；布局与策展检查：`swift run wallcheck --layout`
 - 搜索框：按作品名或画家搜，中英文都行（"梵高"、"van gogh"、"durer" 都能找到）；画家菜单显示常用中文名，按拼音排序
-- 加载：各来源上次取到的列表存在 `~/Library/Caches/EnWallPaper/lists`，打开时先显示、再在后台刷新；缩略图存在 `…/thumbs`，重开 App 不再重新下载
+- 加载：各来源上次取到的列表存在 `~/Library/Caches/EnWallPaper/lists`，打开时先显示、再在后台刷新；缩略图存在 `…/thumbs`，重开 App 不再重新下载。缩略图写盘是完整的临时文件再改名，原图缓存限 1 GB / 150 张
 - 离线包（设置 → 离线与缓存）：把名画全集和已收集的国家地理往期缩略图下载到本机（约 500 MB），之后浏览这两个来源不需要网络。每次 3 个请求、每张之间稍停，遇到 HTTP 429 按服务器给的时间暂停后继续；可随时暂停，退出 App 前没暂停的话下次打开会自动接着下。设为壁纸仍要联网取原图
 - 清理缓存：缩略图（也就是离线包）、原图、来源列表各自显示占用并可单独清理，清掉的东西需要时会重新下载
+- 更新：设置 → 更新 可手动"现在检查"；自动检查默认开、每天一次，只检查不改 App；自动下载并安装默认关，打开后新版本会校验版本号、Bundle ID 和签名，退出 App 后由辅助脚本备份、替换并重新打开。这不是运行时热修补（macOS 不能安全替换正在运行的程序）；wallart 用户目录内容本身已经是秒级热加载
 - 系统壁纸缓存：每换一次壁纸，macOS 会在 `~/Library/Containers/com.apple.wallpaper.agent` 里为每块屏幕留一份未压缩的副本（4K 约 25 MB），不会自己删。App 会删掉已换下壁纸的副本，只留仍在显示的和最近几张；这个目录受系统保护，需要在 系统设置 → 隐私与安全性 → 完全磁盘访问权限 里允许 EnWallPaper（不允许也能正常换壁纸，只是副本会累积；授权后会补删）。本机构建是 ad-hoc 签名，重新构建后可能要重新授权
   - 不能靠重复使用文件名解决：实测两个文件名交替覆写，从第三次起桌面停在旧图。检查：`swift run wallcheck --desktop`（会在一块屏幕上连换 12 次再还原，终端需要屏幕录制和完全磁盘访问权限）
 - 浏览页两种看法：「版面」是报纸式的单篇文章；「展厅」是一条可以横向走过的展廊：艺术按世纪分厅、摄影按题材分厅，每个展厅挂它多数作品推荐的展墙（同样跟随深浅色，用同一套 21 种墙），作品各自在一盏射灯下，旁边是展签。单击看说明卡，双击直接设为壁纸
@@ -79,7 +80,7 @@
 - 唯一随 App 打包的数据是名画全集的目录（`Sources/WallCore/Resources/masterpieces.json`）：作品名、画家、年份等 Wikidata 元数据（CC0），加上维基共享资源的图片链接，不含图片本身。
 - 每张壁纸的展签都写明作者、出处或版权行；浏览页的「打开来源」链接到该作品的原始页面（Wikidata、维基共享资源文件页或博物馆页面）。
 - 展签翻译用 Apple 的系统翻译框架在本机完成，不把文字发往第三方。
-- 每个请求都带 `User-Agent: EnWallPaper/0.1 (personal macOS wallpaper app)`，不伪装浏览器。收集国家地理往期每秒最多 1 页；下载离线包时遇到 HTTP 429，按服务器给的 `Retry-After` 暂停。
+- 每个请求都带 `User-Agent: EnWallPaper/0.2 (personal macOS wallpaper app)`，不伪装浏览器。收集国家地理往期每秒最多 1 页；下载离线包时遇到 HTTP 429，按服务器给的 `Retry-After` 暂停。
 
 | 来源 | 用到什么 | 许可 / 条件 |
 | --- | --- | --- |
@@ -112,6 +113,8 @@ scripts/build-app.sh                     # 生成 build/EnWallPaper.app
 scripts/build-app.sh --install           # 同时复制到 /Applications
 scripts/build-app.sh --public            # 发布用：不带本机私有来源，并打包成 build/EnWallPaper-<版本>.zip
 ```
+
+发布 Release 时 tag 用 `v<版本>`（如 `v0.2.0`），上传脚本生成的 `EnWallPaper-<版本>.zip`；App 的更新检查同时依赖这套命名和 zip 里的通用二进制。
 
 ### 本机私有来源
 

@@ -1,0 +1,221 @@
+import Foundation
+
+/// Update metadata discovered from the project's GitHub Releases page. The checker deliberately reads the public
+/// release page rather than api.github.com: the API's unauthenticated rate limit is shared by the machine's IP and is
+/// easy to exhaust on a normal home or office network.
+public struct AppUpdate: Equatable, Sendable {
+    public var version: String
+    public var tag: String
+    public var pageURL: URL
+    public var assetURL: URL?
+    public init(version: String, tag: String, pageURL: URL, assetURL: URL?) {
+        self.version = version; self.tag = tag; self.pageURL = pageURL; self.assetURL = assetURL
+    }
+}
+
+public enum UpdateError: LocalizedError {
+    case badReleasePage
+    case badAsset(String)
+    case invalidBundle(String)
+    case notWritable(String)
+    case translocated
+    case installerFailed(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .badReleasePage: return "Could not read the GitHub release page"
+        case .badAsset(let s): return "The update download is invalid: \(s)"
+        case .invalidBundle(let s): return "The update bundle is invalid: \(s)"
+        case .notWritable(let s): return "No permission to replace \(s)"
+        case .translocated: return "The app is running from macOS App Translocation; move it to Applications before updating"
+        case .installerFailed(let s): return "Update installation failed: \(s)"
+        }
+    }
+}
+
+public enum UpdateCatalog {
+    public static let repository = "a1024053774/EnWallPaper"
+    public static let assetPrefix = "EnWallPaper-"
+    public static let maximumAssetBytes: Int64 = 512 << 20
+
+    public static var latestReleaseURL: URL { URL(string: "https://github.com/\(repository)/releases/latest")! }
+
+    /// Numeric dotted versions, with a leading "v" tolerated. Prerelease/build suffixes are ignored for comparison;
+    /// releases for this app are expected to be plain versions such as 0.2.0.
+    public static func versionComponents(_ raw: String) -> [Int]? {
+        var s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.lowercased().hasPrefix("v") { s.removeFirst() }
+        for marker in ["-", "+"] { if let i = s.firstIndex(of: marker.first!) { s = String(s[..<i]) } }
+        let parts = s.split(separator: ".", omittingEmptySubsequences: false)
+        guard !parts.isEmpty, parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }) else { return nil }
+        return parts.compactMap { Int($0) }
+    }
+
+    public static func compareVersions(_ a: String, _ b: String) -> ComparisonResult? {
+        guard var x = versionComponents(a), var y = versionComponents(b) else { return nil }
+        while x.count < y.count { x.append(0) }
+        while y.count < x.count { y.append(0) }
+        for (l, r) in zip(x, y) {
+            if l < r { return .orderedAscending }
+            if l > r { return .orderedDescending }
+        }
+        return .orderedSame
+    }
+
+    public static func version(fromTag tag: String) -> String? {
+        guard let parts = versionComponents(tag) else { return nil }
+        return parts.map(String.init).joined(separator: ".")
+    }
+
+    public static func tag(fromReleasePageURL url: URL) -> String? {
+        let parts = url.pathComponents
+        guard let i = parts.lastIndex(of: "tag"), i + 1 < parts.count else { return nil }
+        return parts[i + 1].removingPercentEncoding ?? parts[i + 1]
+    }
+
+    /// Finds the release asset named `EnWallPaper-<version>.zip` in the HTML of the release page. GitHub emits
+    /// relative links, but absolute links are accepted as well so the parser is not tied to one markup shape.
+    public static func assetURL(inHTML html: String, version: String) -> URL? {
+        let pattern = #"href=\"([^\"]*?/releases/download/[^\"]*?EnWallPaper-([0-9]+(?:\.[0-9]+)*)\.zip)\""#
+        guard let re = try? NSRegularExpression(pattern: pattern) else { return nil }
+        var first: URL?
+        for m in re.matches(in: html, range: NSRange(html.startIndex..., in: html)) {
+            guard let linkRange = Range(m.range(at: 1), in: html), let versionRange = Range(m.range(at: 2), in: html) else { continue }
+            var link = String(html[linkRange]).replacingOccurrences(of: "&amp;", with: "&")
+            if link.hasPrefix("/") { link = "https://github.com" + link }
+            guard let url = URL(string: link) else { continue }
+            if first == nil { first = url }
+            if String(html[versionRange]) == version { return url }
+        }
+        return first
+    }
+
+    /// Reads the latest release page. A 404 means the project has no release yet, which is not an update failure.
+    public static func fetchLatest() async throws -> AppUpdate? {
+        let (data, response) = try await HTTP.data(for: URLRequest(url: latestReleaseURL))
+        guard let http = response as? HTTPURLResponse else { throw UpdateError.badReleasePage }
+        if http.statusCode == 404 { return nil }
+        guard (200..<300).contains(http.statusCode), let final = http.url, let tag = tag(fromReleasePageURL: final),
+              let version = version(fromTag: tag), let html = String(data: data, encoding: .utf8) else {
+            throw UpdateError.badReleasePage
+        }
+        let parsed = assetURL(inHTML: html, version: version)
+        let escapedTag = tag.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? tag
+        let conventional = URL(string: "https://github.com/\(repository)/releases/download/\(escapedTag)/\(assetPrefix)\(version).zip")
+        return AppUpdate(version: version, tag: tag, pageURL: final, assetURL: parsed ?? conventional)
+    }
+}
+
+/// Validation and the small restart helper used for manual or automatic installation. This is intentionally not a
+/// hot patcher: a running macOS binary cannot safely replace its own code. The helper waits for the app to quit,
+/// swaps the validated bundle in, and opens it again.
+public enum UpdateInstaller {
+    public static func validate(app: URL, expectedVersion: String, bundleID: String) throws {
+        let infoURL = app.appendingPathComponent("Contents/Info.plist")
+        guard let data = try? Data(contentsOf: infoURL),
+              let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else {
+            throw UpdateError.invalidBundle("missing Info.plist")
+        }
+        guard info["CFBundleIdentifier"] as? String == bundleID else { throw UpdateError.invalidBundle("bundle identifier does not match") }
+        guard let actualVersion = info["CFBundleShortVersionString"] as? String,
+              UpdateCatalog.compareVersions(actualVersion, expectedVersion) == .orderedSame else {
+            throw UpdateError.invalidBundle("version does not match the release")
+        }
+        guard let exeName = info["CFBundleExecutable"] as? String else { throw UpdateError.invalidBundle("missing executable") }
+        let executable = app.appendingPathComponent("Contents/MacOS/\(exeName)")
+        guard FileManager.default.isExecutableFile(atPath: executable.path) else { throw UpdateError.invalidBundle("missing executable") }
+        // EnWallPaper releases are universal. Rejecting a single-architecture archive here is kinder than installing an
+        // update that one of the supported machines cannot launch.
+        let archs = try output("/usr/bin/lipo", [executable.path, "-archs"]).split(whereSeparator: \.isWhitespace).map(String.init)
+        guard archs.contains("x86_64"), archs.contains("arm64") || archs.contains("arm64e") else {
+            throw UpdateError.invalidBundle("executable is not universal")
+        }
+        try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path], allowOutput: false)
+    }
+
+    public static func validateAsset(zip: URL) throws {
+        let size = Int64((try? zip.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        guard size > 0 else { throw UpdateError.badAsset("empty download") }
+        guard size <= UpdateCatalog.maximumAssetBytes else { throw UpdateError.badAsset("larger than \(UpdateCatalog.maximumAssetBytes >> 20) MB") }
+    }
+
+    /// Unzips with Apple's ditto and returns the one .app at the top level of the archive.
+    public static func unpack(zip: URL, into directory: URL) throws -> URL {
+        try run("/usr/bin/ditto", ["-x", "-k", zip.path, directory.path], allowOutput: false)
+        let apps = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil))?
+            .filter { $0.pathExtension == "app" } ?? []
+        guard apps.count == 1, let app = apps.first else { throw UpdateError.badAsset("expected exactly one .app") }
+        return app
+    }
+
+    public static func installableTarget(_ target: URL) throws {
+        if target.path.contains("/AppTranslocation/") { throw UpdateError.translocated }
+        let parent = target.deletingLastPathComponent().path
+        guard FileManager.default.isWritableFile(atPath: parent), FileManager.default.isWritableFile(atPath: target.path) else {
+            throw UpdateError.notWritable(target.path)
+        }
+    }
+
+    /// Creates and starts a detached helper that performs the swap after the current process exits. The helper keeps
+    /// a backup beside the target until the new copy has been opened, and restores it if copying fails.
+    public static func install(validatedApp: URL, target: URL) throws {
+        try installableTarget(target)
+        let fm = FileManager.default
+        let work = fm.temporaryDirectory.appendingPathComponent("EnWallPaper-update-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: work, withIntermediateDirectories: true)
+        var started = false
+        defer { if !started { try? fm.removeItem(at: work) } }
+        let staged = work.appendingPathComponent("EnWallPaper.app")
+        try fm.copyItem(at: validatedApp, to: staged)
+        let backup = target.deletingLastPathComponent().appendingPathComponent(".EnWallPaper-backup-\(UUID().uuidString).app")
+        let script = work.appendingPathComponent("install-update.zsh")
+        let shell = """
+        #!/bin/zsh
+        set -u
+        pid="$1"; target="$2"; source="$3"; backup="$4"
+        while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
+        mv "$target" "$backup" || exit 1
+        if ditto "$source" "$target"; then
+            rm -rf "$source"
+            if open "$target"; then
+                rm -rf "$backup"
+                exit 0
+            fi
+            rm -rf "$target"
+        fi
+        mv "$backup" "$target" 2>/dev/null || true
+        exit 1
+        """
+        try shell.write(to: script, atomically: true, encoding: .utf8)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        p.arguments = [script.path, String(ProcessInfo.processInfo.processIdentifier), target.path, staged.path, backup.path]
+        try p.run()
+        started = true
+    }
+
+    static func output(_ executable: String, _ arguments: [String]) throws -> String {
+        let p = Process()
+        let pipe = Pipe()
+        p.executableURL = URL(fileURLWithPath: executable)
+        p.arguments = arguments
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        try p.run()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        guard p.terminationStatus == 0 else { throw UpdateError.installerFailed("\(executable) exited \(p.terminationStatus)") }
+        return String(data: data, encoding: .utf8) ?? ""
+    }
+
+    static func run(_ executable: String, _ arguments: [String], allowOutput: Bool) throws {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: executable)
+        p.arguments = arguments
+        if !allowOutput { p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice }
+        try p.run()
+        p.waitUntilExit()
+        guard p.terminationStatus == 0 else { throw UpdateError.installerFailed("\(executable) exited \(p.terminationStatus)") }
+    }
+}

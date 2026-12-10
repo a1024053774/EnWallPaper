@@ -84,7 +84,7 @@ public enum HTTP {
     public static let session: URLSession = {
         let c = URLSessionConfiguration.default
         c.timeoutIntervalForRequest = 30
-        c.httpAdditionalHeaders = ["User-Agent": "EnWallPaper/0.1 (personal macOS wallpaper app)"]
+        c.httpAdditionalHeaders = ["User-Agent": "EnWallPaper/0.2 (personal macOS wallpaper app)"]
         c.urlCache = URLCache(memoryCapacity: 32 << 20, diskCapacity: 512 << 20)
         return URLSession(configuration: c)
     }()
@@ -105,6 +105,28 @@ public enum HTTP {
         }
         let boundedDelay = min(max(serverDelay, 1), 3600)
         throw RateLimitedError(host: req.url?.host ?? "server", retryAfter: Int(boundedDelay.rounded(.up)))
+    }
+
+    /// Download-to-file variant of `data(for:)`, for large images and update archives that must not sit in memory.
+    /// HTTP 429 receives the same bounded Retry-After handling; non-final responses are removed before retrying.
+    public static func download(for req: URLRequest) async throws -> (URL, URLResponse) {
+        var serverDelay = 1.0
+        for attempt in 0...3 {
+            let result = try await session.download(for: req)
+            guard let http = result.1 as? HTTPURLResponse, http.statusCode == 429 else { return result }
+            try? FileManager.default.removeItem(at: result.0)
+            let raw = http.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init) ?? 1
+            serverDelay = max(raw, 0.2)
+            let delay = min(serverDelay, 10)
+            if attempt == 3 { break }
+            try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+        }
+        let boundedDelay = min(max(serverDelay, 1), 3600)
+        throw RateLimitedError(host: req.url?.host ?? "server", retryAfter: Int(boundedDelay.rounded(.up)))
+    }
+
+    public static func download(from url: URL) async throws -> (URL, URLResponse) {
+        try await download(for: URLRequest(url: url))
     }
 
     public static func json(_ url: URL, accept: String = "application/json") async throws -> Any {

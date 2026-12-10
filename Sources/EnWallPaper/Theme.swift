@@ -147,6 +147,12 @@ actor ThumbLoader {
     private let cache = NSCache<NSString, NSImage>()
     private var inflight: [String: Task<NSImage?, Never>] = [:]
 
+    private init() {
+        // Roughly 100MB of decoded thumbnails; without a cost limit a long browsing session can accumulate every image it passed.
+        cache.countLimit = 300
+        cache.totalCostLimit = 100 << 20
+    }
+
     enum Prefetch { case cached, saved, failed, rateLimited(seconds: Int) }
 
     func image(_ url: URL, maxPixel: Int) async -> NSImage? {
@@ -154,42 +160,57 @@ actor ThumbLoader {
         if let hit = cache.object(forKey: key as NSString) { return hit }
         if let t = inflight[key] { return await t.value }
         let t = Task<NSImage?, Never>.detached(priority: .userInitiated) {
-            if let file = Self.diskFile(url), let src = CGImageSourceCreateWithURL(file as CFURL, nil) {
-                return Self.downsample(src, maxPixel)
+            if let file = Self.diskFile(url), FileManager.default.fileExists(atPath: file.path) {
+                if let src = CGImageSourceCreateWithURL(file as CFURL, nil), CGImageSourceGetType(src) != nil,
+                   let img = Self.downsample(src, maxPixel) { return img }
+                try? FileManager.default.removeItem(at: file)   // corrupt partial cache: fetch it again below
             }
-            guard case .data(let data) = await Self.fetch(url), let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+            guard case .file(let downloaded, let temporary) = await Self.fetch(url) else { return nil }
+            defer { if temporary { try? FileManager.default.removeItem(at: downloaded) } }
+            guard let src = CGImageSourceCreateWithURL(downloaded as CFURL, nil) else { return nil }
             Self.store(src, for: url)
             return Self.downsample(src, maxPixel)
         }
         inflight[key] = t
         let img = await t.value
         inflight[key] = nil
-        if let img { cache.setObject(img, forKey: key as NSString) }
+        if let img {
+            cache.setObject(img, forKey: key as NSString, cost: max(1, Int(img.size.width * img.size.height * 4)))
+        }
         return img
     }
 
     /// For the offline pack: put the image on disk without keeping it in memory.
     static func prefetch(_ url: URL) async -> Prefetch {
         guard let file = diskFile(url) else { return .failed }
-        if FileManager.default.fileExists(atPath: file.path) { return .cached }
+        if FileManager.default.fileExists(atPath: file.path) {
+            if let probe = CGImageSourceCreateWithURL(file as CFURL, nil), CGImageSourceGetType(probe) != nil { return .cached }
+            try? FileManager.default.removeItem(at: file)   // interrupted caches from older versions are fetched again
+        }
         switch await fetch(url) {
-        case .data(let data):
-            guard let src = CGImageSourceCreateWithData(data as CFData, nil), store(src, for: url) else { return .failed }
+        case .file(let downloaded, let temporary):
+            defer { if temporary { try? FileManager.default.removeItem(at: downloaded) } }
+            guard let src = CGImageSourceCreateWithURL(downloaded as CFURL, nil), store(src, for: url) else { return .failed }
             return .saved
         case .rateLimited(let s): return .rateLimited(seconds: s)
         case .failed: return .failed
         }
     }
 
-    enum Fetched { case data(Data), rateLimited(Int), failed }
+    enum Fetched { case file(URL, temporary: Bool), rateLimited(Int), failed }
 
+    /// Downloads straight to a file. Large original JPEGs must not occupy memory merely because the browser needs a 900px thumbnail.
     static func fetch(_ url: URL) async -> Fetched {
-        if url.isFileURL { return (try? Data(contentsOf: url)).map(Fetched.data) ?? .failed }
+        if url.isFileURL { return .file(url, temporary: false) }
         do {
-            let (data, resp) = try await WallCoreHTTP.response(url)
-            guard let http = resp as? HTTPURLResponse else { return .failed }
-            if http.statusCode == 429 { return .rateLimited(Int(http.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 60) }
-            return (200..<300).contains(http.statusCode) ? .data(data) : .failed
+            let (tmp, resp) = try await HTTP.download(for: URLRequest(url: url))
+            guard let http = resp as? HTTPURLResponse else { try? FileManager.default.removeItem(at: tmp); return .failed }
+            if http.statusCode == 429 {
+                try? FileManager.default.removeItem(at: tmp)
+                return .rateLimited(Int(http.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 60)
+            }
+            guard (200..<300).contains(http.statusCode) else { try? FileManager.default.removeItem(at: tmp); return .failed }
+            return .file(tmp, temporary: true)
         } catch let limited as HTTP.RateLimitedError {
             return .rateLimited(limited.retryAfter)
         } catch {
@@ -213,10 +234,21 @@ actor ThumbLoader {
                   kCGImageSourceCreateThumbnailFromImageAlways: true,
                   kCGImageSourceThumbnailMaxPixelSize: diskPixel,
                   kCGImageSourceCreateThumbnailWithTransform: true,
-              ] as CFDictionary),
-              let out = CGImageDestinationCreateWithURL(file as CFURL, "public.jpeg" as CFString, 1, nil) else { return false }
+              ] as CFDictionary) else { return false }
+        // Write beside the final name and move into place only after the JPEG is complete; interrupted downloads must not
+        // leave a half-written file that looks like a valid cache entry forever.
+        let tmp = file.deletingLastPathComponent().appendingPathComponent(".partial-\(UUID().uuidString).jpg")
+        guard let out = CGImageDestinationCreateWithURL(tmp as CFURL, "public.jpeg" as CFString, 1, nil) else { return false }
         CGImageDestinationAddImage(out, cg, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
-        return CGImageDestinationFinalize(out)
+        guard CGImageDestinationFinalize(out) else { try? FileManager.default.removeItem(at: tmp); return false }
+        do {
+            try? FileManager.default.removeItem(at: file)
+            try FileManager.default.moveItem(at: tmp, to: file)
+            return true
+        } catch {
+            try? FileManager.default.removeItem(at: tmp)
+            return FileManager.default.fileExists(atPath: file.path)
+        }
     }
 
     static let directory: URL? = {
@@ -235,9 +267,6 @@ actor ThumbLoader {
 }
 
 import WallCore
-enum WallCoreHTTP {
-    static func response(_ url: URL) async throws -> (Data, URLResponse) { try await HTTP.data(for: URLRequest(url: url)) }
-}
 
 struct Thumb: View {
     let url: URL?

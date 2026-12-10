@@ -103,6 +103,133 @@ func checkCatalog(args: [String]) -> Int {
 }
 
 
+func makeUpdateTestApp(at app: URL, version: String) throws {
+    try FileManager.default.createDirectory(at: app.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
+    // /usr/bin/true is a real Mach-O executable but exits immediately if the install helper's `open` launches the result.
+    try FileManager.default.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: app.appendingPathComponent("Contents/MacOS/wallcheck"))
+    let plist = """
+    <?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>
+    <key>CFBundleIdentifier</key><string>local.enwallpaper</string>
+    <key>CFBundleShortVersionString</key><string>\(version)</string>
+    <key>CFBundleExecutable</key><string>wallcheck</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    </dict></plist>
+    """
+    try plist.write(to: app.appendingPathComponent("Contents/Info.plist"), atomically: true, encoding: .utf8)
+    let sign = Process(); sign.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+    sign.arguments = ["--force", "--sign", "-", app.path]; try sign.run(); sign.waitUntilExit()
+    guard sign.terminationStatus == 0 else { throw UpdateError.installerFailed("test ad-hoc signing failed") }
+}
+
+func checkUpdate() -> Int {
+    var bad = 0
+    func check(_ ok: Bool, _ what: String) { print("   \(ok ? "✓" : "✗") \(what)"); if !ok { bad += 1 } }
+
+    check(UpdateCatalog.compareVersions("0.10.0", "0.9.9") == .orderedDescending, "numeric versions compare by component, not lexicographically")
+    check(UpdateCatalog.compareVersions("v0.2", "0.2.0") == .orderedSame, "leading v and omitted zero components compare equal")
+    check(UpdateCatalog.compareVersions("bad", "0.2.0") == nil, "non-numeric versions are rejected")
+    check(UpdateCatalog.version(fromTag: "v0.2.0") == "0.2.0", "release tags parse to versions")
+    let page = URL(string: "https://github.com/a1024053774/EnWallPaper/releases/tag/v0.2.0")!
+    check(UpdateCatalog.tag(fromReleasePageURL: page) == "v0.2.0", "release page redirect exposes the tag")
+    let html = """
+    <a href=\"/a1024053774/EnWallPaper/releases/download/v0.1.0/EnWallPaper-0.1.0.zip\">old</a>
+    <a href=\"/a1024053774/EnWallPaper/releases/download/v0.2.0/EnWallPaper-0.2.0.zip\">new</a>
+    """
+    check(UpdateCatalog.assetURL(inHTML: html, version: "0.2.0")?.absoluteString == "https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.0/EnWallPaper-0.2.0.zip",
+          "release HTML parser chooses the asset matching the tag version")
+
+    // Build a minimal signed app bundle, zip it, unpack it, and run the same validation the updater uses. This catches
+    // lost plist keys, broken unzip handling and strict-signature checks without needing a release to exist.
+    let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wallcheck-update-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: root) }
+    do {
+        let app = root.appendingPathComponent("EnWallPaper.app")
+        try makeUpdateTestApp(at: app, version: "9.9.9")
+        check(true, "test app can be ad-hoc signed")
+        try UpdateInstaller.validate(app: app, expectedVersion: "9.9.9", bundleID: "local.enwallpaper")
+        check(true, "valid signed update bundle passes validation")
+        do {
+            try UpdateInstaller.validate(app: app, expectedVersion: "9.9.8", bundleID: "local.enwallpaper")
+            check(false, "wrong update version is rejected")
+        } catch { check(true, "wrong update version is rejected") }
+        let thinApp = root.appendingPathComponent("Thin.app")
+        try makeUpdateTestApp(at: thinApp, version: "9.9.9")
+        let exe = thinApp.appendingPathComponent("Contents/MacOS/wallcheck")
+        let thinExe = root.appendingPathComponent("wallcheck-x86")
+        let extract = Process(); extract.executableURL = URL(fileURLWithPath: "/usr/bin/lipo")
+        extract.arguments = [exe.path, "-extract", "x86_64", "-output", thinExe.path]; try extract.run(); extract.waitUntilExit()
+        try FileManager.default.removeItem(at: exe)
+        try FileManager.default.moveItem(at: thinExe, to: exe)
+        do {
+            try UpdateInstaller.validate(app: thinApp, expectedVersion: "9.9.9", bundleID: "local.enwallpaper")
+            check(false, "single-architecture update is rejected")
+        } catch { check(true, "single-architecture update is rejected") }
+        let zip = root.appendingPathComponent("EnWallPaper-9.9.9.zip")
+        let zipIt = Process(); zipIt.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        zipIt.arguments = ["-c", "-k", "--keepParent", app.path, zip.path]; try zipIt.run(); zipIt.waitUntilExit()
+        check(zipIt.terminationStatus == 0, "test update zip can be created")
+        try UpdateInstaller.validateAsset(zip: zip)
+        let unpackedRoot = root.appendingPathComponent("unpacked")
+        try FileManager.default.createDirectory(at: unpackedRoot, withIntermediateDirectories: true)
+        let unpacked = try UpdateInstaller.unpack(zip: zip, into: unpackedRoot)
+        try UpdateInstaller.validate(app: unpacked, expectedVersion: "9.9.9", bundleID: "local.enwallpaper")
+        check(true, "packed update unpacks and validates")
+    } catch {
+        check(false, "update validation harness failed: \(error.localizedDescription)")
+    }
+    print("update checks complete")
+    return bad == 0 ? 0 : 1
+}
+
+/// Creates an old target and a validated new bundle, starts the real install helper, prints the test root and exits.
+/// The helper only performs the swap after this process exits; the caller can then verify the target became 9.9.9.
+func updateInstallSelfTest() -> Int {
+    let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wallcheck-install-\(UUID().uuidString)")
+    do {
+        let target = root.appendingPathComponent("target/EnWallPaper.app")
+        let update = root.appendingPathComponent("new/EnWallPaper.app")
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: update.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try makeUpdateTestApp(at: target, version: "1.0.0")
+        try makeUpdateTestApp(at: update, version: "9.9.9")
+        try UpdateInstaller.validate(app: update, expectedVersion: "9.9.9", bundleID: "local.enwallpaper")
+        try UpdateInstaller.install(validatedApp: update, target: target)
+        print(root.path)
+        fflush(stdout)
+        return 0
+    } catch {
+        print("update install self-test setup failed: \(error.localizedDescription)")
+        return 1
+    }
+}
+
+
+func checkImagePipeline() -> Int {
+    var bad = 0
+    func check(_ ok: Bool, _ what: String) { print("   \(ok ? "✓" : "✗") \(what)"); if !ok { bad += 1 } }
+    let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wallcheck-image-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: root) }
+    do {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let file = root.appendingPathComponent("large.jpg")
+        let color = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(data: nil, width: 4000, height: 3000, bitsPerComponent: 8, bytesPerRow: 4000 * 4, space: color, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { check(false, "synthetic large image context can be created"); return 1 }
+        ctx.setFillColor(NSColor.systemRed.cgColor); ctx.fill(CGRect(x: 0, y: 0, width: 4000, height: 3000))
+        guard let painted = ctx.makeImage() else { check(false, "synthetic large image can be painted"); return 1 }
+        guard let dest = CGImageDestinationCreateWithURL(file as CFURL, "public.jpeg" as CFString, 1, nil) else { check(false, "JPEG destination can be created"); return 1 }
+        CGImageDestinationAddImage(dest, painted, nil)
+        check(CGImageDestinationFinalize(dest), "synthetic large JPEG is written")
+        let small = try ImageStore.cgImage(at: file, maxPixel: 1024)
+        check(max(small.width, small.height) <= 1024, "downsampled image is bounded to output pixels (\(small.width)x\(small.height))")
+        check(abs(Double(small.width) / Double(small.height) - 4.0 / 3.0) < 0.02, "downsampling keeps the source aspect ratio")
+        let original = try ImageStore.cgImage(at: file)
+        check(original.width == 4000 && original.height == 3000, "full-size loading remains available when needed")
+    } catch {
+        check(false, "image pipeline harness failed: \(error.localizedDescription)")
+    }
+    return bad == 0 ? 0 : 1
+}
+
 func checkUserCatalog() -> Int {
     var bad = 0
     func check(_ ok: Bool, _ what: String) { print("   \(ok ? "✓" : "✗") \(what)"); if !ok { bad += 1 } }
@@ -290,6 +417,22 @@ if args.count > 2 && args[1] == "--http-test-fails" { Task {
 }; RunLoop.main.run() }
 
 if args.count > 1 && args[1] == "--usercatalog-test" { exit(Int32(checkUserCatalog())) }
+if args.count > 1 && args[1] == "--update-test" { exit(Int32(checkUpdate())) }
+if args.count > 1 && args[1] == "--update-install-self-test" { exit(Int32(updateInstallSelfTest())) }
+if args.count > 1 && args[1] == "--update-live" { Task {
+    do {
+        if let update = try await UpdateCatalog.fetchLatest() {
+            print("latest: \(update.version) tag=\(update.tag) asset=\(update.assetURL?.absoluteString ?? "none")")
+        } else {
+            print("no release yet")
+        }
+        exit(0)
+    } catch {
+        print("update live check failed: \(error.localizedDescription)")
+        exit(1)
+    }
+}; RunLoop.main.run() }
+if args.count > 1 && args[1] == "--image-test" { exit(Int32(checkImagePipeline())) }
 if args.count > 1 && args[1] == "--catalog" { exit(Int32(checkCatalog(args: args))) }
 if args.count > 1 && args[1] == "--layout" { let a = layoutCheck(), b = curatorCheck(); exit(a + b == 0 ? 0 : 1) }
 if args.count > 1 && args[1] == "--perf" { Task {

@@ -68,11 +68,15 @@ public enum Wallpaper {
     /// Renders and sets the wallpaper on the screens with these ids (`Display.id`).
     @MainActor
     public static func apply(_ art: Artwork, options: ApplyOptions, to displays: Set<String>) async throws -> ApplyResult {
+        let targetScreens = NSScreen.screens.filter { screen in screen.displayUUID.map(displays.contains) == true }
+        guard !targetScreens.isEmpty else { throw SourceError.badResponse("No selected screen is connected") }
+        // Decode no more pixels than the largest target can show. Huge museum scans otherwise cost hundreds of MB of memory.
+        let largestOutput = targetScreens.map { max($0.frame.width, $0.frame.height) * $0.backingScaleFactor }.max() ?? 2048
         let file = try await ImageStore.localFile(for: art.imageURL)
-        let image = try ImageStore.cgImage(at: file)
+        let image = try ImageStore.cgImage(at: file, maxPixel: largestOutput)
         let (caption, note) = options.position == .off ? (Caption(art), nil) : await caption(for: art, language: options.language)
         var written: [URL] = []
-        for screen in NSScreen.screens where screen.displayUUID.map(displays.contains) == true {
+        for screen in targetScreens {
             let f = screen.frame, v = screen.visibleFrame
             let canvas = Canvas(size: f.size, scale: screen.backingScaleFactor,
                                 topInset: max(f.maxY - v.maxY, 28), bottomInset: max(v.minY - f.minY, 24))

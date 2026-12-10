@@ -231,6 +231,7 @@ final class AppModel: ObservableObject {
         }
         Task { await reload() }
         OfflinePack.shared.resumeIfWanted()
+        UpdateManager.shared.start()
         // The app follows the Mac's appearance, so its effective appearance changes when the system switches.
         appearanceWatch = NSApplication.shared.observe(\.effectiveAppearance) { [weak self] _, _ in
             Task { @MainActor in self?.appearanceChanged() }
@@ -316,7 +317,10 @@ final class AppModel: ObservableObject {
             selected = items.first
         }
         do {
-            let merged = try await SourceCatalog.loadWithUserQIDs(requested, options: opts)
+            // Catalogue decoding/filtering can take tens of milliseconds even before the network; keep it off the UI actor.
+            let merged = try await Task.detached(priority: .userInitiated) {
+                try await SourceCatalog.loadWithUserQIDs(requested, options: opts)
+            }.value
             let list = merged.0
             userQIDs = requested == .masterpieces ? merged.1 : []
             guard requested == source, key == ListCache.key(source, currentOptions()) else { return }   // switched meanwhile
