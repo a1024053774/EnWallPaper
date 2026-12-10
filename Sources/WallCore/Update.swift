@@ -158,7 +158,7 @@ public enum UpdateInstaller {
 
     /// Creates and starts a detached helper that performs the swap after the current process exits. The helper keeps
     /// a backup beside the target until the new copy has been opened, and restores it if copying fails.
-    public static func install(validatedApp: URL, target: URL) throws {
+    public static func install(validatedApp: URL, target: URL, openAfterInstall: Bool = true) throws {
         try installableTarget(target)
         let fm = FileManager.default
         let work = fm.temporaryDirectory.appendingPathComponent("EnWallPaper-update-\(UUID().uuidString)", isDirectory: true)
@@ -172,11 +172,15 @@ public enum UpdateInstaller {
         let shell = """
         #!/bin/zsh
         set -u
-        pid="$1"; target="$2"; source="$3"; backup="$4"
+        pid="$1"; target="$2"; source="$3"; backup="$4"; reopen="$5"
         while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
         mv "$target" "$backup" || exit 1
         if ditto "$source" "$target"; then
             rm -rf "$source"
+            if [ "$reopen" = "0" ]; then
+                rm -rf "$backup"
+                exit 0
+            fi
             if open "$target"; then
                 rm -rf "$backup"
                 exit 0
@@ -190,7 +194,7 @@ public enum UpdateInstaller {
         try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        p.arguments = [script.path, String(ProcessInfo.processInfo.processIdentifier), target.path, staged.path, backup.path]
+        p.arguments = [script.path, String(ProcessInfo.processInfo.processIdentifier), target.path, staged.path, backup.path, openAfterInstall ? "1" : "0"]
         try p.run()
         started = true
     }

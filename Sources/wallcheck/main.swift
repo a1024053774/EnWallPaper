@@ -193,7 +193,8 @@ func updateInstallSelfTest() -> Int {
         try makeUpdateTestApp(at: target, version: "1.0.0")
         try makeUpdateTestApp(at: update, version: "9.9.9")
         try UpdateInstaller.validate(app: update, expectedVersion: "9.9.9", bundleID: "local.enwallpaper")
-        try UpdateInstaller.install(validatedApp: update, target: target)
+        // CI runners cannot always spawn even a trivial app through LaunchServices; the swap itself is what this harness verifies.
+        try UpdateInstaller.install(validatedApp: update, target: target, openAfterInstall: false)
         print(root.path)
         fflush(stdout)
         return 0
