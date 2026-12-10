@@ -12,7 +12,7 @@ internal enum LabelMaterial { Print, Rule, IvoryCard, Acrylic }
 
 internal sealed class RichText
 {
-    private readonly List<List<(string Text, TextFont Font)>> _lines = [];
+    private readonly List<List<(string Text, TextFont Font, bool SpaceBefore)>> _lines = [];
     public double Height { get; }
     private readonly double _lineHeight;
 
@@ -29,20 +29,21 @@ internal sealed class RichText
                 else tokens.Add((part, font));
             }
         }
-        var line = new List<(string Text, TextFont Font)>();
+        var line = new List<(string Text, TextFont Font, bool SpaceBefore)>();
         var lineWidth = 0.0;
         foreach (var token in tokens)
         {
             var tokenWidth = token.Font.Width(token.Text);
-            var spaceWidth = line.Count == 0 || token.Text.Length == 1 ? 0 : token.Font.Width(" ");
+            var spaceBefore = line.Count > 0 && token.Text.Length > 1;
+            var spaceWidth = spaceBefore ? token.Font.Width(" ") : 0;
             if (line.Count == 0 || lineWidth + spaceWidth + tokenWidth <= width)
             {
                 lineWidth += spaceWidth + tokenWidth;
-                line.Add(token);
+                line.Add((token.Text, token.Font, spaceBefore));
                 continue;
             }
             _lines.Add(line);
-            line = [token];
+            line = [(token.Text, token.Font, false)];
             lineWidth = tokenWidth;
             if (_lines.Count == maxLines) break;
         }
@@ -52,17 +53,20 @@ internal sealed class RichText
 
     public double HeightForLines(int count) => Math.Min(count, _lines.Count) * _lineHeight;
 
+    internal string PlainText() => string.Join((char)10, _lines.Select(line => string.Concat(line.Select(t => (t.SpaceBefore ? " " : "") + t.Text))));
+
     public void Draw(SKCanvas canvas, float x, float top, int maxLines = int.MaxValue)
     {
         var y = top;
         foreach (var line in _lines.Take(maxLines))
         {
             var cursor = x;
-            foreach (var (text, font) in line)
+            foreach (var (text, font, spaceBefore) in line)
             {
+                if (spaceBefore) cursor += (float)font.Width(" ");
                 var metrics = font.Font.Metrics;
                 canvas.DrawText(text, cursor, y - metrics.Ascent, font.Font, font.Paint);
-                cursor += (float)font.Width(text) + (float)font.Width(" ");
+                cursor += (float)font.Width(text);
             }
             y += (float)_lineHeight;
         }
