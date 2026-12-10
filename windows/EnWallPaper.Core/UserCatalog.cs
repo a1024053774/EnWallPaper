@@ -50,10 +50,8 @@ public static class UserCatalog
         {
             var text = File.ReadAllText(path);
             ValidateShape(text);
-            var file = JsonSerializer.Deserialize<Masterpieces.CatalogFile>(text, ReadOptions)
-                       ?? throw new JsonException("empty catalogue");
-            if (file.Works is null || file.Works.Any(w => w is null)) throw new JsonException("catalogue works must be objects");
-            return file;
+            return JsonSerializer.Deserialize<Masterpieces.CatalogFile>(text, ReadOptions)
+                   ?? throw new JsonException("empty catalogue");
         }
         catch (Exception ex) when (!strict && ex is not UserCatalogError)
         {
@@ -66,7 +64,17 @@ public static class UserCatalog
         if (JsonNode.Parse(text) is not JsonObject root) throw new JsonException("catalogue root must be an object");
         var worksKeys = root.Where(kv => string.Equals(kv.Key, "works", StringComparison.OrdinalIgnoreCase)).ToArray();
         if (worksKeys.Length > 1) throw new JsonException("duplicate works arrays");
-        if (worksKeys.Length == 1 && worksKeys[0].Value is not JsonArray) throw new JsonException("works must be an array");
+        if (worksKeys.Length == 0) return;
+        if (worksKeys[0].Value is not JsonArray works) throw new JsonException("works must be an array");
+        foreach (var item in works)
+        {
+            if (item is not JsonObject work) throw new JsonException("catalogue works must be objects");
+            foreach (var required in new[] { "id", "title", "image" })
+            {
+                var matches = work.Where(kv => string.Equals(kv.Key, required, StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (matches.Length != 1 || matches[0].Value is not JsonValue) throw new JsonException($"catalogue work must have one {required} field");
+            }
+        }
     }
 
     public static List<Masterpieces.Work> Works(string? directory = null)

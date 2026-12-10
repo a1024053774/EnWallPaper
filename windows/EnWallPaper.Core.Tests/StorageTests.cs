@@ -321,7 +321,6 @@ public class UserCatalogTests
         finally { Directory.Delete(dir, true); }
     }
 
-
     [Fact]
     public void EmptyTitleEntryDoesNotHideValidWorksInSameFile()
     {
@@ -347,7 +346,6 @@ public class UserCatalogTests
         finally { Directory.Delete(dir, true); }
     }
 
-
     [Fact]
     public void DuplicateWorksArraysAreRejectedBeforeAnyRemoval()
     {
@@ -367,5 +365,21 @@ public class UserCatalogTests
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void ConflictingIdFieldsRejectRewriteWithoutTouchingFile()
+    {
+        var dir = TempDir();
+        try
+        {
+            var path = Path.Combine(dir, "user-added.json");
+            const string ambiguous = """{"built":"x","works":[{"Id":"Q1","id":"Q2","title":"Ambiguous","image":"https://example.com/x.jpg"}]}""";
+            File.WriteAllText(path, ambiguous);
+            Assert.ThrowsAny<Exception>(() => UserCatalog.Remove(["Q2"], dir));
+            Assert.Equal(ambiguous, File.ReadAllText(path));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
 
 }
