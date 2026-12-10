@@ -201,8 +201,8 @@ public class UserCatalogTests
             var (arts, userQids) = Masterpieces.LoadWithUserQIDs(dir);
             Assert.Contains(userQids, q => q == added.Id);
             Assert.DoesNotContain(userQids, q => q == bundled.Id);
-            Assert.Single(arts.Where(a => a.Id == "wd:" + added.Id));
-            Assert.Single(arts.Where(a => a.Id == "wd:" + bundled.Id));
+            Assert.Single(arts, a => a.Id == "wd:" + added.Id);
+            Assert.Single(arts, a => a.Id == "wd:" + bundled.Id);
         }
         finally { Directory.Delete(dir, true); }
     }

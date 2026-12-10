@@ -988,7 +988,7 @@ internal static class LightingRenderer
         LinearEx(canvas, rect, new SKPoint(0, ceiling), new SKPoint(0, ceiling + 140 * (float)scale), [white.WithAlpha(51), white.WithAlpha(0)], [0, 1], SKBlendMode.Screen);
         LinearEx(canvas, rect, new SKPoint(0, ceiling), new SKPoint(0, rect.Bottom), [new SKColor(0,0,0,0), new SKColor(30,28,26).WithAlpha(31)], [.6f, 1], SKBlendMode.Multiply);
         using var lip = new SKPaint { Color = white.WithAlpha(217) };
-        canvas.DrawRect(0, ceiling + 6 * (float)scale, rect.Width, 3 * (float)scale, lip);
+        canvas.DrawRect(0, ceiling, rect.Width, 3 * (float)scale, lip);
     }
 
     private static void CoveLight(SKCanvas canvas, RectD wall, double scale, bool dark, float ceiling)
@@ -1000,7 +1000,7 @@ internal static class LightingRenderer
         LinearEx(canvas, rect, new SKPoint(0, ceiling), new SKPoint(0, rect.Bottom),
             [new SKColor(0,0,0,0), (dark ? new SKColor(5,5,5) : new SKColor(34,29,24)).WithAlpha((byte)(255 * (dark ? .36 : .26)))], [.4f, 1], SKBlendMode.Multiply);
         using var shadow = new SKPaint { Color = new SKColor(0, 0, 0, 64) };
-        canvas.DrawRect(0, ceiling + 5 * (float)scale, rect.Width, 2 * (float)scale, shadow);
+        canvas.DrawRect(0, ceiling + 12 * (float)scale, rect.Width, 2 * (float)scale, shadow);
         EllipseScreen(canvas, rect.MidX, ceiling + 6 * (float)scale, rect.Width * .75f, 30 * (float)scale, warm.WithAlpha(89), warm.WithAlpha(0));
     }
 

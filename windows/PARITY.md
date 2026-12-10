@@ -1,6 +1,6 @@
 # Windows / macOS 功能对照表
 
-macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`windows/port` 从 `main` 切出时的 commit）。本轮已同步 `9094bece8bb8e5a718eee40f8d2ce1729babdd66` 的应用范围和壁纸缓存变化。
+macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`windows/port` 从 `main` 切出时的 commit）。本轮已同步 `9094bece8bb8e5a718eee40f8d2ce1729babdd66` 的应用范围和壁纸缓存变化，并继续同步 `b303887b559cc5d7cb70df0e9cff7430914c032e` 的 wallart 用户目录接口。
 
 状态含义：**已完成**＝Windows 版有证据追平；**部分完成**＝已实现一部分或有未验证缺口；**计划中**＝本轮计划做；**不适用**＝本轮明确不做，附原因和以后做法。
 
@@ -73,7 +73,7 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 中文繁简转换用于 Wikidata 中文标题 | `Sources/WallCore/Sources.swift` (`simplified`) | 内置 206 字静态映射表，不加运行时依赖；加载名画目录时转换中文标题和画家名 | 已完成（目录实测 517 处繁体、241 个受影响标签；转换后映射表内繁体剩余 0，27/27 Core 测试通过） |
 | 产品页、App 图标生成、macOS 打包脚本 | `docs/`、`scripts/` | Windows 本轮不动这些共享文件；用仓库 `Resources/AppIcon-1024.png` 由 Check/SkiaSharp 生成 exe ico，托盘使用单色画框符号并跟随系统任务栏深浅 | 已完成（真实任务栏深浅 overflow 验证） |
 | 安装包、代码签名、上架商店 | — | 本轮不做；只产出 self-contained x64 zip。以后单独评估 MSIX/签名/商店 | 不适用 |
-| 用户自定义目录 / Agent 添加名画接口 | README 提及 macOS 分支设计中 | 本轮不做。等 macOS 接口合入 main 后按同一格式对齐，避免提前锁定格式 | 不适用 |
+| 用户自定义目录 / Agent 添加名画接口 | `Sources/wallart/main.swift`、`Sources/WallCore/Sources.swift` (`UserCatalog`) | 同一 `{ built, works[] }` JSON 格式、`user-added.json`、非用户文件合并规则和重复 QID 拒绝；`wallart.exe search/add/list/remove` 使用 Wikidata/Commons，无需密钥；文件锁串行化并发写入，坏文件写入前报错且不覆盖；Browse 有“自加”过滤和移除，目录变化自动刷新 | 已完成（真实双屏 UI 验证 Q19689132 添加后数秒出现在浏览、可上墙、可移除；并发添加单元测试；损坏 JSON 哈希不变） |
 
 ## 本轮验收基线
 
