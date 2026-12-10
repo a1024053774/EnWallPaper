@@ -10,12 +10,14 @@ struct EnWallPaperApp: App {
         Window("EnWallPaper", id: "main") {
             MainView()
                 .environmentObject(model)
+                .translationHook(model)
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1240, height: 800)
 
         MenuBarExtra {
-            MenuPanel().environmentObject(model)
+            // A menu-bar label is not in a window and cannot host SwiftUI's translation task; the visible panel can.
+            MenuPanel().environmentObject(model).id(model.uiLanguage).translationHook(model)
         } label: {
             Image(systemName: "photo.artframe")
         }
@@ -50,6 +52,7 @@ struct MenuPanel: View {
         .frame(width: 320)
         .background(Theme.paper)
         .foregroundStyle(Theme.ink)
+        .id(model.uiLanguage)   // localized strings live in L.lang; rebuild the panel after a language switch
     }
 
     func openMain() {

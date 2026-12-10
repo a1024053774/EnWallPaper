@@ -1,6 +1,5 @@
 # Build output
-.build/
-.build-public/
+.build*/
 build/
 .swiftpm/
 *.xcodeproj/

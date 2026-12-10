@@ -1,5 +1,4 @@
 import SwiftUI
-import Translation
 import WallCore
 
 struct BrowseView: View {
@@ -26,50 +25,101 @@ struct BrowseView: View {
             } else if model.exhibition && !model.items.isEmpty {
                 ExhibitionView()
             } else if let art = model.selected ?? model.visible.first {
-                Detail(art: art)
-                DoubleRule()
-                Strip().frame(height: 128)
+                // Measure the remaining page height and give the strip its fixed share first. Without this explicit
+                // constraint the detail article sizes its ScrollView from the ideal text height at compact window
+                // sizes, letting title text run underneath the footer button.
+                GeometryReader { geo in
+                    VStack(spacing: 0) {
+                        Detail(art: art)
+                            .frame(height: max(geo.size.height - 128, 180))
+                            .clipped()
+                        DoubleRule()
+                        Strip().frame(height: 128)
+                    }
+                }
             } else {
                 Spacer()
             }
         }
     }
 
-    /// Section title and edition note on the left, the index (filters) on the right.
+    /// Section title and edition note on the left, the index (filters) on the right. At the minimum window width the
+    /// filters move to a second row instead of crushing the newspaper masthead and the artwork area.
     var header: some View {
-        HStack(alignment: .lastTextBaseline, spacing: 22) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(L.source(model.source)).font(Theme.serif(26, weight: .bold))
-                HStack(spacing: 8) {
-                    Paren(text: "\(model.visible.count) \(L.t(model.source.group == .art ? "works" : "pictures"))")
-                    Text(L.sourceNote(model.source)).font(Theme.serif(12, italic: true)).foregroundStyle(Theme.muted)
-                    if model.visible.count > 1 {
-                        Text(L.lang == .zh ? "← → 翻阅 · ↩ 设为壁纸" : "← → browse · ↩ set as wallpaper")
-                            .font(.system(size: 10.5)).foregroundStyle(Theme.faint)
-                    }
+        ViewThatFits(in: .horizontal) {
+            headerFull.fixedSize(horizontal: true, vertical: false)
+            headerCompact
+        }
+    }
+
+    var heading: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(L.source(model.source)).font(Theme.serif(26, weight: .bold)).fixedSize()
+            HStack(spacing: 8) {
+                Paren(text: "\(model.visible.count) \(L.t(model.source.group == .art ? "works" : "pictures"))")
+                Text(L.sourceNote(model.source)).font(Theme.serif(12, italic: true)).foregroundStyle(Theme.muted).lineLimit(1)
+                if model.visible.count > 1 {
+                    Text(L.lang == .zh ? "← → 翻阅 · ↩ 设为壁纸" : "← → browse · ↩ set as wallpaper")
+                        .font(.system(size: 10.5)).foregroundStyle(Theme.faint).lineLimit(1)
                 }
             }
+        }
+    }
+
+    var modeControls: some View {
+        HStack(spacing: 12) {
+            Button(L.lang == .zh ? "版面" : "Page") { model.exhibition = false; model.showMap = false }
+                .buttonStyle(QuietButtonStyle(active: !model.exhibition && !model.showMap))
+            Button(L.lang == .zh ? "展厅" : "Galleries") { model.exhibition = true; model.showMap = false }
+                .buttonStyle(QuietButtonStyle(active: model.exhibition && !model.showMap))
+            if model.countries.count > 1 {
+                Button(L.t("map")) { model.showMap = true }.buttonStyle(QuietButtonStyle(active: model.showMap))
+            }
+        }
+    }
+
+    var refreshButton: some View {
+        Button { Task { await model.reload() } } label: { Image(systemName: "arrow.clockwise") }
+            .buttonStyle(QuietButtonStyle())
+            .help(L.t("refresh"))
+    }
+
+    var headerFull: some View {
+        HStack(alignment: .lastTextBaseline, spacing: 22) {
+            heading
             Spacer(minLength: 12)
             HStack(spacing: 12) {
-                Button(L.lang == .zh ? "版面" : "Page") { model.exhibition = false; model.showMap = false }
-                    .buttonStyle(QuietButtonStyle(active: !model.exhibition && !model.showMap))
-                Button(L.lang == .zh ? "展厅" : "Galleries") { model.exhibition = true; model.showMap = false }
-                    .buttonStyle(QuietButtonStyle(active: model.exhibition && !model.showMap))
-                if model.countries.count > 1 {
-                    Button(L.t("map")) { model.showMap = true }.buttonStyle(QuietButtonStyle(active: model.showMap))
+                modeControls
+                Rectangle().fill(Theme.hairline).frame(width: 1, height: 14)
+                if model.source == .bing {
+                    IndexMenu(title: L.t("region"), current: L.market(BingMarket.all.first { $0.id == model.bingMarket } ?? BingMarket.all[0]),
+                              options: BingMarket.all.map { ($0.id, L.market($0)) }) { if let m = $0 { model.bingMarket = m } }
+                    bingMonths
                 }
+                if model.items.count > 12 { SearchField(text: $model.query) }
+                if !model.items.isEmpty { index }
+                refreshButton
             }
-            Rectangle().fill(Theme.hairline).frame(width: 1, height: 14)
-            if model.source == .bing {
-                IndexMenu(title: L.t("region"), current: L.market(BingMarket.all.first { $0.id == model.bingMarket } ?? BingMarket.all[0]),
-                          options: BingMarket.all.map { ($0.id, L.market($0)) }) { if let m = $0 { model.bingMarket = m } }
-                bingMonths
+        }
+    }
+
+    var headerCompact: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .lastTextBaseline, spacing: 16) {
+                heading
+                Spacer(minLength: 8)
+                modeControls
+                if model.items.count > 12 { SearchField(text: $model.query) }
+                refreshButton
             }
-            if model.items.count > 12 { SearchField(text: $model.query) }
-            if !model.items.isEmpty { index }
-            Button { Task { await model.reload() } } label: { Image(systemName: "arrow.clockwise") }
-                .buttonStyle(QuietButtonStyle())
-                .help(L.t("refresh"))
+            HStack(spacing: 12) {
+                if model.source == .bing {
+                    IndexMenu(title: L.t("region"), current: L.market(BingMarket.all.first { $0.id == model.bingMarket } ?? BingMarket.all[0]),
+                              options: BingMarket.all.map { ($0.id, L.market($0)) }) { if let m = $0 { model.bingMarket = m } }
+                    bingMonths
+                }
+                if !model.items.isEmpty { index }
+            }
         }
     }
 
@@ -120,7 +170,10 @@ struct BrowseView: View {
             IndexMenu(title: L.t("genre"), current: model.genreFilter.map(L.genre) ?? L.t("all"),
                       options: genres.map { ($0.0, "\(L.genre($0.0))  (\($0.1))") }) { model.genreFilter = $0 }
         }
-        if model.eraFilter != nil || model.artistFilter != nil || model.countryFilter != nil || model.movementFilter != nil || model.genreFilter != nil || !model.query.isEmpty {
+        if model.source == .masterpieces && !model.userQIDs.isEmpty {
+            Button(L.t("userAdded")) { model.userOnly.toggle() }.buttonStyle(QuietButtonStyle(active: model.userOnly))
+        }
+        if model.eraFilter != nil || model.artistFilter != nil || model.countryFilter != nil || model.movementFilter != nil || model.genreFilter != nil || model.userOnly || !model.query.isEmpty {
             Button(L.t("clear")) { model.clearFilters() }.buttonStyle(QuietButtonStyle(active: true))
         }
     }
@@ -131,8 +184,6 @@ struct BrowseView: View {
 struct Detail: View {
     @EnvironmentObject var model: AppModel
     let art: Artwork
-    @StateObject private var caption = Box<Caption?>(nil)
-    @StateObject private var note = Box<Translator.Outcome?>(nil)
     @StateObject private var editing = Box(false)
 
     var body: some View {
@@ -143,22 +194,29 @@ struct Detail: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .id(art.id)
                     .transition(.opacity)
-                Text(figCaption).font(Theme.serif(11, italic: true)).foregroundStyle(Theme.muted).lineLimit(1)
+                Text(figCaption).font(Theme.serif(11, italic: true)).foregroundStyle(Theme.muted)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, 18).padding(.trailing, 24)
             Rectangle().fill(Theme.hairline).frame(width: 1).padding(.vertical, 18)
-            article.frame(width: 430)
+            article.frame(minWidth: 340, idealWidth: 430, maxWidth: 430)
         }
         .animation(.easeInOut(duration: 0.3), value: art.id)
-        .task(id: "\(art.hashValue)|\(model.labelLanguage.rawValue)") {   // the whole artwork: a local note edits it in place
-            caption.value = Caption(art); note.value = nil
-            let (c, n) = await Wallpaper.caption(for: art, language: model.labelLanguage)
-            caption.value = c; note.value = n
+    }
+
+    /// Browse text follows the interface language. The wall-label language is deliberately confined to the text
+    /// rendered onto the wallpaper; otherwise one detail pane mixes two language choices in the same paragraph.
+    var browseCaption: Caption {
+        var c = Caption(art)
+        if L.lang == .zh {
+            c.title = art.titleZh ?? c.title
+            c.artist = art.artistZh ?? PainterNames.zh(art.artist) ?? c.artist
         }
+        return c
     }
 
     var figCaption: String {
-        let c = caption.value ?? Caption(art)
+        let c = browseCaption
         return "\(L.t("fig")) — " + [c.title, c.date, c.credit].compactMap { $0 }.joined(separator: " · ")
     }
 
@@ -167,7 +225,7 @@ struct Detail: View {
     }
 
     var article: some View {
-        let c = caption.value ?? Caption(art)
+        let c = browseCaption
         return VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
@@ -177,7 +235,7 @@ struct Detail: View {
                     Text(c.title).font(Theme.serif(30, weight: .bold)).lineSpacing(-2).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
                         if let a = c.artist { Text(a).font(Theme.serif(13, weight: .semibold)) }
-                        if let d = c.date { Text("· \(d)").font(Theme.serif(13, italic: true)).foregroundStyle(Theme.muted) }
+                        if let d = c.date { Text((c.artist == nil ? "" : "· ") + d).font(Theme.serif(13, italic: true)).foregroundStyle(Theme.muted) }
                     }
                     InkRule(weight: 0.7).padding(.vertical, 4)
                     curatorLine
@@ -185,7 +243,6 @@ struct Detail: View {
                     if let cr = c.credit {
                         Text(cr.uppercased()).font(Theme.caps(9)).tracking(1.2).foregroundStyle(Theme.muted).padding(.top, 2)
                     }
-                    translationNote
                 }
                 .padding(.leading, 26).padding(.top, 18).padding(.bottom, 12)
             }
@@ -196,24 +253,66 @@ struct Detail: View {
                     .buttonStyle(InkButtonStyle())
                     .disabled(model.busy)
                     .keyboardShortcut(.return, modifiers: .command)
-                HStack(spacing: 16) {
-                    Button { Task { await model.step(-1) } } label: { Image(systemName: "arrow.left") }.help(L.t("previous"))
-                    Button { Task { await model.step(1) } } label: { Image(systemName: "arrow.right") }.help(L.t("next"))
-                    Spacer()
-                    if art.source == .local {
-                        Button(L.lang == .zh ? "编辑信息" : "Edit info") { editing.value = true }
-                    } else {
-                        Button(L.t("save")) { Task { await model.save(art) } }
-                    }
-                    if let page = art.pageURL { Button(L.t("openSource")) { NSWorkspace.shared.open(page) } }
-                }
-                .buttonStyle(QuietButtonStyle())
+                detailActions
+                    .buttonStyle(QuietButtonStyle())
             }
             .padding(.leading, 26).padding(.vertical, 16)
         }
         .sheet(isPresented: $editing.value) {
             NoteEditor(art: art) { n in Task { await model.saveNote(n, for: art) } }
         }
+    }
+
+
+    /// Navigation and secondary actions. The single row is used when it fits; otherwise the same actions split
+    /// into two rows inside the reserved footer instead of covering or clipping the article text.
+    var detailActions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) {
+                actionNavigation
+                Spacer()
+                actionButtons
+            }
+            VStack(alignment: .trailing, spacing: 8) {
+                HStack(spacing: 16) { actionNavigation; Spacer(); saveOrEditButton }
+                HStack(spacing: 16) { Spacer(); removeButton; openSourceButton }
+            }
+        }
+    }
+
+    var actionNavigation: some View {
+        HStack(spacing: 16) {
+            Button { Task { await model.step(-1) } } label: { Image(systemName: "arrow.left") }.help(L.t("previous"))
+            Button { Task { await model.step(1) } } label: { Image(systemName: "arrow.right") }.help(L.t("next"))
+        }
+    }
+
+    var saveOrEditButton: some View {
+        Group {
+            if art.source == .local {
+                Button(L.lang == .zh ? "编辑信息" : "Edit info") { editing.value = true }
+            } else {
+                Button(L.t("save")) { Task { await model.save(art) } }
+            }
+        }
+    }
+
+    var removeButton: some View {
+        Group {
+            if art.source == .masterpieces && model.userQIDs.contains(AppModel.qid(of: art)) {
+                Button(L.t("removeUserWork")) { Task { await model.removeUserWork(art) } }
+            }
+        }
+    }
+
+    var openSourceButton: some View {
+        Group {
+            if let page = art.pageURL { Button(L.t("openSource")) { NSWorkspace.shared.open(page) } }
+        }
+    }
+
+    var actionButtons: some View {
+        HStack(spacing: 16) { saveOrEditButton; removeButton; openSourceButton }
     }
 
     /// Wall text set as newspaper copy: a raised initial, two columns when it is long enough.
@@ -257,7 +356,7 @@ struct Detail: View {
     var factFile: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(L.t("factFile").uppercased()).font(Theme.caps(9.5)).tracking(1.6).foregroundStyle(Theme.muted)
-            ForEach([(L.t("artist"), art.artistZh.map { L.lang == .zh ? $0 : art.artist ?? $0 } ?? art.artist),
+            ForEach([(L.t("artist"), browseCaption.artist),
                      (L.t("year"), art.date), (L.t("movement"), art.movement),
                      (L.t("genre"), art.genre.map(L.genre)), (L.t("collection"), art.credit)], id: \.0) { k, v in
                 if let v {
@@ -265,6 +364,12 @@ struct Detail: View {
                         Text(k).font(Theme.serif(12)).foregroundStyle(Theme.muted).frame(width: 64, alignment: .leading)
                         Text(v).font(Theme.serif(12.5))
                     }
+                }
+            }
+            if art.source == .masterpieces && model.userQIDs.contains(AppModel.qid(of: art)) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(L.t("origin")).font(Theme.serif(12)).foregroundStyle(Theme.muted).frame(width: 64, alignment: .leading)
+                    Text(L.t("userAdded")).font(Theme.serif(12.5))
                 }
             }
         }
@@ -296,24 +401,6 @@ struct Detail: View {
         .padding(.bottom, 6)
     }
 
-    @ViewBuilder var translationNote: some View {
-        switch note.value {
-        case .needsDownload(let src):
-            HStack(spacing: 10) {
-                Text(L.t("needsDownload")).font(.system(size: 11)).foregroundStyle(Theme.muted)
-                Button(L.t("download")) {
-                    model.translationConfig = .init(source: Locale.Language(identifier: src),
-                                                    target: Locale.Language(identifier: model.labelLanguage.rawValue))
-                }
-                .buttonStyle(QuietButtonStyle(active: true))
-            }
-            .padding(.top, 10)
-        case .unsupported, .failed:
-            Text(L.t("translationUnavailable")).font(.system(size: 11)).foregroundStyle(Theme.muted).padding(.top, 10)
-        default:
-            EmptyView()
-        }
-    }
 }
 
 // MARK: - Strip
@@ -346,15 +433,21 @@ struct Strip: View {
                             .frame(width: 112)
                             .contentShape(Rectangle())
                             .onTapGesture { withAnimation(.easeOut(duration: 0.2)) { model.selected = a } }
-                            .help(a.title)
+                            .help(a.titleZh.flatMap { L.lang == .zh ? $0 : nil } ?? a.title)
                             .id(a.id)
                         }
                     }
                     .padding(.horizontal, 12).padding(.vertical, 12)
                 }
                 .scrollIndicators(.never)
+                .onAppear {
+                    if let id = model.selected?.id { proxy.scrollTo(id, anchor: .center) }
+                }
                 .onChange(of: model.selected?.id) { _, id in
                     if let id { withAnimation { proxy.scrollTo(id, anchor: .center) } }
+                }
+                .onChange(of: model.visible.count) { _, _ in
+                    if let id = model.selected?.id { withAnimation { proxy.scrollTo(id, anchor: .center) } }
                 }
             }
         }

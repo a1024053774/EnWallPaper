@@ -10,7 +10,7 @@ let settings: [SwiftSetting] = [.swiftLanguageMode(.v5)] + (localSources ? [.def
 
 let package = Package(
     name: "EnWallPaper",
-    platforms: [.macOS("26.4")],
+    platforms: [.macOS(.v14)],
     targets: [
         // Sources, caption rendering, translation: everything that is not UI.
         .target(
@@ -30,6 +30,13 @@ let package = Package(
             name: "wallcheck",
             dependencies: ["WallCore"],
             path: "Sources/wallcheck",
+            swiftSettings: settings
+        ),
+        // Command-line catalogue tool: search Wikidata and add works to the user's catalogues (packaged in the .app).
+        .executableTarget(
+            name: "wallart",
+            dependencies: ["WallCore"],
+            path: "Sources/wallart",
             swiftSettings: settings
         ),
     ]

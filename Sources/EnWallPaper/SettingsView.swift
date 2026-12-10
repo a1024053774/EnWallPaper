@@ -45,8 +45,9 @@ struct SettingsView: View {
                     Self.row(L.t("labelPosition")) {
                         PositionPicker(selection: $model.labelPosition)
                     }
-                    Self.row(L.t("labelLanguage"), note: L.t("translateNote")) {
-                        picker(selection: $model.labelLanguage, options: CaptionLanguage.allCases) { L.language($0) }
+                    Self.row(L.t("labelLanguage"), note: translationNote) {
+                        picker(selection: Binding(get: { model.effectiveLabelLanguage }, set: { model.labelLanguage = $0 }),
+                               options: translationLanguages) { L.language($0) }
                     }
                 }
                 OfflineSection()
@@ -75,6 +76,16 @@ struct SettingsView: View {
             .frame(maxWidth: 760, alignment: .leading)
         }
         .scrollIndicators(.never)
+    }
+
+    /// The Translation framework is macOS 15+: below it the menu keeps only the two modes that really work —
+    /// original text and the catalogue's own Chinese titles, which are data rather than machine translations.
+    /// The decision comes from Translator.path so the validation override sees exactly the same mode as rendering.
+    var translationLanguages: [CaptionLanguage] {
+        Translator.path() == .unsupported ? [.original, .zhHans] : CaptionLanguage.allCases
+    }
+    var translationNote: String {
+        Translator.path() == .unsupported ? L.t("translateNote14") : L.t("translateNote")
     }
 
     var nextNote: String? {
@@ -221,7 +232,8 @@ struct StylePicker: View {
     func cell<V: View>(on: Bool, name: String, help: String, @ViewBuilder _ tile: () -> V, action: @escaping () -> Void) -> some View {
         VStack(spacing: 6) {
             tile().overlay(Rectangle().stroke(Theme.ink.opacity(on ? 0.9 : 0), lineWidth: 1).padding(-3))
-            Text(name).font(.system(size: 10.5)).lineLimit(1).fixedSize()
+            Text(name).font(.system(size: 10.5)).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
+                .frame(width: 62).fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(on ? Theme.ink : Theme.muted)
         }
         .contentShape(Rectangle())
@@ -392,12 +404,12 @@ struct SizeSlider: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            if !compact { Text(L.t("small")).font(.system(size: 11)).foregroundStyle(Theme.muted) }
+            if !compact { Text(L.t("small")).font(.system(size: 11)).foregroundStyle(Theme.muted).fixedSize() }
             Slider(value: Binding(get: { live.value ?? value }, set: { live.value = $0 }), in: 0.6...1.25, step: 0.05) { editing in
                 if !editing, let v = live.value { value = v; live.value = nil }
             }
             .frame(width: compact ? 120 : 180)
-            if !compact { Text(L.t("large")).font(.system(size: 11)).foregroundStyle(Theme.muted) }
+            if !compact { Text(L.t("large")).font(.system(size: 11)).foregroundStyle(Theme.muted).fixedSize() }
             Text("\(Int(((live.value ?? value) * 100).rounded()))%").font(.system(size: 11).monospacedDigit()).frame(width: 38, alignment: .trailing)
             if !compact, (live.value ?? value) != 1 {
                 Button(L.t("reset")) { value = 1 }.buttonStyle(QuietButtonStyle(active: true))
@@ -413,9 +425,15 @@ struct Preview: View, Equatable {
 
     static func url(_ name: String) -> URL? {
         if let u = Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Previews") { return u }
-        let tree = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Resources/Previews/\(name).jpg")
-        return FileManager.default.fileExists(atPath: tree.path) ? tree : nil
+        // swift-run fallback without embedding the build machine's absolute path.
+        let relative = "Resources/Previews/\(name).jpg"
+        var dir = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+        for _ in 0..<8 {
+            let candidate = dir.appendingPathComponent(relative)
+            if FileManager.default.fileExists(atPath: candidate.path) { return candidate }
+            dir.deleteLastPathComponent()
+        }
+        return nil
     }
 
     var body: some View {

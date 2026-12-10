@@ -9,18 +9,36 @@ INSTALL=0; PUBLIC=0
 for a in "$@"; do
     case "$a" in --install) INSTALL=1 ;; --public) PUBLIC=1 ;; *) echo "unknown option $a"; exit 2 ;; esac
 done
-BUILD=(swift build -c release)
+# Universal binary: each architecture is compiled on its own --triple (works with only Command Line Tools
+# installed; no Xcode needed), then lipo merges the two slices.
+TRIPLES=(arm64-apple-macosx14.0 x86_64-apple-macosx14.0)
+BASE=.build
 if (( PUBLIC )); then
     export ENWALLPAPER_PUBLIC=1
-    BUILD+=(--build-path .build-public)   # its own build folder, so the local and public builds never share objects
+    BASE=.build-public   # its own build folder, so the local and public builds never share objects
 fi
-"${BUILD[@]}" --product EnWallPaper
-BIN="$("${BUILD[@]}" --show-bin-path)/EnWallPaper"
+for triple in "${TRIPLES[@]}"; do
+    swift build -c release --triple "$triple" --product EnWallPaper --build-path "$BASE-$triple"
+    swift build -c release --triple "$triple" --product wallart --build-path "$BASE-$triple"
+done
+BINS=(); HELPERS=()
+for triple in "${TRIPLES[@]}"; do
+    BINPATH="$(swift build -c release --triple "$triple" --product EnWallPaper --build-path "$BASE-$triple" --show-bin-path)"
+    BINS+=("$BINPATH/EnWallPaper")
+    HELPERS+=("$BINPATH/wallart")
+done
+UNIVERSAL="$BASE-universal/EnWallPaper"
+mkdir -p "$(dirname "$UNIVERSAL")"
+lipo -create "${BINS[@]}" -output "$UNIVERSAL"
+lipo -create "${HELPERS[@]}" -output "$BASE-universal/wallart"
+BIN="$UNIVERSAL"
 
 APP=build/EnWallPaper.app
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"
 cp "$BIN" "$APP/Contents/MacOS/EnWallPaper"
+# wallart: the catalogue CLI for AI assistants, at a fixed documented path inside the bundle.
+cp "$BASE-universal/wallart" "$APP/Contents/Helpers/wallart"
 [[ -f Resources/AppIcon.icns ]] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 cp -R Resources/Previews "$APP/Contents/Resources/"   # pre-rendered walls and lights for the settings previews
 cp Sources/WallCore/Resources/masterpieces.json "$APP/Contents/Resources/"
@@ -42,18 +60,19 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1.0</string>
     <key>CFBundleVersion</key><string>1</string>
-    <key>LSMinimumSystemVersion</key><string>26.4</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.lifestyle</string>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>
 PLIST
 
+codesign --force --sign - "$APP/Contents/Helpers/wallart"   # nested executables first, then the bundle
 codesign --force --sign - "$APP"
 echo "Built $APP"
 
 if (( PUBLIC )); then
-    if nm "$APP/Contents/MacOS/EnWallPaper" 2>/dev/null | grep -q LocalSource; then echo "public build still contains local sources"; exit 1; fi
+    scripts/check-public-app.zsh "$APP"
     VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")
     (cd build && rm -f "EnWallPaper-$VERSION.zip" && ditto -c -k --keepParent EnWallPaper.app "EnWallPaper-$VERSION.zip")
     echo "Zipped build/EnWallPaper-$VERSION.zip"
