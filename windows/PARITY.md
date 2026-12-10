@@ -72,6 +72,7 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 国家覆盖检查：名画全集每位画家都有国家 | `Sources/wallcheck` (`--countries`)、`Countries.swift` | `EnWallPaper.Check countries`；失败输出缺漏画家 | 已完成（本地运行：painters missing country: 0） |
 | 中文繁简转换用于 Wikidata 中文标题 | `Sources/WallCore/Sources.swift` (`simplified`) | 内置 206 字静态映射表，不加运行时依赖；加载名画目录时转换中文标题和画家名 | 已完成（目录实测 517 处繁体、241 个受影响标签；转换后映射表内繁体剩余 0，27/27 Core 测试通过） |
 | 产品页、App 图标生成、macOS 打包脚本 | `docs/`、`scripts/` | Windows 本轮不动这些共享文件；用仓库 `Resources/AppIcon-1024.png` 由 Check/SkiaSharp 生成 exe ico，托盘使用单色画框符号并跟随系统任务栏深浅 | 已完成（真实任务栏深浅 overflow 验证） |
+| Windows 自动/手动更新 | —（macOS 本轮无对应内置更新器） | GitHub Releases 无密钥源；扫描最近稳定 Release 中的 `EnWallPaper-windows-x64.zip`，跳过只有 macOS 资产的更新；设置可开关自动检查/下载和自动重启安装，手动检查始终可用；下载校验大小和可用时的 SHA-256，只保留一份 staged 更新，重启后由外部助手复制并重启（Windows 不能热替换运行中 exe） | 已完成（真实隔离安装验证：设置持久化、无 Windows 资产时 staged 更新仍可安装、重启复制/清理/重启成功；托盘普通退出无 hard error） |
 | 安装包、代码签名、上架商店 | — | 本轮不做；只产出 self-contained x64 zip。以后单独评估 MSIX/签名/商店 | 不适用 |
 | 用户自定义目录 / Agent 添加名画接口 | `Sources/wallart/main.swift`、`Sources/WallCore/Sources.swift` (`UserCatalog`) | 同一 `{ built, works[] }` JSON 格式、`user-added.json`、非用户文件合并规则和重复 QID 拒绝；`wallart.exe search/add/list/remove` 使用 Wikidata/Commons，无需密钥；文件锁串行化并发写入，坏文件写入前报错且不覆盖；Browse 有“自加”过滤和移除，目录变化自动刷新 | 已完成（真实双屏 UI 验证 Q19689132 添加后数秒出现在浏览、可上墙、可移除；并发添加单元测试；损坏 JSON 哈希不变） |
 

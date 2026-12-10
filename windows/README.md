@@ -17,6 +17,15 @@
 
 The build is unsigned. SmartScreen or another Windows security prompt may ask for confirmation on first run. The app writes settings and history under `%APPDATA%\EnWallPaper`, and caches under `%LOCALAPPDATA%\EnWallPaper`.
 
+
+### Updates
+
+Open **Settings → Updates** to control updates. Automatic checking and downloading is enabled by default; automatic restart-and-install is a separate switch and is off by default. **Check for updates** is always available manually, even when automatic updates are disabled.
+
+Windows cannot replace a running self-contained executable in place, so there is no true hot update. The app downloads the update in the background, verifies its size and GitHub SHA-256 digest when available, extracts one staged copy under `%LOCALAPPDATA%\EnWallPaper\updates`, then exits and restarts while a small helper copies the files. Install the app in a user-writable folder; a protected folder such as `Program Files` can make the copy fail. Old update zips and staged copies are removed.
+
+The keyless feed is GitHub Releases. A Windows update release must be a stable (non-draft, non-prerelease) release with an asset named exactly `EnWallPaper-windows-x64.zip`, and the app version in `EnWallPaper.App.csproj` must be increased for that release. Release tags may include prefixes such as `windows-v0.2.1`; the numeric version is compared. Because macOS releases share this repository, the checker scans recent releases for the Windows asset instead of assuming the newest release is for Windows.
+
 ### Known limitations in this port
 
 - Labels are not machine-translated offline. Works that already have Chinese metadata show it; other labels remain in the source language.
@@ -41,6 +50,15 @@ The build is unsigned. SmartScreen or another Windows security prompt may ask fo
 4. `wallart.exe` 是可选命令行工具，用来添加、列出和移除用户目录里的作品。
 
 当前构建没有代码签名，首次运行时 SmartScreen 或 Windows 安全提示可能要求确认。设置和历史写在 `%APPDATA%\EnWallPaper`，缓存写在 `%LOCALAPPDATA%\EnWallPaper`。
+
+
+### 更新
+
+在 **设置 → 更新** 里控制更新。默认自动检查并下载更新；“准备好后自动重启安装”是独立开关，默认关闭。即使关闭自动更新，也随时可以手动点 **检查更新**。
+
+Windows 不能原地替换正在运行的自包含程序，所以没有真正的热更新。应用会在后台下载更新，尽可能校验大小和 GitHub SHA-256 摘要，在 `%LOCALAPPDATA%\EnWallPaper\updates` 下只保留一份解压好的待安装副本，然后退出并由一个小助手复制文件、重新启动。请把应用安装到用户可写目录；放在 `Program Files` 这类受保护目录可能导致复制失败。旧更新 zip 和旧待安装副本会被清掉。
+
+更新源是不需要账号或密钥的 GitHub Releases。发布 Windows 更新时，必须建稳定版（非 draft、非 prerelease）Release，附带名称正好是 `EnWallPaper-windows-x64.zip` 的资产，并在 `EnWallPaper.App.csproj` 里提高应用版本号。标签可以带前缀，例如 `windows-v0.2.1`；比较其中的数字版本。因为 macOS 和 Windows 共用这个仓库，检查器会在最近 Release 里寻找 Windows 资产，而不是直接假设最新 Release 是 Windows 版。
 
 ### 当前 Windows 版的已知限制
 
