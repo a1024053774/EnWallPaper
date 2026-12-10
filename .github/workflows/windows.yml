@@ -13,7 +13,30 @@ on:
   workflow_dispatch:
 
 jobs:
+  macos-reference:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select the newest Xcode on the runner
+        run: |
+          latest=$(ls /Applications | grep -E '^Xcode_[0-9]+\.[0-9]+\.app$' | sort -t_ -k2 -rn | head -1)
+          sudo xcode-select -s "/Applications/$latest/Contents/Developer"
+          swift --version
+
+      - name: Render macOS lighting references
+        run: |
+          swift build --product wallcheck
+          .build/debug/wallcheck --styles artifacts/macos-reference
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-wallcheck-styles
+          path: artifacts/macos-reference/styles
+          retention-days: 14
+
   build-test-package:
+    needs: macos-reference
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +54,11 @@ jobs:
       - name: Build app
         run: dotnet build windows/EnWallPaper.App/EnWallPaper.App.csproj --no-restore --configuration Release -p:Platform=x64
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos-wallcheck-styles
+          path: artifacts/macos-styles
+
       - name: Render samples
         run: |
           dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- walls artifacts/check
@@ -38,6 +66,7 @@ jobs:
           dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- compare artifacts/check
           dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- layout artifacts/check
           dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- countries artifacts/check
+          dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- lamp-report artifacts/macos-styles artifacts/check artifacts/lighting-report
 
       - name: Publish self-contained x64
         run: dotnet publish windows/EnWallPaper.App/EnWallPaper.App.csproj --configuration Release -p:Platform=x64 -r win-x64 --self-contained true -o artifacts/publish
@@ -59,4 +88,10 @@ jobs:
         with:
           name: EnWallPaper-render-samples
           path: artifacts/check
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EnWallPaper-lighting-comparison
+          path: artifacts/lighting-report
           retention-days: 14

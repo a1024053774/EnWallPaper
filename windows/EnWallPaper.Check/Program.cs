@@ -216,6 +216,93 @@ static int CuratorCheck()
     return failed;
 }
 
+
+static bool LabelMasked(int x, int y, int width, int height)
+{
+    // The samples use CaptionPosition.bottomRight. Text shaping legitimately differs between CoreText and Skia,
+    // so the fixed plaque region is excluded on both sides before comparison.
+    return x >= width * .89 && y >= height * .58 && y <= height * .88;
+}
+
+static (double Ssim, double Mad) LightingMetrics(SKBitmap mac, SKBitmap win)
+{
+    if (mac.Width != win.Width || mac.Height != win.Height) throw new Exception($"size mismatch {mac.Width}x{mac.Height} vs {win.Width}x{win.Height}");
+    const double c1 = 6.5025, c2 = 58.5225;
+    double ssimSum = 0; var ssimCount = 0;
+    long absSum = 0; var absCount = 0;
+    const int block = 8;
+    for (var by = 0; by + block <= mac.Height; by += block)
+    for (var bx = 0; bx + block <= mac.Width; bx += block)
+    {
+        var count = 0;
+        var mx = new double[3]; var my = new double[3];
+        for (var y = by; y < by + block; y++)
+        for (var x = bx; x < bx + block; x++)
+        {
+            if (LabelMasked(x, y, mac.Width, mac.Height)) continue;
+            var a = mac.GetPixel(x, y); var b = win.GetPixel(x, y);
+            var av = new[] { a.Red, a.Green, a.Blue }; var bv = new[] { b.Red, b.Green, b.Blue };
+            for (var c = 0; c < 3; c++) { mx[c] += av[c]; my[c] += bv[c]; absSum += Math.Abs(av[c] - bv[c]); absCount++; }
+            count++;
+        }
+        if (count < block * block / 2) continue;
+        for (var c = 0; c < 3; c++) { mx[c] /= count; my[c] /= count; }
+        var vx = new double[3]; var vy = new double[3]; var cov = new double[3];
+        for (var y = by; y < by + block; y++)
+        for (var x = bx; x < bx + block; x++)
+        {
+            if (LabelMasked(x, y, mac.Width, mac.Height)) continue;
+            var a = mac.GetPixel(x, y); var b = win.GetPixel(x, y);
+            var av = new[] { a.Red, a.Green, a.Blue }; var bv = new[] { b.Red, b.Green, b.Blue };
+            for (var c = 0; c < 3; c++)
+            {
+                var dx = av[c] - mx[c]; var dy = bv[c] - my[c];
+                vx[c] += dx * dx; vy[c] += dy * dy; cov[c] += dx * dy;
+            }
+        }
+        for (var c = 0; c < 3; c++)
+        {
+            vx[c] /= count; vy[c] /= count; cov[c] /= count;
+            ssimSum += ((2 * mx[c] * my[c] + c1) * (2 * cov[c] + c2)) / ((mx[c] * mx[c] + my[c] * my[c] + c1) * (vx[c] + vy[c] + c2));
+            ssimCount++;
+        }
+    }
+    return (ssimSum / Math.Max(1, ssimCount), (double)absSum / Math.Max(1, absCount));
+}
+
+static int LampReport(string macDir, string winDir, string outDir)
+{
+    var pairs = Path.Combine(outDir, "pairs");
+    Directory.CreateDirectory(pairs);
+    var rows = new List<string> { "lamp,ssim,mean_absolute_difference" };
+    var failures = 0;
+    foreach (var macPath in Directory.GetFiles(macDir, "lamp-*-starry.jpg").OrderBy(x => x))
+    {
+        var name = Path.GetFileName(macPath);
+        var winPath = Path.Combine(winDir, name);
+        if (!File.Exists(winPath)) { Console.WriteLine($"missing Windows sample {name}"); failures++; continue; }
+        using var mac = SKBitmap.Decode(macPath);
+        using var win = SKBitmap.Decode(winPath);
+        var (ssim, mad) = LightingMetrics(mac, win);
+        rows.Add($"{Path.GetFileNameWithoutExtension(name)},{ssim:F4},{mad:F2}");
+        Console.WriteLine($"{name}: SSIM {ssim:F4}, MAD {mad:F2}");
+        using var pair = new SKBitmap(mac.Width * 2 + 24, mac.Height + 28, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(pair);
+        canvas.Clear(new SKColor(24, 24, 24));
+        canvas.DrawBitmap(mac, 0, 28);
+        canvas.DrawBitmap(win, 24 + mac.Width, 28);
+        using var font = new SKFont { Size = 15 };
+        using var text = new SKPaint { Color = SKColors.White, IsAntialias = true };
+        canvas.DrawText(name + "  macOS | Windows", 6, 18, font, text);
+        using var image = SKImage.FromBitmap(pair);
+        using var data = image.Encode(SKEncodedImageFormat.Jpeg, 92);
+        using var stream = File.Create(Path.Combine(pairs, name));
+        data.SaveTo(stream);
+    }
+    File.WriteAllLines(Path.Combine(outDir, "lighting-metrics.csv"), rows);
+    return failures;
+}
+
 var command = args.Length > 0 ? args[0] : "once";
 var outDir = args.Length > 1 ? args[1] : Path.Combine(Environment.CurrentDirectory, "artifacts");
 var canvas = new CanvasSpec(new SizeD(1512, 982), 1, 33, 70);
@@ -303,6 +390,11 @@ switch (command)
         WriteIco(source, Path.Combine(outDir, "tray-dark.ico"), [16, 20, 24, 32, 40, 48], tray: true, darkGlyph: false);
         Console.WriteLine(Path.Combine(outDir, "app.ico"));
         break;
+    }
+    case "lamp-report":
+    {
+        if (args.Length < 4) { Console.Error.WriteLine("usage: lamp-report <macos styles dir> <windows styles dir> <out dir>"); return 2; }
+        return LampReport(args[1], args[2], args[3]);
     }
     case "measure":
     {
