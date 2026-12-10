@@ -321,4 +321,30 @@ public class UserCatalogTests
         finally { Directory.Delete(dir, true); }
     }
 
+
+    [Fact]
+    public void EmptyTitleEntryDoesNotHideValidWorksInSameFile()
+    {
+        var dir = TempDir();
+        try
+        {
+            var valid = Work("Q99999991", "Still Visible");
+            var empty = Work("Q99999990", "");
+            var writeOptions = new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
+            var root = new System.Text.Json.Nodes.JsonObject
+            {
+                ["built"] = "2026-12-09",
+                ["works"] = new System.Text.Json.Nodes.JsonArray(
+                    System.Text.Json.JsonSerializer.SerializeToNode(valid, writeOptions),
+                    System.Text.Json.JsonSerializer.SerializeToNode(empty, writeOptions)),
+            };
+            File.WriteAllText(Path.Combine(dir, "user-added.json"), root.ToJsonString());
+            var (arts, userQids) = Masterpieces.LoadWithUserQIDs(dir);
+            Assert.Contains(userQids, q => q == valid.Id);
+            Assert.Single(arts, a => a.Id == "wd:" + valid.Id);
+            Assert.DoesNotContain(userQids, q => q == empty.Id);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
 }

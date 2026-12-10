@@ -51,8 +51,6 @@ public static class UserCatalog
             var file = JsonSerializer.Deserialize<Masterpieces.CatalogFile>(File.ReadAllText(path), ReadOptions)
                        ?? throw new JsonException("empty catalogue");
             if (file.Works is null || file.Works.Any(w => w is null)) throw new JsonException("catalogue works must be objects");
-            foreach (var work in file.Works)
-                if (string.IsNullOrWhiteSpace(work.Title)) throw UserCatalogError.EmptyTitle(work.Id);
             return file;
         }
         catch (Exception ex) when (!strict && ex is not UserCatalogError)
