@@ -52,11 +52,15 @@ public enum Wallpaper {
             if case .translated(let out) = o { c.summary = out[0] }
             return (c, o)
         }
-        let fields = [c.title, c.summary ?? ""]
-        let outcome = await Translator.shared.translate(fields.filter { !$0.isEmpty }, from: art.language, to: language.rawValue)
+        var fields: [(kind: String, text: String)] = []
+        if !c.title.isEmpty { fields.append(("title", c.title)) }
+        if let summary = c.summary, !summary.isEmpty { fields.append(("summary", summary)) }
+        guard !fields.isEmpty else { return (c, nil) }
+        let outcome = await Translator.shared.translate(fields.map(\.text), from: art.language, to: language.rawValue)
         if case .translated(let out) = outcome {
-            c.title = out[0]
-            if c.summary?.isEmpty == false { c.summary = out[1] }
+            for (field, translated) in zip(fields, out) {
+                if field.kind == "title" { c.title = translated } else { c.summary = translated }
+            }
         }
         return (c, outcome)
     }

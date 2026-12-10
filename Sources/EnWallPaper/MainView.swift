@@ -1,5 +1,8 @@
 import AppKit
 import SwiftUI
+#if canImport(Translation)
+import Translation
+#endif
 import WallCore
 
 enum Tab: String, CaseIterable { case browse, history, settings }
@@ -31,19 +34,58 @@ struct MainView: View {
         .focusEffectDisabled()
         .onAppear { keys.value = keys.value ?? NSEvent.addLocalMonitorForEvents(matching: .keyDown) { handleKey($0) } }
         .onDisappear { if let m = keys.value { NSEvent.removeMonitor(m); keys.value = nil } }
-        .translationTask(model.translationConfig) { session in
-            do {
-                try await session.prepareTranslation()
-                await model.translationReady()
-            } catch {
-                NSLog("EnWallPaper translation prepare failed: %@", String(describing: error))
-                await MainActor.run {
-                    model.translationConfig = nil
-                    model.show("\(L.t("translationUnavailable")): \(error.localizedDescription)")
-                }
-            }
-        }
         .id(model.uiLanguage)   // re-render every string when the interface language changes
+    }
+}
+
+/// A one-pixel host for SwiftUI's translation task. `TranslationSession.Configuration` contains only the language
+/// pair, so two generations of the same pair are indistinguishable to `.translationTask`; the host's `.id` therefore
+/// includes the whole request (pair + generation). Replacing the request reliably replaces this host and starts a new
+/// task without rebuilding the window or menu panel themselves.
+struct TranslationTaskHost: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .accessibilityHidden(true)
+            .translationTaskIfAvailable(model)
+            .id(model.translationConfig)
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func translationTaskIfAvailable(_ model: AppModel) -> some View {
+        if #available(macOS 15, *) {
+            self.translationTask(model.translationConfig.map {
+                TranslationSession.Configuration(source: Locale.Language(identifier: $0.source),
+                                                 target: Locale.Language(identifier: $0.target))
+            }) { session in
+                guard let request = model.translationConfig else { return }
+                // A newer generation can appear while the old one is draining. Wait for that drain's cancellation/
+                // completion instead of dropping this request; otherwise a same-pair generation would never run.
+                while !model.claimTranslationPass(request) {
+                    if Task.isCancelled || model.translationConfig != request { return }
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                }
+                if Task.isCancelled {
+                    model.abandonTranslationClaim()
+                    return
+                }
+                let result = await Translator.shared.drain(using: session, request: request)
+                await model.translationReady(request: request, result: result)
+            }
+        } else {
+            self
+        }
+    }
+
+    /// Runs SwiftUI's translation task when the model asks for it. On macOS 14 the host stays inert; see
+    /// docs/compatibility.md. The real host is a tiny background view so both the window and menu panel can carry one.
+    @ViewBuilder
+    func translationHook(_ model: AppModel) -> some View {
+        self.background(alignment: .topLeading) { TranslationTaskHost(model: model) }
     }
 }
 
@@ -114,7 +156,7 @@ struct Masthead: View {
                     Button { model.selected = c; tab = .browse } label: {
                         HStack(spacing: 6) {
                             Text(L.t("onTheWall").uppercased()).font(Theme.caps(9.5)).tracking(1.4).foregroundStyle(Theme.muted)
-                            Text(c.title).font(Theme.serif(12.5, italic: true)).lineLimit(1)
+                            Text(c.titleZh.flatMap { L.lang == .zh ? $0 : nil } ?? c.title).font(Theme.serif(12.5, italic: true)).lineLimit(1)
                         }
                     }
                     .buttonStyle(.plain)

@@ -46,7 +46,7 @@ struct InkRule: View {
     var body: some View { Rectangle().fill(Theme.ink).frame(height: weight) }
 }
 
-/// Local view state without the @State macro (its plugin ships only with full Xcode).
+/// Local view state without SwiftUI's state macro (its plugin ships only with full Xcode).
 final class Box<T>: ObservableObject {
     @Published var value: T
     init(_ v: T) { value = v }
@@ -185,9 +185,16 @@ actor ThumbLoader {
 
     static func fetch(_ url: URL) async -> Fetched {
         if url.isFileURL { return (try? Data(contentsOf: url)).map(Fetched.data) ?? .failed }
-        guard let (data, resp) = try? await WallCoreHTTP.response(url), let http = resp as? HTTPURLResponse else { return .failed }
-        if http.statusCode == 429 { return .rateLimited(Int(http.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 60) }
-        return (200..<300).contains(http.statusCode) ? .data(data) : .failed
+        do {
+            let (data, resp) = try await WallCoreHTTP.response(url)
+            guard let http = resp as? HTTPURLResponse else { return .failed }
+            if http.statusCode == 429 { return .rateLimited(Int(http.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 60) }
+            return (200..<300).contains(http.statusCode) ? .data(data) : .failed
+        } catch let limited as HTTP.RateLimitedError {
+            return .rateLimited(limited.retryAfter)
+        } catch {
+            return .failed
+        }
     }
 
     static func downsample(_ src: CGImageSource, _ maxPixel: Int) -> NSImage? {
@@ -229,7 +236,7 @@ actor ThumbLoader {
 
 import WallCore
 enum WallCoreHTTP {
-    static func response(_ url: URL) async throws -> (Data, URLResponse) { try await HTTP.session.data(from: url) }
+    static func response(_ url: URL) async throws -> (Data, URLResponse) { try await HTTP.data(for: URLRequest(url: url)) }
 }
 
 struct Thumb: View {

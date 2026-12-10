@@ -1,3 +1,8 @@
+
+#if canImport(Translation)
+import Translation
+#endif
+
 import AppKit
 import WallCore
 
@@ -6,7 +11,286 @@ import WallCore
 // to <out-dir>/<source>.jpg (fill + bottom-right) and <source>-matte.jpg (matte + top-left).
 // Also loads Bing for several markets to show the region switch returns different pictures.
 
+
+// MARK: catalogue audit
+
+func sourceTreeFile(_ relative: String) -> URL? {
+    var dir = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+    for _ in 0..<8 {
+        let candidate = dir.appendingPathComponent(relative)
+        if FileManager.default.fileExists(atPath: candidate.path) { return candidate }
+        dir.deleteLastPathComponent()
+    }
+    return nil
+}
+
+func configuredPainters() -> [String] {
+    guard let scriptURL = sourceTreeFile("scripts/build-catalog.py"), let text = try? String(contentsOf: scriptURL),
+          let start = text.range(of: "PAINTERS = \"\"\"")?.upperBound,
+          let end = text.range(of: "\"\"\"", range: start..<text.endIndex)?.lowerBound else { return [] }
+    return text[start..<end].split(separator: ";").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+}
+
+func checkCatalog(args: [String]) -> Int {
+    guard let url = sourceTreeFile("Sources/WallCore/Resources/masterpieces.json"),
+          let data = try? Data(contentsOf: url),
+          let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+          let works = root["works"] as? [[String: Any]] else {
+        print("✗ catalogue: cannot read bundled masterpieces.json")
+        return 1
+    }
+    var bad = 0
+    func check(_ ok: Bool, _ what: String) { print("   \(ok ? "✓" : "✗") \(what)"); if !ok { bad += 1 } }
+    let allowed = Set(["jpg", "jpeg", "png", "tif", "tiff", "webp"])
+    let ids = works.compactMap { $0["id"] as? String }
+    let duplicateIDs = ids.filter { id in ids.filter { $0 == id }.count > 1 }
+    check(Set(duplicateIDs).isEmpty, "no duplicate work ids (\(Set(duplicateIDs).count))")
+
+    let badExtensions = works.filter { w in
+        guard let raw = w["image"] as? String, let u = URL(string: raw) else { return true }
+        return !allowed.contains(u.pathExtension.lowercased())
+    }
+    check(badExtensions.isEmpty, "main images use jpg/jpeg/png/tif/tiff/webp (\(badExtensions.count) violations)")
+    for w in badExtensions.prefix(12) { print("      \(w["id"] ?? "?"): \(w["image"] ?? "?")") }
+
+    let painters = root["painters"] as? [String: [String: Int]] ?? [:]
+    check(!painters.isEmpty, "catalogue carries painter birth/death years for year validation")
+    var badYears: [String] = []
+    if !painters.isEmpty {
+        for w in works {
+            guard let artist = w["artist"] as? String, let year = w["year"] as? Int else { continue }
+            guard let span = painters[artist] else { badYears.append("\(w["id"] ?? "?"): missing lifespan for \(artist)"); continue }
+            if let birth = span["birth"], year < birth { badYears.append("\(w["id"] ?? "?"): \(artist) \(year) < birth \(birth)") }
+            if let death = span["death"], year > death { badYears.append("\(w["id"] ?? "?"): \(artist) \(year) > death \(death)") }
+        }
+    }
+    check(badYears.isEmpty, "work years fit painter lifespans (\(badYears.count) violations)")
+    for line in badYears.prefix(20) { print("      \(line)") }
+
+    let present = Set(works.compactMap { $0["artist"] as? String })
+    // These five are a documented empty whitelist, not a silent build failure: Wikidata/Commons currently yields no
+    // scalable whitelisted image for them under the catalogue's accepted work types. They are intentionally not
+    // backfilled in the 0.2 catalogue remediation; any other configured painter must have at least one work.
+    let allowedZero: [String: String] = [
+        "Georges Braque": "no accepted scalable public-domain image candidate in the filtered Wikidata build",
+        "Hasui Kawase": "no accepted scalable public-domain image candidate in the filtered Wikidata build",
+        "Qi Baishi": "no accepted scalable public-domain image candidate in the filtered Wikidata build",
+        "Zhang Daqian": "no accepted scalable public-domain image candidate in the filtered Wikidata build",
+        "Hilma af Klint": "no accepted scalable public-domain image candidate in the filtered Wikidata build",
+    ]
+    let zero = configuredPainters().filter { !present.contains($0) }
+    let unexpectedZero = zero.filter { allowedZero[$0] == nil }
+    check(unexpectedZero.isEmpty, "only documented zero-work painters are empty: \(zero.joined(separator: ", "))")
+    let staleWhitelist = allowedZero.keys.filter { present.contains($0) }
+    check(staleWhitelist.isEmpty, "zero-work whitelist has no stale entries (\(staleWhitelist.joined(separator: ", ")))")
+
+    if let bi = args.firstIndex(of: "--baseline"), bi + 1 < args.count,
+       let bdata = try? Data(contentsOf: URL(fileURLWithPath: args[bi + 1])),
+       let broot = (try? JSONSerialization.jsonObject(with: bdata)) as? [String: Any],
+       let baseline = broot["works"] as? [[String: Any]] {
+        let oldIDs = Set(baseline.compactMap { $0["id"] as? String }), newIDs = Set(ids)
+        print("   baseline: +\(newIDs.subtracting(oldIDs).count) added, -\(oldIDs.subtracting(newIDs).count) removed")
+        let oldCounts = Dictionary(grouping: baseline.compactMap { $0["artist"] as? String }, by: { $0 }).mapValues(\.count)
+        let newCounts = Dictionary(grouping: works.compactMap { $0["artist"] as? String }, by: { $0 }).mapValues(\.count)
+        let deltas = Set(oldCounts.keys).union(newCounts.keys).compactMap { artist -> String? in
+            let d = (newCounts[artist] ?? 0) - (oldCounts[artist] ?? 0)
+            return d == 0 ? nil : "\(artist) \(d > 0 ? "+" : "")\(d)"
+        }.sorted()
+        print("   painter deltas: \(deltas.isEmpty ? "none" : deltas.joined(separator: "; "))")
+    }
+    print("catalogue: \(works.count) works, \(present.count) painters")
+    return bad == 0 ? 0 : 1
+}
+
+
+func checkUserCatalog() -> Int {
+    var bad = 0
+    func check(_ ok: Bool, _ what: String) { print("   \(ok ? "✓" : "✗") \(what)"); if !ok { bad += 1 } }
+    let root = NSTemporaryDirectory() + "/wallcheck-usercatalog-\(UUID().uuidString)"
+    setenv("ENWALLPAPER_CATALOG_DIR", root, 1)
+    defer { try? FileManager.default.removeItem(atPath: root) }
+    func work(_ id: String, _ title: String = "Validation") -> Masterpieces.Work {
+        Masterpieces.Work(id: id, title: title, image: "https://commons.wikimedia.org/wiki/Special:FilePath/validation.jpg")
+    }
+
+    try? FileManager.default.removeItem(atPath: root)
+    try? FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
+    try? Data("{bad json".utf8).write(to: URL(fileURLWithPath: root + "/user-added.json"))
+    do { _ = try UserCatalog.add([work("Q1001")], built: "test"); check(false, "malformed managed JSON makes add fail") }
+    catch { check((try? String(contentsOfFile: root + "/user-added.json")) == "{bad json", "malformed managed JSON is preserved") }
+
+    try? FileManager.default.removeItem(atPath: root)
+    do {
+        let r = try UserCatalog.add([work("Q1001"), work("Q1001")], built: "test")
+        let count = UserCatalog.works().count
+        check(r.added == 1 && r.duplicates == ["Q1001"] && count == 1, "duplicate QIDs in one batch are added once")
+    } catch { check(false, "duplicate QIDs in one batch are added once") }
+
+    do {
+        _ = try UserCatalog.add([work("Q1002", "")], built: "test")
+        check(false, "empty titles are rejected")
+    } catch { check(true, "empty titles are rejected") }
+
+    try? FileManager.default.removeItem(atPath: root)
+    try? FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
+    chmod(root, 0o555)
+    do { _ = try UserCatalog.add([work("Q1003")], built: "test"); check(false, "read-only catalogue directory reports the write failure") }
+    catch { check(true, "read-only catalogue directory reports the write failure") }
+    chmod(root, 0o755)
+
+    try? FileManager.default.removeItem(atPath: root)
+    DispatchQueue.concurrentPerform(iterations: 2) { i in
+        _ = try? UserCatalog.add([work(i == 0 ? "Q1004" : "Q1005")], built: "test")
+    }
+    check(Set(UserCatalog.works().map(\.id)) == ["Q1004", "Q1005"], "concurrent adds both survive the catalogue lock")
+
+    // A user file repeating a bundled QID must not claim ownership of the bundled work; only the genuinely new QID is user-added.
+    try? FileManager.default.removeItem(atPath: root)
+    let genuine = Masterpieces.Work(id: "Q20268479", title: "User Genuine", image: "https://commons.wikimedia.org/wiki/Special:FilePath/validation.jpg")
+    let duplicate = Masterpieces.Work(id: "Q829270", title: "Duplicate Of Bundled", image: "https://commons.wikimedia.org/wiki/Special:FilePath/validation.jpg")
+    do {
+        _ = try UserCatalog.add([genuine], built: "test")
+        // Simulate a hand-edited/dropped user file, not a wallart add: wallart itself rightly refuses bundled duplicates.
+        var file = try JSONDecoder().decode(Masterpieces.File.self, from: Data(contentsOf: UserCatalog.managedFile))
+        file.works.append(duplicate)
+        try JSONEncoder().encode(file).write(to: UserCatalog.managedFile)
+        let (_, userQIDs) = try Masterpieces.loadWithUserQIDs()
+        check(userQIDs.contains("Q20268479") && !userQIDs.contains("Q829270"), "genuine user QIDs exclude duplicates of bundled works")
+    } catch { check(false, "genuine user QIDs exclude duplicates of bundled works") }
+
+    // Rewrites must preserve unknown catalogue metadata used by generated/imported files.
+    try? FileManager.default.removeItem(atPath: root)
+    try? FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
+    let imported = """
+    {"built":"imported","painters":{"Painter":{"birth":1800,"death":1880}},"works":[
+      {"id":"Q2001","title":"Keep One","image":"https://commons.wikimedia.org/wiki/Special:FilePath/a.jpg","rank":7},
+      {"id":"Q2002","title":"Remove Me","image":"https://commons.wikimedia.org/wiki/Special:FilePath/b.jpg","rank":8}
+    ]}
+    """
+    try? Data(imported.utf8).write(to: URL(fileURLWithPath: root + "/imported.json"))
+    do {
+        _ = try UserCatalog.remove(["Q2002"])
+        let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: root + "/imported.json"))) as? [String: Any]
+        let works = raw?["works"] as? [[String: Any]] ?? []
+        check(raw?["painters"] != nil && works.count == 1 && works[0]["rank"] as? Int == 7,
+              "remove preserves unknown painter and work metadata")
+    } catch { check(false, "remove preserves unknown painter and work metadata") }
+
+    try? FileManager.default.removeItem(atPath: root)
+    try? FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
+    let managedImport = """
+    {"built":"imported","painters":{"Painter":{"birth":1800,"death":1880}},"works":[
+      {"id":"Q2003","title":"Existing","image":"https://commons.wikimedia.org/wiki/Special:FilePath/c.jpg","rank":9}
+    ]}
+    """
+    try? Data(managedImport.utf8).write(to: URL(fileURLWithPath: root + "/user-added.json"))
+    do {
+        _ = try UserCatalog.add([work("Q2004")], built: "test")
+        let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: root + "/user-added.json"))) as? [String: Any]
+        let works = raw?["works"] as? [[String: Any]] ?? []
+        check(raw?["painters"] != nil && works.count == 2 && works[0]["rank"] as? Int == 9,
+              "add preserves unknown managed-file metadata")
+    } catch { check(false, "add preserves unknown managed-file metadata") }
+
+    print("user catalogue checks complete")
+    return bad
+}
+
 let args = CommandLine.arguments
+
+if args.count > 1 && args[1] == "--translation-test" { Task {
+    // Validates the forced closure path without relying on the quality of Apple's translation model: the session is
+    // real enough to prepare the pair, while the per-string translation function is injected and deterministic.
+    var bad = 0
+    func check(_ ok: Bool, _ what: String) { print("   \(ok ? "✓" : "✗") \(what)"); if !ok { bad += 1 } }
+    check(Translator.path(environment: [Translator.pathEnvironmentKey: "macos14"]) == .unsupported, "forced macOS 14 path is unsupported")
+    check(Translator.path(environment: [Translator.pathEnvironmentKey: "macos15"]) == .closure, "forced macOS 15–25 path is closure")
+    check(Translator.Request(source: "en", target: "zh-Hans", generation: 1) != Translator.Request(source: "en", target: "zh-Hans", generation: 2),
+          "translation requests carry pair + generation identity")
+    if #available(macOS 26, *) {
+        let source = Locale.Language(identifier: "en")
+        var target = Locale.Language(identifier: "zh-Hant")
+        var installed = false
+        for candidate in ["zh-Hant", "zh-Hans", "ja", "fr", "de"] {
+            let language = Locale.Language(identifier: candidate)
+            if await LanguageAvailability().status(from: source, to: language) == .installed { target = language; installed = true; break }
+        }
+        print("   translation pack installed for drill target: \(installed)")
+        let targetID = target.maximalIdentifier
+        let session = TranslationSession(installedSource: source, target: target)
+        let texts = (1...5).map { "validation caption \($0)" }
+        await Translator.shared.clear()
+        let first = await Translator.shared.translate(texts, from: "en", to: targetID)
+        switch first {
+        case .needsSession("en"), .needsDownload("en"): check(true, "five uncached captions are stashed for the closure path")
+        default: check(false, "five uncached captions are stashed for the closure path (got \(first))")
+        }
+        let drained = await Translator.shared.drain(using: session, request: Translator.Request(source: "en", target: targetID, generation: 1), prepare: {}) { text in
+            "翻译:" + text
+        }
+        check(drained.prepared && !drained.cancelled && drained.translated == 5 && drained.failed == 0,
+              "drain translated five stashed captions (translated=\(drained.translated), failed=\(drained.failed), skipped=\(drained.skipped))")
+        let cached = await Translator.shared.translate(texts, from: "en", to: targetID)
+        if case .translated(let out) = cached {
+            check(out == texts.map { "翻译:" + $0 }, "final captions come from the filled cache in order")
+        } else { check(false, "final captions come from the filled cache in order") }
+
+        await Translator.shared.clear()
+        _ = await Translator.shared.translate(["failing fake caption"], from: "en", to: targetID)
+        struct FakeFailure: Error {}
+        let failedDrain = await Translator.shared.drain(using: session, request: Translator.Request(source: "en", target: targetID, generation: 2), prepare: {}) { _ in
+            throw FakeFailure()
+        }
+        check(failedDrain.failed == 1 && !failedDrain.translatedAll, "failing fake translation is counted as a failure")
+        let remembered = await Translator.shared.translate(["failing fake caption"], from: "en", to: targetID)
+        if case .failed = remembered { check(true, "failure is remembered until clear()") }
+        else { check(false, "failure is remembered until clear()") }
+
+        await Translator.shared.clear()
+        _ = await Translator.shared.translate(["cancelled caption"], from: "en", to: targetID)
+        let cancelled = await Translator.shared.drain(using: session, request: Translator.Request(source: "en", target: targetID, generation: 3), prepare: {}) { _ in
+            throw CancellationError()
+        }
+        check(cancelled.cancelled && !cancelled.translatedAll, "cancellation is reported separately, not as completion")
+        let retry = await Translator.shared.drain(using: session, request: Translator.Request(source: "en", target: targetID, generation: 4), prepare: {}) { text in
+            "重试:" + text
+        }
+        check(retry.translated == 1, "cancelled caption remains stashed and can be completed later")
+    } else {
+        check(false, "translation-test requires this macOS 26 validation host")
+    }
+    exit(Int32(bad == 0 ? 0 : 1))
+}; RunLoop.main.run() }
+
+if args.count > 2 && args[1] == "--http-test" { Task {
+    // The caller supplies a local server URL. First invocation: two 429 responses then JSON. Second: persistent 429.
+    do {
+        let started = Date()
+        let value = try await HTTP.json(URL(string: args[2])!)
+        guard let root = value as? [String: Any], root["ok"] as? Bool == true else {
+            print("   ✗ HTTP retry probe returned unexpected JSON"); exit(1)
+        }
+        print(String(format: "   ✓ HTTP 429 retried and succeeded after %.2fs", Date().timeIntervalSince(started)))
+        exit(0)
+    } catch {
+        print("   ✗ HTTP retry probe failed: \(error.localizedDescription)")
+        exit(1)
+    }
+}; RunLoop.main.run() }
+if args.count > 2 && args[1] == "--http-test-fails" { Task {
+    do {
+        _ = try await HTTP.json(URL(string: args[2])!)
+        print("   ✗ persistent HTTP 429 unexpectedly succeeded")
+        exit(1)
+    } catch {
+        let ok = error.localizedDescription.contains("rate-limited")
+        print("   \(ok ? "✓" : "✗") persistent HTTP 429 explains the rate limit: \(error.localizedDescription)")
+        exit(Int32(ok ? 0 : 1))
+    }
+}; RunLoop.main.run() }
+
+if args.count > 1 && args[1] == "--usercatalog-test" { exit(Int32(checkUserCatalog())) }
+if args.count > 1 && args[1] == "--catalog" { exit(Int32(checkCatalog(args: args))) }
 if args.count > 1 && args[1] == "--layout" { let a = layoutCheck(), b = curatorCheck(); exit(a + b == 0 ? 0 : 1) }
 if args.count > 1 && args[1] == "--perf" { Task {
     // How long the browse page's per-render work takes on the biggest list.

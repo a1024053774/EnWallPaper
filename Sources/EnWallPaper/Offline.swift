@@ -46,20 +46,25 @@ final class OfflinePack: ObservableObject {
 
     private var task: Task<Void, Never>?
     private var run = 0          // a stopped run winding down must not touch the state of a newer one
-    private lazy var urls: [URL] = {
+    private var refreshedURLSignature = ""
+    /// Recomputed for every refresh/start: wallart additions must join the pack without restarting the app.
+    private func catalogURLs() -> [URL] {
         var seen = Set<URL>()
         return OfflineCatalog.artworks().compactMap { $0.thumbURL ?? $0.imageURL }.filter { seen.insert($0).inserted }
-    }()
+    }
 
-    var complete: Bool { total > 0 && done + failed >= total }
+    var complete: Bool { total > 0 && done >= total }   // failed items are retryable, not complete
 
     /// Counts what is already on disk; cheap enough to run when the settings page opens.
     func refresh() async {
-        let list = urls
+        let list = catalogURLs()
         total = list.count
         done = await Task.detached(priority: .utility) {
             list.reduce(0) { n, u in n + (ThumbLoader.diskFile(u).map { FileManager.default.fileExists(atPath: $0.path) } == true ? 1 : 0) }
         }.value
+        let signature = list.map(\.absoluteString).joined(separator: "|")
+        if !running, !refreshedURLSignature.isEmpty, signature != refreshedURLSignature { failed = 0 }
+        refreshedURLSignature = signature
         for k in CacheKind.allCases { sizes[k] = await k.size() }
     }
 
@@ -75,7 +80,7 @@ final class OfflinePack: ObservableObject {
         guard !running else { return }
         running = true; failed = 0; wanted = true
         run += 1
-        let list = urls, me = run
+        let list = catalogURLs(), me = run
         task = Task { [weak self] in
             let queue = WorkQueue(list)
             await withTaskGroup(of: Void.self) { group in
