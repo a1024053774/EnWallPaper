@@ -85,6 +85,24 @@ public static class UserCatalog
         return ids;
     }
 
+    private static JsonArray? CanonicalWorksArray(JsonObject root)
+    {
+        var matches = root.Where(kv => string.Equals(kv.Key, "works", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (matches.Length == 0) return null;
+        if (matches.Length > 1) throw new JsonException("duplicate works arrays");
+        if (matches[0].Value is not JsonArray works) throw new JsonException("works must be an array");
+        if (!string.Equals(matches[0].Key, "works", StringComparison.Ordinal)) root.Remove(matches[0].Key);
+        root["works"] = works;
+        return works;
+    }
+
+    private static string? StringProperty(JsonObject node, string name)
+    {
+        foreach (var kv in node)
+            if (string.Equals(kv.Key, name, StringComparison.OrdinalIgnoreCase)) return kv.Value?.GetValue<string>();
+        return null;
+    }
+
     /// Serialize the read-modify-write across wallart processes and the app. File locks are released by the OS
     /// even if a writer process exits, so a crashed writer cannot permanently block later additions.
     private static T Locked<T>(string directory, Func<T> body)
@@ -129,7 +147,8 @@ public static class UserCatalog
                 }
                 else root = [];
                 root["built"] = built;
-                if (root["works"] is not JsonArray works)
+                var works = CanonicalWorksArray(root);
+                if (works is null)
                 {
                     works = [];
                     root["works"] = works;
@@ -155,10 +174,10 @@ public static class UserCatalog
             foreach (var file in files)
             {
                 var root = JsonNode.Parse(File.ReadAllText(file)) as JsonObject ?? [];
-                if (root["works"] is not JsonArray works) continue;
+                if (CanonicalWorksArray(root) is not { } works) continue;
                 var before = works.Count;
                 for (var i = works.Count - 1; i >= 0; i--)
-                    if (works[i]?["id"]?.GetValue<string>() is { } id && qids.Contains(id)) works.RemoveAt(i);
+                    if (works[i] is JsonObject node && StringProperty(node, "id") is { } id && qids.Contains(id)) works.RemoveAt(i);
                 if (works.Count == before) continue;
                 if (works.Count == 0) File.Delete(file);
                 else JsonFileStore.WriteAtomic(file, root.ToJsonString(WriteOptions));

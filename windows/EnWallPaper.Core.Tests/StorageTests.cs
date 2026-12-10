@@ -292,4 +292,33 @@ public class UserCatalogTests
         finally { Directory.Delete(dir, true); }
     }
 
+    [Fact]
+    public void UppercaseWorksArrayIsCanonicalizedForAddAndRemove()
+    {
+        var dir = TempDir();
+        try
+        {
+            var old = Work("Q99999993", "Uppercase Existing");
+            var writeOptions = new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
+            var root = new System.Text.Json.Nodes.JsonObject
+            {
+                ["built"] = "old",
+                ["Works"] = new System.Text.Json.Nodes.JsonArray(System.Text.Json.JsonSerializer.SerializeToNode(old, writeOptions)),
+            };
+            File.WriteAllText(Path.Combine(dir, "user-added.json"), root.ToJsonString());
+            Assert.Single(UserCatalog.Works(dir), w => w.Id == old.Id);
+
+            var added = Work("Q99999992", "Uppercase Added");
+            Assert.Equal(1, UserCatalog.Add([added], "2026-12-09", dir).Added);
+            var rewritten = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "user-added.json")))!.AsObject();
+            Assert.False(rewritten.ContainsKey("Works"));
+            var works = rewritten["works"]!.AsArray();
+            Assert.Equal(2, works.Count);
+            Assert.Equal(1, UserCatalog.Remove([old.Id], dir));
+            Assert.DoesNotContain(UserCatalog.Works(dir), w => w.Id == old.Id);
+            Assert.Single(UserCatalog.Works(dir), w => w.Id == added.Id);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
 }
