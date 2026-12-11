@@ -201,6 +201,7 @@ public static partial class UpdateChecker
                 if (read == 0) break;
                 await output.WriteAsync(buffer.AsMemory(0, read), timeout.Token);
                 received += read;
+                if (received > MaximumAssetBytes || received > release.AssetSize) throw new SourceException($"Update download exceeded the expected size: {received} bytes");
                 progress?.Report(new UpdateDownloadProgress(received, release.AssetSize));
             }
             await output.FlushAsync(timeout.Token);
