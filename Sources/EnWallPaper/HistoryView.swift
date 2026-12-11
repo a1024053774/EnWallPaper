@@ -183,7 +183,7 @@ struct HistoryCard: View {
             Button(L.t("save")) { Task { await model.save(art) } }
             if let p = art.pageURL { Button(L.t("openSource")) { NSWorkspace.shared.open(p) } }
             Divider()
-            Button(L.lang == .zh ? "从历史中删除" : "Remove from history", role: .destructive) { model.removeHistory(entry) }
+            Button(L.lang == .zh ? "从历史中删除" : "Remove from history", role: .destructive) { Task { await model.removeHistory(entry) } }
         }
     }
 

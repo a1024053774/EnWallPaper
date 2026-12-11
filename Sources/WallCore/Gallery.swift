@@ -320,7 +320,69 @@ enum Gallery {
 
     // MARK: wall + light
 
+    /// Strictly bounded LRU for finished wall bitmaps. NSCache's cost/count limits are advisory, which is not a
+    /// strong enough memory guarantee for full-screen Retina bitmaps.
+    private final class WallCache: @unchecked Sendable {
+        struct Entry { var image: CGImage; var cost: Int }
+        private let lock = NSLock()
+        private var entries: [String: Entry] = [:]
+        private var order: [String] = []      // oldest first
+        private var bytes = 0
+        private let limit = 64 << 20
+
+        func image(for key: String) -> CGImage? {
+            lock.lock(); defer { lock.unlock() }
+            guard let hit = entries[key] else { return nil }
+            order.removeAll { $0 == key }; order.append(key)
+            return hit.image
+        }
+
+        func insert(_ image: CGImage, key: String, cost: Int) {
+            guard cost <= limit else { return }   // do not keep very large 6K/8K walls resident merely for a repaint
+            lock.lock(); defer { lock.unlock() }
+            if let old = entries.removeValue(forKey: key) {
+                bytes -= old.cost
+                order.removeAll { $0 == key }
+            }
+            while bytes + cost > limit, let oldest = order.first {
+                order.removeFirst()
+                if let old = entries.removeValue(forKey: oldest) { bytes -= old.cost }
+            }
+            entries[key] = Entry(image: image, cost: cost)
+            order.removeAll { $0 == key }; order.append(key)
+            bytes += cost
+        }
+    }
+    private static let wallCache = WallCache()
+
     static func drawWall(_ r: Recipe, light: Lighting, ctx: CGContext, bounds: CGRect, frame: CGRect, u: CGFloat) {
+        // Full-screen soft-light/overlay texture compositing is the largest matte-render cost. The wall itself is
+        // deterministic for a given palette, canvas scale and pattern, so cache the finished wall and redraw it as
+        // one bitmap. Wall colours are quantized to half-RGB-steps before rendering; the difference is below visual
+        // threshold but lets similar paintings share the expensive texture pass.
+        func q(_ v: CGFloat) -> CGFloat { (v * 512).rounded() / 512 }
+        var recipe = r
+        recipe.wall = RGB(q(r.wall.r), q(r.wall.g), q(r.wall.b))
+        let scale = max(ctx.ctm.a, 0.25)
+        let key = "\(Int((bounds.width * scale).rounded()))x\(Int((bounds.height * scale).rounded()))|\(scale)|\(q(recipe.wall.r)),\(q(recipe.wall.g)),\(q(recipe.wall.b))|\(recipe.cloud),\(recipe.grain)|\(recipe.pattern)|\(u)"
+        if let cached = wallCache.image(for: key) {
+            ctx.draw(cached, in: bounds)
+            return
+        }
+        let w = max(1, Int((bounds.width * scale).rounded())), h = max(1, Int((bounds.height * scale).rounded()))
+        guard let off = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            drawWallContent(recipe, ctx: ctx, bounds: bounds, u: u)
+            return
+        }
+        off.scaleBy(x: scale, y: scale)
+        drawWallContent(recipe, ctx: off, bounds: CGRect(origin: .zero, size: bounds.size), u: u)
+        guard let image = off.makeImage() else { return }
+        wallCache.insert(image, key: key, cost: w * h * 4)
+        ctx.draw(image, in: bounds)
+    }
+
+    private static func drawWallContent(_ r: Recipe, ctx: CGContext, bounds: CGRect, u: CGFloat) {
         ctx.setFillColor(r.wall.cg()); ctx.fill(bounds)
         pattern(r, ctx: ctx, bounds: bounds, u: u)
         ctx.saveGState()

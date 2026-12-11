@@ -28,6 +28,17 @@ public struct Canvas: Sendable {
 }
 
 public enum Composer {
+    private static let fileStampLock = NSLock()
+    private static var fileStampCounter = 0
+
+    /// Numeric because the system-wallpaper record reader recognises these files with a digits-only pattern.
+    private static func renderStamp() -> Int {
+        fileStampLock.lock()
+        fileStampCounter = (fileStampCounter + 1) % 1000
+        let counter = fileStampCounter
+        fileStampLock.unlock()
+        return Int(Date().timeIntervalSince1970 * 1_000_000) * 1000 + counter
+    }
     /// Renders the picture for one screen, with an optional wall label, and returns the file written.
     public static func render(image: CGImage, canvas: Canvas, fit: FitMode, style: GalleryStyle = .floater,
                               lighting: Lighting = .auto, scale: CGFloat = 1, caption: Caption?,
@@ -61,7 +72,7 @@ public enum Composer {
         guard let out = ctx.makeImage() else { throw CocoaError(.fileWriteUnknown) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         // A fresh name every time: macOS keeps showing the old picture when a name is reused, even when two names alternate.
-        let file = directory.appendingPathComponent("wall-\(Int(Date().timeIntervalSince1970 * 1000))-\(W)x\(H).jpg")
+        let file = directory.appendingPathComponent("wall-\(renderStamp())-\(W)x\(H).jpg")
         let rep = NSBitmapImageRep(cgImage: out)
         guard let data = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.92]) else {
             throw CocoaError(.fileWriteUnknown)

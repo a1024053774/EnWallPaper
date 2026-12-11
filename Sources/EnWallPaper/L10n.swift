@@ -13,7 +13,7 @@ enum L {
     private static let table: [String: (String, String)] = [
         "browse": ("浏览", "Browse"), "history": ("历史", "History"), "settings": ("设置", "Settings"),
         "art": ("艺术", "Art"), "photo": ("摄影", "Photography"), "local": ("本地", "Local"),
-        "setWallpaper": ("设为壁纸", "Set as Wallpaper"), "save": ("保存", "Save"), "openSource": ("打开来源", "Open Source"),
+        "setWallpaper": ("设为壁纸", "Set as Wallpaper"), "applying": ("正在设为壁纸…", "Setting Wallpaper…"), "save": ("保存", "Save"), "openSource": ("打开来源", "Open Source"),
         "refresh": ("刷新", "Refresh"), "region": ("地区", "Region"), "all": ("全部", "All"),
         "genre": ("题材", "Subject"), "movement": ("流派", "Movement"), "loading": ("正在加载", "Loading"),
         "saved": ("已保存到", "Saved to"), "applied": ("已设为壁纸", "Wallpaper set"),

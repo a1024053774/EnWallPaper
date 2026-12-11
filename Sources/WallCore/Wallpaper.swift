@@ -72,22 +72,61 @@ public enum Wallpaper {
         guard !targetScreens.isEmpty else { throw SourceError.badResponse("No selected screen is connected") }
         // Decode no more pixels than the largest target can show. Huge museum scans otherwise cost hundreds of MB of memory.
         let largestOutput = targetScreens.map { max($0.frame.width, $0.frame.height) * $0.backingScaleFactor }.max() ?? 2048
+        // Caption translation, image decoding and JPEG rendering are independent. Keep all of the expensive pixel
+        // work off the UI actor; even on a single screen the browse/menu UI stays responsive while the wallpaper renders.
+        async let captionWork: (Caption, Translator.Outcome?) = options.position == .off ? (Caption(art), nil) : caption(for: art, language: options.language)
         let file = try await ImageStore.localFile(for: art.imageURL)
-        let image = try ImageStore.cgImage(at: file, maxPixel: largestOutput)
-        let (caption, note) = options.position == .off ? (Caption(art), nil) : await caption(for: art, language: options.language)
-        var written: [URL] = []
-        for screen in targetScreens {
+        let image = try await Task.detached(priority: .userInitiated) {
+            try ImageStore.cgImage(at: file, maxPixel: largestOutput)
+        }.value
+        let (caption, note) = await captionWork
+
+        struct RenderTarget: Sendable { var index: Int; var canvas: Canvas; var key: String }
+        let renderTargets = targetScreens.enumerated().map { index, screen -> RenderTarget in
             let f = screen.frame, v = screen.visibleFrame
             let canvas = Canvas(size: f.size, scale: screen.backingScaleFactor,
                                 topInset: max(f.maxY - v.maxY, 28), bottomInset: max(v.minY - f.minY, 24))
-            let out = try Composer.render(image: image, canvas: canvas, fit: options.fit, style: options.style, lighting: options.lighting, scale: options.scale,
-                                          caption: options.position == .off ? nil : caption,
-                                          position: options.position, to: renderDirectory)
+            let key = "\(canvas.size.width)x\(canvas.size.height)|\(canvas.scale)|\(canvas.topInset)|\(canvas.bottomInset)"
+            return RenderTarget(index: index, canvas: canvas, key: key)
+        }
+        // Identical screens need one render, not one CPU-intensive full-screen render each. Different sizes render in
+        // parallel up to 4K class; very large 5K/6K bitmaps run one at a time so a multi-screen apply cannot spike
+        // hundreds of MB merely to overlap two renders.
+        var seen: Set<String> = []
+        let uniqueTargets = renderTargets.filter { seen.insert($0.key).inserted }
+        let pixels = { (t: RenderTarget) in t.canvas.size.width * t.canvas.size.height * t.canvas.scale * t.canvas.scale }
+        let parallel = uniqueTargets.count > 1 && uniqueTargets.map(pixels).max() ?? 0 <= 10_000_000
+        let renderOne = { @Sendable (target: RenderTarget) in
+            try Composer.render(image: image, canvas: target.canvas, fit: options.fit, style: options.style, lighting: options.lighting, scale: options.scale,
+                                caption: options.position == .off ? nil : caption,
+                                position: options.position, to: renderDirectory)
+        }
+        let rendered: [String: URL]
+        if parallel {
+            rendered = try await withThrowingTaskGroup(of: (String, URL).self) { group in
+                for target in uniqueTargets {
+                    group.addTask(priority: .userInitiated) { (target.key, try renderOne(target)) }
+                }
+                var out: [String: URL] = [:]
+                for try await (key, url) in group { out[key] = url }
+                return out
+            }
+        } else {
+            rendered = try await Task.detached(priority: .userInitiated) {
+                var out: [String: URL] = [:]
+                for target in uniqueTargets { out[target.key] = try renderOne(target) }
+                return out
+            }.value
+        }
+        var written: [URL] = []
+        for target in renderTargets {
+            guard let out = rendered[target.key] else { continue }
+            let screen = targetScreens[target.index]
             try NSWorkspace.shared.setDesktopImageURL(out, for: screen, options: [
                 .imageScaling: NSImageScaling.scaleProportionallyUpOrDown.rawValue,
                 .allowClipping: true,
             ])
-            written.append(out)
+            if !written.contains(out) { written.append(out) }
         }
         prune(keeping: Set(written))
         return ApplyResult(files: written, caption: caption, translationNote: note)

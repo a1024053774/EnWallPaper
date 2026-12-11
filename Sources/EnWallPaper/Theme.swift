@@ -146,6 +146,7 @@ actor ThumbLoader {
     static let diskPixel = 900
     private let cache = NSCache<NSString, NSImage>()
     private var inflight: [String: Task<NSImage?, Never>] = [:]
+    private var diskInflight: [String: Task<Prefetch, Never>] = [:]
 
     private init() {
         // Roughly 100MB of decoded thumbnails; without a cost limit a long browsing session can accumulate every image it passed.
@@ -155,33 +156,60 @@ actor ThumbLoader {
 
     enum Prefetch { case cached, saved, failed, rateLimited(seconds: Int) }
 
-    func image(_ url: URL, maxPixel: Int) async -> NSImage? {
+    func image(_ url: URL, maxPixel: Int, retryOnCorruptDisk: Bool = true) async -> NSImage? {
         let key = "\(url.absoluteString)#\(maxPixel)"
         if let hit = cache.object(forKey: key as NSString) { return hit }
         if let t = inflight[key] { return await t.value }
-        let t = Task<NSImage?, Never>.detached(priority: .userInitiated) {
-            if let file = Self.diskFile(url), FileManager.default.fileExists(atPath: file.path) {
-                if let src = CGImageSourceCreateWithURL(file as CFURL, nil), CGImageSourceGetType(src) != nil,
-                   let img = Self.downsample(src, maxPixel) { return img }
-                try? FileManager.default.removeItem(at: file)   // corrupt partial cache: fetch it again below
+
+        let file: URL
+        if url.isFileURL {
+            file = url
+        } else {
+            guard let cachedFile = Self.diskFile(url) else { return nil }
+            // Download and cache the canonical 900px JPEG once per artwork. Every size requested by grid/detail views
+            // then decodes from that file, so a visible click and speculative prefetch never start duplicate downloads.
+            switch await ensureDisk(url) {
+            case .cached, .saved: file = cachedFile
+            case .failed, .rateLimited: return nil
             }
-            guard case .file(let downloaded, let temporary) = await Self.fetch(url) else { return nil }
-            defer { if temporary { try? FileManager.default.removeItem(at: downloaded) } }
-            guard let src = CGImageSourceCreateWithURL(downloaded as CFURL, nil) else { return nil }
-            Self.store(src, for: url)
-            return Self.downsample(src, maxPixel)
+        }
+
+        let t = Task<NSImage?, Never>.detached(priority: .userInitiated) {
+            guard let src = CGImageSourceCreateWithURL(file as CFURL, nil), CGImageSourceGetType(src) != nil,
+                  let img = Self.downsample(src, maxPixel) else {
+                if !url.isFileURL { try? FileManager.default.removeItem(at: file) }   // corrupt cache: a later visible retry fetches it again
+                return nil
+            }
+            return img
         }
         inflight[key] = t
         let img = await t.value
         inflight[key] = nil
         if let img {
             cache.setObject(img, forKey: key as NSString, cost: max(1, Int(img.size.width * img.size.height * 4)))
+            return img
         }
-        return img
+        // A cache file can pass ImageIO's cheap type probe yet still fail the real downsample. The decode task has
+        // removed it above, so one recursive pass downloads it again instead of leaving the cell permanently blank.
+        if retryOnCorruptDisk, !url.isFileURL { return await image(url, maxPixel: maxPixel, retryOnCorruptDisk: false) }
+        return nil
     }
 
-    /// For the offline pack: put the image on disk without keeping it in memory.
-    static func prefetch(_ url: URL) async -> Prefetch {
+    /// For the offline pack and next-up prefetching: put the image on disk without keeping it in memory. Concurrent
+    /// callers share one download rather than treating the same URL as independent work.
+    static func prefetch(_ url: URL) async -> Prefetch { await shared.ensureDisk(url) }
+
+    private func ensureDisk(_ url: URL) async -> Prefetch {
+        let key = url.absoluteString
+        if let t = diskInflight[key] { return await t.value }
+        let t = Task<Prefetch, Never>.detached(priority: .utility) { await Self.downloadAndStore(url) }
+        diskInflight[key] = t
+        let result = await t.value
+        diskInflight[key] = nil
+        return result
+    }
+
+    private static func downloadAndStore(_ url: URL) async -> Prefetch {
         guard let file = diskFile(url) else { return .failed }
         if FileManager.default.fileExists(atPath: file.path) {
             if let probe = CGImageSourceCreateWithURL(file as CFURL, nil), CGImageSourceGetType(probe) != nil { return .cached }

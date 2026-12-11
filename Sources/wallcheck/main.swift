@@ -454,14 +454,121 @@ if args.count > 1 && args[1] == "--image-test" { exit(Int32(checkImagePipeline()
 if args.count > 1 && args[1] == "--catalog" { exit(Int32(checkCatalog(args: args))) }
 if args.count > 1 && args[1] == "--layout" { let a = layoutCheck(), b = curatorCheck(); exit(a + b == 0 ? 0 : 1) }
 if args.count > 1 && args[1] == "--perf" { Task {
-    // How long the browse page's per-render work takes on the biggest list.
-    let items = try! await SourceCatalog.load(.masterpieces, options: SourceOptions())
-    var t = Date(); for _ in 0..<5 { _ = items.map { Curator.recommend($0).style } }
-    print("curator x\(items.count): \(String(format: "%.1f", Date().timeIntervalSince(t) / 5 * 1000)) ms per pass")
-    t = Date(); for _ in 0..<5 { _ = Dictionary(grouping: items) { $0.year.map(Era.bucket) ?? 0 } }
-    print("era grouping: \(String(format: "%.1f", Date().timeIntervalSince(t) / 5 * 1000)) ms per pass")
-    t = Date(); _ = try! await SourceCatalog.load(.masterpieces, options: SourceOptions())
-    print("catalogue load: \(String(format: "%.1f", Date().timeIntervalSince(t) * 1000)) ms")
+    // Local, repeatable cost model for perceived latency. No network and no user catalogue writes: the catalogue is the
+    // bundled public one; image/render inputs are synthetic; the cache round-trip uses an encoder/decoder in memory.
+    func ms(_ start: Date, _ divisor: Double = 1) -> String { String(format: "%.2f", Date().timeIntervalSince(start) / divisor * 1000) }
+    func avg(_ label: String, iterations: Int, body: () throws -> Void) rethrows {
+        let t = Date()
+        for _ in 0..<iterations { try body() }
+        print("\(label): \(ms(t, Double(iterations))) ms avg")
+    }
+
+    func avgAsync(_ label: String, iterations: Int, body: () async throws -> Void) async rethrows {
+        let t = Date()
+        for _ in 0..<iterations { try await body() }
+        print("\(label): \(ms(t, Double(iterations))) ms avg")
+    }
+
+    do {
+        var t = Date()
+        let items = try await SourceCatalog.load(.masterpieces, options: SourceOptions())
+        print("catalogue first load + transform: \(ms(t)) ms (\(items.count) works)")
+        try await avgAsync("catalogue repeated load + transform", iterations: 3) { _ = try await SourceCatalog.load(.masterpieces, options: SourceOptions()) }
+
+        t = Date(); _ = items.map { Curator.recommend($0) }
+        print("curator first pass x\(items.count): \(ms(t)) ms")
+        avg("curator warm pass x\(items.count)", iterations: 5) { _ = items.map { Curator.recommend($0) } }
+        avg("era grouping x\(items.count)", iterations: 5) { _ = Dictionary(grouping: items) { $0.year.map(Era.bucket) ?? 0 } }
+        avg("search scan accent-insensitive", iterations: 5) {
+            _ = items.filter { a in
+                [a.title, a.titleZh, a.artist, a.artistZh].contains { $0?.range(of: "durer", options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+            }
+        }
+        var normalizedSearch: [String] = []
+        avg("build normalized search index x\(items.count)", iterations: 3) {
+            normalizedSearch = items.map { a in
+                [a.title, a.titleZh, a.artist, a.artistZh].compactMap { $0 }
+                    .map { $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).lowercased() }
+                    .joined(separator: "\n")
+            }
+        }
+        avg("search scan pre-normalized fields", iterations: 5) { _ = normalizedSearch.filter { $0.contains("durer") } }
+        try avg("artwork JSON encode x\(items.count)", iterations: 5) { _ = try JSONEncoder().encode(items) }
+        let encoded = try JSONEncoder().encode(items)
+        try avg("artwork JSON decode x\(items.count)", iterations: 5) { _ = try JSONDecoder().decode([Artwork].self, from: encoded) }
+
+        let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wallcheck-perf-\(UUID().uuidString)")
+        let keepArtifacts = ProcessInfo.processInfo.environment["ENWALLPAPER_PERF_KEEP"] != nil
+        if keepArtifacts { print("perf artifacts: \(root.path)") }
+        defer { if !keepArtifacts { try? FileManager.default.removeItem(at: root) } }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let sourceFile = root.appendingPathComponent("large.jpg")
+        let color = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(data: nil, width: 4000, height: 3000, bitsPerComponent: 8, bytesPerRow: 4000 * 4, space: color, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
+              let dest = CGImageDestinationCreateWithURL(sourceFile as CFURL, "public.jpeg" as CFString, 1, nil) else {
+            print("perf image setup failed"); exit(1)
+        }
+        ctx.setFillColor(NSColor.systemBlue.cgColor); ctx.fill(CGRect(x: 0, y: 0, width: 4000, height: 3000))
+        guard let raw = ctx.makeImage() else { print("perf image setup failed"); exit(1) }
+        CGImageDestinationAddImage(dest, raw, nil); CGImageDestinationFinalize(dest)
+
+        try avg("4000x3000 full decode", iterations: 3) { _ = try ImageStore.cgImage(at: sourceFile) }
+        try avg("4000x3000 -> 1024 thumbnail decode", iterations: 5) { _ = try ImageStore.cgImage(at: sourceFile, maxPixel: 1024) }
+        let thumb = try ImageStore.cgImage(at: sourceFile, maxPixel: 1024)
+        let thumbFile = root.appendingPathComponent("thumb.jpg")
+        guard let thumbOut = CGImageDestinationCreateWithURL(thumbFile as CFURL, "public.jpeg" as CFString, 1, nil) else { print("perf thumb setup failed"); exit(1) }
+        CGImageDestinationAddImage(thumbOut, thumb, nil); CGImageDestinationFinalize(thumbOut)
+        try avg("cached 1024 thumbnail decode", iterations: 5) { _ = try ImageStore.cgImage(at: thumbFile) }
+
+        let canvas = Canvas(size: CGSize(width: 1512, height: 982), scale: 2, topInset: 33, bottomInset: 70)
+        let caption = Caption(items[0])
+        try avg("wallpaper fill render 3024x1964", iterations: 3) {
+            _ = try Composer.render(image: thumb, canvas: canvas, fit: .fill, caption: caption, position: .bottomRight, to: root)
+        }
+        t = Date()
+        _ = try Composer.render(image: thumb, canvas: canvas, fit: .matte, caption: caption, position: .bottomRight, to: root)
+        print("wallpaper matte render 3024x1964 cold: \(ms(t)) ms")
+        try avg("wallpaper matte render 3024x1964 warm", iterations: 3) {
+            _ = try Composer.render(image: thumb, canvas: canvas, fit: .matte, caption: caption, position: .bottomRight, to: root)
+        }
+        // A cache-miss measurement without cold-start noise: static texture tables are already warm, while rotating
+        // several differently coloured paintings keeps the strictly bounded wall cache from reusing the same bitmap.
+        var paletteImages: [CGImage] = []
+        for (red, green, blue) in [(0.75, 0.15, 0.10), (0.08, 0.42, 0.18), (0.35, 0.12, 0.55), (0.55, 0.32, 0.10)] {
+            guard let c = CGContext(data: nil, width: 1024, height: 768, bitsPerComponent: 8, bytesPerRow: 1024 * 4,
+                                    space: color, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { continue }
+            c.setFillColor(CGColor(red: red, green: green, blue: blue, alpha: 1)); c.fill(CGRect(x: 0, y: 0, width: 1024, height: 768))
+            if let img = c.makeImage() { paletteImages.append(img) }
+        }
+        var missIndex = 0
+        try avg("wallpaper matte render 3024x1964 cache-miss", iterations: 4) {
+            missIndex += 1
+            let img = paletteImages.isEmpty ? thumb : paletteImages[missIndex % paletteImages.count]
+            _ = try Composer.render(image: img, canvas: canvas, fit: .matte, caption: caption, position: .bottomRight, to: root)
+        }
+        try avg("wallpaper matte render cache-miss, lighting off", iterations: 4) {
+            missIndex += 1
+            let img = paletteImages.isEmpty ? thumb : paletteImages[missIndex % paletteImages.count]
+            _ = try Composer.render(image: img, canvas: canvas, fit: .matte, lighting: .off, caption: caption, position: .bottomRight, to: root)
+        }
+        try avg("wallpaper matte render cache-miss, no lighting/caption", iterations: 4) {
+            missIndex += 1
+            let img = paletteImages.isEmpty ? thumb : paletteImages[missIndex % paletteImages.count]
+            _ = try Composer.render(image: img, canvas: canvas, fit: .matte, lighting: .off, caption: nil, position: .off, to: root)
+        }
+        try avg("wallpaper matte render, lighting off", iterations: 3) {
+            _ = try Composer.render(image: thumb, canvas: canvas, fit: .matte, lighting: .off, caption: caption, position: .bottomRight, to: root)
+        }
+        try avg("wallpaper matte render, no caption", iterations: 3) {
+            _ = try Composer.render(image: thumb, canvas: canvas, fit: .matte, caption: nil, position: .off, to: root)
+        }
+        try avg("wallpaper matte base (lighting off, no caption)", iterations: 3) {
+            _ = try Composer.render(image: thumb, canvas: canvas, fit: .matte, lighting: .off, caption: nil, position: .off, to: root)
+        }
+    } catch {
+        print("perf benchmark failed: \(error.localizedDescription)")
+        exit(1)
+    }
     exit(0)
 }; RunLoop.main.run() }
 if args.count > 1 && args[1] == "--countries" { Task {

@@ -202,14 +202,22 @@ struct Toast: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         if let t = model.toast {
-            Text(t)
-                .font(Theme.serif(12.5))
-                .foregroundStyle(Theme.paper)
-                .padding(.horizontal, 16).padding(.vertical, 9)
-                .background(Theme.ink)
-                .padding(.bottom, 22)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .animation(.spring(duration: 0.35), value: model.toast)
+            HStack(spacing: 7) {
+                if model.positiveToast {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .transition(.scale(scale: 0.55).combined(with: .opacity))   // impact frame: one clear confirmation beat
+                }
+                Text(t)
+            }
+            .font(Theme.serif(12.5))
+            .foregroundStyle(Theme.paper)
+            .padding(.horizontal, 16).padding(.vertical, 9)
+            .background(Theme.ink)
+            .padding(.bottom, 22)
+            .id(model.toastID)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .animation(.spring(duration: 0.35), value: model.toastID)
         }
     }
 }
