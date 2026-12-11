@@ -9,6 +9,7 @@ public static class ThumbStore
     public const int DiskPixel = 900;
     private static readonly ConcurrentDictionary<string, Lazy<Task<string?>>> Inflight = new(StringComparer.Ordinal);
     private static readonly SemaphoreSlim DownloadGate = new(4, 4);
+    private static int _sincePrune;
 
     public static string PathFor(Uri url)
     {
@@ -52,6 +53,36 @@ public static class ThumbStore
         return AwaitAndRemove(key, lazy);
     }
 
+
+    /// Thumbnails are small but user catalogues can grow without a natural end. Keep the cache bounded; the most
+    /// recent entries survive so active browsing and a partially completed offline pack are not pulled out underfoot.
+    private static void PruneIfDue()
+    {
+        if (Interlocked.Increment(ref _sincePrune) < 25) return;
+        Interlocked.Exchange(ref _sincePrune, 0);
+        try
+        {
+            if (!Directory.Exists(AppPaths.Thumbs)) return;
+            const long maximumBytes = 512L << 20;
+            const int maximumCount = 3000;
+            var files = Directory.EnumerateFiles(AppPaths.Thumbs, "*.jpg")
+                .Select(f => (File: f, Size: new FileInfo(f).Length, Modified: File.GetLastWriteTimeUtc(f)))
+                .OrderByDescending(f => f.Modified)
+                .ToArray();
+            long total = 0;
+            for (var i = 0; i < files.Length; i++)
+            {
+                var f = files[i];
+                if (i >= 10 && (i >= maximumCount || total + f.Size > maximumBytes))
+                {
+                    try { File.Delete(f.File); } catch { }
+                }
+                else total += f.Size;
+            }
+        }
+        catch { }
+    }
+
     private static async Task<string?> AwaitAndRemove(string key, Lazy<Task<string?>> lazy)
     {
         try { return await lazy.Value; }
@@ -73,6 +104,7 @@ public static class ThumbStore
             await using (var output = new FileStream(jpegTemp, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true))
                 data.SaveTo(output);
             AtomicFiles.MoveIntoPlace(jpegTemp, path);
+            PruneIfDue();
             return path;
         }
         catch (OperationCanceledException) { throw; }

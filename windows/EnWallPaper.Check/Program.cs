@@ -180,6 +180,19 @@ async Task<int> Bench(string outDir)
     {
         var count = catalogue.Count(a => PainterNames.RemoveDiacritics(string.Join(' ', a.Title, a.TitleZh, a.Artist, a.ArtistZh, a.Movement, a.Date)).ToLowerInvariant().Contains(normalizedQuery));
         if (count < 0) throw new Exception("unreachable");
+    }, 10):F1} ms per unindexed keystroke scan");
+    var searchIndex = new Dictionary<Artwork, string>(catalogue.Count);
+    var indexMs = TimeMs(() =>
+    {
+        searchIndex.Clear();
+        foreach (var art in catalogue)
+            searchIndex[art] = PainterNames.RemoveDiacritics(string.Join(' ', art.Title, art.TitleZh, art.Artist, art.ArtistZh, art.Movement, art.Date)).ToLowerInvariant();
+    }, 3);
+    Console.WriteLine($"browse search index build: {indexMs:F1} ms once in background");
+    Console.WriteLine($"browse indexed search scan x{catalogue.Count}: {TimeMs(() =>
+    {
+        var count = catalogue.Count(a => searchIndex[a].Contains(normalizedQuery));
+        if (count < 0) throw new Exception("unreachable");
     }, 10):F1} ms per keystroke scan");
 
     var largePath = SyntheticLargeJpeg(outDir);

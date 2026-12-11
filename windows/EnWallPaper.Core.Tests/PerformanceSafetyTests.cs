@@ -105,14 +105,22 @@ public class PerformanceSafetyTests : IDisposable
         try
         {
             var url = new Uri($"http://127.0.0.1:{port}/large.jpg");
-            var first = await ThumbStore.EnsureAsync(url);
+            var firstTask = ThumbStore.EnsureAsync(url);
+            var secondTask = ThumbStore.EnsureAsync(url);
+            var first = await firstTask;
+            var second = await secondTask;
             Assert.NotNull(first);
             Assert.EndsWith(".jpg", first);
+            Assert.Equal(first, second);
             using var thumb = SKBitmap.Decode(first!);
             Assert.True(Math.Max(thumb.Width, thumb.Height) <= ThumbStore.DiskPixel);
-            var second = await ThumbStore.EnsureAsync(url);
-            Assert.Equal(first, second);
             Assert.Equal(1, Volatile.Read(ref requests));
+
+            var art = new Artwork { Id = "test", Source = SourceID.Local, Title = "test", ImageUrl = url };
+            var originalA = ImageStore.LocalFileAsync(art);
+            var originalB = ImageStore.LocalFileAsync(art);
+            Assert.Equal(await originalA, await originalB);
+            Assert.Equal(2, Volatile.Read(ref requests));
         }
         finally
         {

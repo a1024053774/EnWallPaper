@@ -239,7 +239,16 @@ public sealed partial class BrowsePage : Page
 
     private async Task ApplySelected()
     {
-        if (ItemsList.SelectedItem is ArtworkItem item && Application.Current is App app && app.Main != null)
-            await app.Main.ApplyArtworkAsync(item.Art);
+        if (ItemsList.SelectedItem is not ArtworkItem item || Application.Current is not App app || app.Main == null) return;
+        // Optimistic UI: the control acknowledges the click immediately; the wallpaper/status rolls back to an error
+        // if the network or render fails instead of waiting silently for those operations first.
+        ApplyButton.IsEnabled = false;
+        ApplyButton.Content = L10n.T("downloadingAndHanging");
+        try { await app.Main.ApplyArtworkAsync(item.Art); }
+        finally
+        {
+            ApplyButton.Content = L10n.T("setWallpaper");
+            ApplyButton.IsEnabled = true;
+        }
     }
 }
