@@ -124,4 +124,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = '${{ github.ref_name }}'
-          gh release create $tag artifacts/EnWallPaper-windows-x64.zip --verify-tag --title "EnWallPaper Windows $tag" --notes "Portable self-contained Windows x64 build. See windows/README.md for install, system requirements, and update behavior."
+          gh release create $tag artifacts/EnWallPaper-windows-x64.zip --repo '${{ github.repository }}' --verify-tag --title "EnWallPaper Windows $tag" --notes "Portable self-contained Windows x64 build. See windows/README.md for install, system requirements, and update behavior.`n`n便携自包含 Windows x64 构建。安装、系统要求和更新行为见 windows/README.md。"
