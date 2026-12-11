@@ -194,7 +194,7 @@ public static class L10n
         ["centuryLong"] = ("{0} 世纪", "{0}th century"),
         ["roomNumber"] = ("第 {0} 展厅", "ROOM {0}"),
         ["curatorChoice"] = ("{0} · 策展选择", "{0} · CURATOR"),
-        ["appliedToMonitors"] = ("已设置到 {0} 块显示器。", "Applied to {0} monitor(s)"),
+        ["appliedToMonitors"] = ("✓ 已设置到 {0} 块显示器。", "✓ Applied to {0} monitor(s)"),
         ["updatedMonitors"] = ("已更新 {0} 块显示器。", "Updated {0} monitor(s)"),
         ["offlinePackStatus"] = ("离线包：{0}/{1}，失败 {2}", "Offline pack: {0}/{1}, failed {2}"),
         ["downloadingSuffix"] = ("，下载中", ", downloading"),
@@ -263,6 +263,7 @@ public static class L10n
         ["updateNoStaged"] = ("没有已准备好的更新", "No prepared update"),
         ["updateArchiveIncomplete"] = ("更新包不完整", "The update archive is incomplete"),
         ["updateInstallFolderInvalid"] = ("当前安装目录没有 EnWallPaper.App.exe", "The current install folder does not contain EnWallPaper.App.exe"),
+        ["updateInstallFolderNotWritable"] = ("当前安装目录不可写，无法替换旧版本", "The current install folder is not writable, so the old version cannot be replaced"),
         ["updateArchiveUnsafe"] = ("更新包里有不安全的路径", "The update archive contains an unsafe path"),
         ["yesterday"] = ("昨天", "Yesterday"),
     };

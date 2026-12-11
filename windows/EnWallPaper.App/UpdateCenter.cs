@@ -149,9 +149,9 @@ public sealed class UpdateCenter
             Directory.CreateDirectory(stagePath);
             try
             {
-                ExtractZipSafely(zipPath, stagePath);
-                if (!File.Exists(Path.Combine(stagePath, "EnWallPaper.App.exe")) || !File.Exists(Path.Combine(stagePath, "wallart.exe")))
-                    throw new InvalidOperationException(L10n.T("updateArchiveIncomplete"));
+                try { UpdatePackage.ExtractWindowsPortable(zipPath, stagePath); }
+                catch (InvalidOperationException ex) when (ex.Message.Contains("incomplete")) { throw new InvalidOperationException(L10n.T("updateArchiveIncomplete"), ex); }
+                catch (InvalidOperationException ex) { throw new InvalidOperationException(L10n.T("updateArchiveUnsafe"), ex); }
             }
             catch
             {
@@ -191,6 +191,7 @@ public sealed class UpdateCenter
             var installDirectory = Path.GetFullPath(AppContext.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             var exe = Path.Combine(installDirectory, "EnWallPaper.App.exe");
             if (!File.Exists(exe)) throw new InvalidOperationException(L10n.T("updateInstallFolderInvalid"));
+            EnsureInstallLocationWritable(installDirectory);
             var script = WriteApplyScript(staged.DirectoryPath, installDirectory);
             Process.Start(new ProcessStartInfo
             {
@@ -267,20 +268,6 @@ public sealed class UpdateCenter
         catch { }
     }
 
-    private static void ExtractZipSafely(string zipPath, string stagePath)
-    {
-        var root = Path.GetFullPath(stagePath);
-        using var archive = ZipFile.OpenRead(zipPath);
-        foreach (var entry in archive.Entries)
-        {
-            var destination = Path.GetFullPath(Path.Combine(root, entry.FullName));
-            if (!destination.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(destination, root, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException(L10n.T("updateArchiveUnsafe"));
-        }
-        archive.ExtractToDirectory(stagePath);
-    }
-
     private static void CleanupOldDownloads(string keepStagePath)
     {
         try
@@ -293,6 +280,30 @@ public sealed class UpdateCenter
         catch { }
     }
 
+    /// Replacing the portable install renames its directory within the parent. Probe that exact permission before
+    /// downloading/restarting rather than discovering after the old app has been moved aside.
+    private static void EnsureInstallLocationWritable(string installDirectory)
+    {
+        var parent = Directory.GetParent(installDirectory)?.FullName;
+        if (parent == null) throw new InvalidOperationException(L10n.T("updateInstallFolderNotWritable"));
+        var probe = Path.Combine(parent, ".enwallpaper-write-" + Guid.NewGuid().ToString("N"));
+        var renamed = probe + "-moved";
+        try
+        {
+            Directory.CreateDirectory(probe);
+            Directory.Move(probe, renamed);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new InvalidOperationException(L10n.T("updateInstallFolderNotWritable"), ex);
+        }
+        finally
+        {
+            try { if (Directory.Exists(probe)) Directory.Delete(probe, true); } catch { }
+            try { if (Directory.Exists(renamed)) Directory.Delete(renamed, true); } catch { }
+        }
+    }
+
     private static string WriteApplyScript(string stagePath, string installDirectory)
     {
         Directory.CreateDirectory(UpdateDirectory);
@@ -301,6 +312,7 @@ public sealed class UpdateCenter
 $processId = {{Environment.ProcessId}}
 $source = {{Q(Path.GetFullPath(stagePath))}}
 $destination = {{Q(installDirectory)}}
+$backup = {{Q(installDirectory + ".backup-" + Guid.NewGuid().ToString("N"))}}
 $log = {{Q(Path.Combine(UpdateDirectory, "apply.log"))}}
 try {
     $deadline = (Get-Date).AddMinutes(2)
@@ -308,10 +320,21 @@ try {
         if ((Get-Date) -gt $deadline) { throw "Timed out waiting for EnWallPaper to exit" }
         Start-Sleep -Milliseconds 500
     }
-    Copy-Item -Path (Join-Path $source '*') -Destination $destination -Recurse -Force -ErrorAction Stop
-    Start-Process -FilePath (Join-Path $destination 'EnWallPaper.App.exe') -WorkingDirectory $destination
-    Remove-Item -LiteralPath $source -Recurse -Force -ErrorAction SilentlyContinue
-    "$(Get-Date -Format o) update applied" | Set-Content -LiteralPath $log
+    Rename-Item -LiteralPath $destination -NewName (Split-Path $backup -Leaf) -ErrorAction Stop
+    try {
+        New-Item -ItemType Directory -Path $destination -Force -ErrorAction Stop | Out-Null
+        Copy-Item -Path (Join-Path $source '*') -Destination $destination -Recurse -Force -ErrorAction Stop
+        $exe = Join-Path $destination 'EnWallPaper.App.exe'
+        if (!(Test-Path -LiteralPath $exe)) { throw "Updated executable is missing" }
+        Start-Process -FilePath $exe -WorkingDirectory $destination -ErrorAction Stop
+        Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $source -Recurse -Force -ErrorAction SilentlyContinue
+        "$(Get-Date -Format o) update applied" | Set-Content -LiteralPath $log
+    } catch {
+        if (Test-Path -LiteralPath $destination) { Remove-Item -LiteralPath $destination -Recurse -Force -ErrorAction SilentlyContinue }
+        if (Test-Path -LiteralPath $backup) { Rename-Item -LiteralPath $backup -NewName (Split-Path $destination -Leaf) -ErrorAction SilentlyContinue }
+        throw
+    }
 } catch {
     $_ | Out-String | Set-Content -LiteralPath $log
 }
