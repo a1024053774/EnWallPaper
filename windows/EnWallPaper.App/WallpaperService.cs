@@ -372,6 +372,13 @@ public sealed class WallpaperController
             var connected = GetDisplays().FirstOrDefault(d => d.Id == settings.TargetMonitorId);
             if (connected != null) settings = settings with { TargetMonitorName = connected.Name };
         }
+        // UpdateCenter and OfflinePack write a few operational fields directly. Merge those from disk before saving a
+        // settings object built from this controller's older snapshot; otherwise toggling an unrelated setting can erase
+        // a successful update-check timestamp or the offline pack's resume state.
+        var persisted = SettingsStore.Load();
+        if (settings.OfflinePackWanted == Settings.OfflinePackWanted)
+            settings = settings with { OfflinePackWanted = persisted.OfflinePackWanted };
+        settings = settings with { LastUpdateCheckAt = persisted.LastUpdateCheckAt };
         Settings = settings;
         SettingsStore.Save(settings);
         if (reloadSource) Artworks = [];

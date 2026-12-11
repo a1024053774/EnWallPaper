@@ -204,6 +204,9 @@ public sealed class UpdateCenter
                 Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\"",
                 UseShellExecute = false,
                 CreateNoWindow = true,
+                // The helper must not inherit the install directory as its current directory; even an otherwise-exited
+                // process would keep that directory in use and make the first rename fail.
+                WorkingDirectory = UpdateDirectory,
                 WindowStyle = ProcessWindowStyle.Hidden,
             });
             (Application.Current as App)?.QuitApplication();
