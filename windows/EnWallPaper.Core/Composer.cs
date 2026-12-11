@@ -114,7 +114,18 @@ public static class ImageStore
     public static async Task<SKBitmap> BitmapAsync(Artwork art, CancellationToken cancellationToken = default, int? maxPixel = null)
     {
         var path = await LocalFileAsync(art, cancellationToken);
-        return await Task.Run(() => ColorManagement.DecodeSrgb(path, maxPixel), cancellationToken);
+        try
+        {
+            return await Task.Run(() => ColorManagement.DecodeSrgb(path, maxPixel), cancellationToken);
+        }
+        catch when (!art.ImageUrl.IsFile)
+        {
+            // A cache entry can pass the cheap header probe yet still be truncated deeper in the JPEG. Treat the first
+            // decode failure as cache corruption, refetch once, and let the second failure surface to the caller.
+            try { if (File.Exists(path)) File.Delete(path); } catch { }
+            path = await LocalFileAsync(art, cancellationToken);
+            return await Task.Run(() => ColorManagement.DecodeSrgb(path, maxPixel), cancellationToken);
+        }
     }
 }
 

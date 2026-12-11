@@ -27,8 +27,13 @@ public static class ThumbStore
     {
         if (url.IsFile) return true;
         // Legacy .img entries are usable immediately but are not counted as a finished offline download. The first
-        // ensure converts them to the bounded JPEG form and then removes the unbounded original copy.
-        return File.Exists(PathFor(url));
+        // ensure converts them to the bounded JPEG form and then removes the unbounded original copy. Validate cached
+        // headers so an interrupted write is fetched again instead of becoming a permanent blank thumbnail.
+        var path = PathFor(url);
+        if (!File.Exists(path)) return false;
+        if (ImageStore.IsReadableImage(path)) return true;
+        try { File.Delete(path); } catch { }
+        return false;
     }
 
     public static Uri? Cached(Uri? url)
@@ -36,7 +41,11 @@ public static class ThumbStore
         if (url == null) return null;
         if (url.IsFile) return url;
         var path = PathFor(url);
-        if (File.Exists(path)) return new Uri(path);
+        if (File.Exists(path))
+        {
+            if (ImageStore.IsReadableImage(path)) return new Uri(path);
+            try { File.Delete(path); } catch { }
+        }
         var legacy = LegacyPathFor(url);
         return File.Exists(legacy) ? new Uri(legacy) : null;
     }
@@ -47,7 +56,11 @@ public static class ThumbStore
     {
         if (url.IsFile) return Task.FromResult<string?>(url.LocalPath);
         var path = PathFor(url);
-        if (File.Exists(path)) return Task.FromResult<string?>(path);
+        if (File.Exists(path))
+        {
+            if (ImageStore.IsReadableImage(path)) return Task.FromResult<string?>(path);
+            try { File.Delete(path); } catch { }
+        }
         var legacy = LegacyPathFor(url);
         var key = url.ToString();
         var lazy = File.Exists(legacy)

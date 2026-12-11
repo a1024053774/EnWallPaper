@@ -116,11 +116,22 @@ public class PerformanceSafetyTests : IDisposable
             Assert.True(Math.Max(thumb.Width, thumb.Height) <= ThumbStore.DiskPixel);
             Assert.Equal(1, Volatile.Read(ref requests));
 
+            File.WriteAllText(first!, "not a jpeg");
+            Assert.False(ThumbStore.HasCached(url));
+            var redownloadedThumb = await ThumbStore.EnsureAsync(url);
+            Assert.Equal(first, redownloadedThumb);
+            Assert.Equal(2, Volatile.Read(ref requests));
+
             var art = new Artwork { Id = "test", Source = SourceID.Local, Title = "test", ImageUrl = url };
             var originalA = ImageStore.LocalFileAsync(art);
             var originalB = ImageStore.LocalFileAsync(art);
-            Assert.Equal(await originalA, await originalB);
-            Assert.Equal(2, Volatile.Read(ref requests));
+            var original = await originalA;
+            Assert.Equal(original, await originalB);
+            Assert.Equal(3, Volatile.Read(ref requests));
+            File.WriteAllText(original, "truncated");
+            using var recovered = await ImageStore.BitmapAsync(art, maxPixel: 256);
+            Assert.True(recovered.Width > 0);
+            Assert.Equal(4, Volatile.Read(ref requests));
         }
         finally
         {
