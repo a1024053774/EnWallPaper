@@ -189,7 +189,10 @@ public sealed class WallpaperController
     private async Task<IReadOnlyList<string>> HangAsync(Artwork art, IReadOnlyList<DisplayTarget> targets,
         IReadOnlyList<DisplayTarget> connected, DesktopWallpaper wallpaper, bool recordHistory)
     {
-        using var bitmap = await ImageStore.BitmapAsync(art);
+        // The source only needs enough pixels for the largest target screen. Museum scans can be far larger than
+        // any display; decoding them fully first is the pathological 10-100x case this bound removes.
+        var largestOutput = targets.Select(d => Math.Max(d.Width, d.Height)).DefaultIfEmpty(2048).Max();
+        using var bitmap = await ImageStore.BitmapAsync(art, maxPixel: largestOutput);
         var pick = Curator.Recommend(art);
         var tone = WindowsIntegration.IsLightTheme() ? WallTone.Light : WallTone.Dark;
         var fixedWall = tone == WallTone.Light ? Settings.LightWall : Settings.DarkWall;
@@ -357,7 +360,7 @@ public sealed class WallpaperController
         var ext = art.ImageUrl.IsFile ? Path.GetExtension(art.ImageUrl.LocalPath) : ".jpg";
         var path = Path.Combine(Settings.SaveFolder, name + ext);
         for (var n = 2; File.Exists(path); n++) path = Path.Combine(Settings.SaveFolder, $"{name} ({n}){ext}");
-        await File.WriteAllBytesAsync(path, bytes);
+        await AtomicFiles.WriteAllBytesAsync(path, bytes);
         return path;
     }
 

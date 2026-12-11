@@ -14,6 +14,9 @@ public sealed partial class BrowsePage : Page
     private IReadOnlyList<Artwork> _all = [];
     private readonly List<ArtworkItem> _visible = [];
     private bool _ready;
+    private Dictionary<Artwork, string>? _searchText;
+    private int _searchIndexVersion;
+    private int _filterVersion;
 
     public BrowsePage()
     {
@@ -40,6 +43,7 @@ public sealed partial class BrowsePage : Page
             LoadStatus.Text = (L10n.T("sourceFailed")) + ex.Message;
             return;
         }
+        IndexSearchText();
         FillFilters();
         _ready = true;
         ApplyFilters();
@@ -48,6 +52,8 @@ public sealed partial class BrowsePage : Page
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
+        _ready = false;
+        Interlocked.Increment(ref _filterVersion);
         if (_controller != null) _controller.ArtworksChanged -= ControllerArtworksChanged;
         base.OnNavigatedFrom(e);
     }
@@ -58,6 +64,7 @@ public sealed partial class BrowsePage : Page
         {
             if (_controller == null || !_ready) return;
             _all = _controller.Artworks;
+            IndexSearchText();
             FillFilters();
             ApplyFilters();
             LoadStatus.Text = L10n.F("worksCount", _all.Count);
@@ -83,13 +90,44 @@ public sealed partial class BrowsePage : Page
         UserOnlyButton.Visibility = hasUserWorks ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void FiltersChanged(object sender, object e) => ApplyFilters();
+    /// Build the normalized search text once per list in the background instead of joining, normalizing and
+    /// lowercasing every title/artist again for each keystroke.
+    private void IndexSearchText()
+    {
+        var items = _all.ToArray();
+        var version = Interlocked.Increment(ref _searchIndexVersion);
+        _ = Task.Run(() =>
+        {
+            var table = new Dictionary<Artwork, string>(items.Length);
+            foreach (var art in items)
+                table[art] = PainterNames.RemoveDiacritics(string.Join(' ', art.Title, art.TitleZh, art.Artist, art.ArtistZh, art.Movement, art.Date)).ToLowerInvariant();
+            if (version == Volatile.Read(ref _searchIndexVersion)) _searchText = table;
+        });
+    }
+
+    private void FiltersChanged(object sender, object e)
+    {
+        if (!ReferenceEquals(sender, SearchBox))
+        {
+            ApplyFilters();
+            return;
+        }
+        var version = Interlocked.Increment(ref _filterVersion);
+        _ = ApplySearchAfterDelay(version);
+    }
+
+    private async Task ApplySearchAfterDelay(int version)
+    {
+        await Task.Delay(120);
+        if (version == Volatile.Read(ref _filterVersion)) ApplyFilters();
+    }
 
     private void ApplyFilters()
     {
         if (!_ready || _controller == null) return;
         string? Selected(ComboBox box) => box.SelectedIndex > 0 ? box.SelectedItem as string : null;
         var query = SearchBox.Text.Trim();
+        var normalizedQuery = query.Length == 0 ? "" : PainterNames.RemoveDiacritics(query).ToLowerInvariant();
         bool Match(Artwork a)
         {
             if (Selected(GenreBox) is { } g && (a.Genre == null || L10n.Genre(a.Genre) != g)) return false;
@@ -99,8 +137,10 @@ public sealed partial class BrowsePage : Page
             if (Selected(CountryBox) is { } country && !Countries.Of(a).Select(id => Countries.Label(id, L10n.Chinese)).Contains(country)) return false;
             if (UserOnlyButton.IsChecked == true && (a.Source != SourceID.Masterpieces || _controller == null || !_controller.UserQids.Contains(WallpaperController.QidOf(a)))) return false;
             if (query.Length == 0) return true;
-            var haystack = PainterNames.RemoveDiacritics(string.Join(' ', a.Title, a.TitleZh, a.Artist, a.ArtistZh, a.Movement, a.Date)).ToLowerInvariant();
-            return haystack.Contains(PainterNames.RemoveDiacritics(query).ToLowerInvariant());
+            var haystack = _searchText != null && _searchText.TryGetValue(a, out var indexed)
+                ? indexed
+                : PainterNames.RemoveDiacritics(string.Join(' ', a.Title, a.TitleZh, a.Artist, a.ArtistZh, a.Movement, a.Date)).ToLowerInvariant();
+            return haystack.Contains(normalizedQuery);
         }
         _visible.Clear();
         _visible.AddRange(_all.Where(Match).Take(300).Select(a => new ArtworkItem(a)));

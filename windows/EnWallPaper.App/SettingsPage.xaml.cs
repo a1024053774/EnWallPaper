@@ -400,11 +400,11 @@ public sealed partial class SettingsPage : Page
             : L10n.T("localFoldersPrefix") + Environment.NewLine + string.Join(Environment.NewLine, folders);
     }
 
-    private void FillCachePanel()
+    private async void FillCachePanel()
     {
         CachePanel.Children.Clear();
         CachePanel.Children.Add(new TextBlock { Text = L10n.T("cache"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-        foreach (var usage in CacheManager.Usage())
+        foreach (var usage in await CacheManager.UsageAsync())
         {
             var row = new Grid { ColumnSpacing = 10 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
