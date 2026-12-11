@@ -26,6 +26,21 @@
             </StackPanel>
             <ComboBox x:Name="IntervalCombo" Header="自动更换" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ToggleSwitch x:Name="StartupToggle" Header="登录时启动" Toggled="StartupToggled" />
+            <TextBlock x:Name="UpdateTitle" Text="更新" FontWeight="SemiBold" />
+            <ToggleSwitch x:Name="AutoUpdateToggle" Header="自动检查并下载更新" Toggled="AutoUpdateToggled" />
+            <ToggleSwitch x:Name="AutoInstallToggle" Header="准备好后自动重启安装" Toggled="AutoInstallToggled" />
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="CheckUpdateButton" Content="检查更新" Click="CheckUpdateClicked" />
+                <Button x:Name="DownloadUpdateButton" Grid.Column="1" Content="下载更新" Click="DownloadUpdateClicked" Visibility="Collapsed" />
+                <Button x:Name="InstallUpdateButton" Grid.Column="2" Content="重启并安装" Click="InstallUpdateClicked" Visibility="Collapsed" />
+            </Grid>
+            <ProgressBar x:Name="UpdateProgress" Minimum="0" Maximum="100" Visibility="Collapsed" />
+            <TextBlock x:Name="UpdateStatusText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             <TextBox x:Name="SaveFolderBox" Header="保存位置" TextChanged="SaveFolderChanged" />
             <Button x:Name="AddFolderButton" Content="添加…" Click="AddLocalFolderClicked" />
             <TextBlock x:Name="LocalFoldersText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />

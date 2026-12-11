@@ -30,6 +30,7 @@ public sealed partial class MainWindow : Window
         var storageWarning = string.Join("；", new[] { SettingsStore.LastLoadError, HistoryStore.LastLoadError }.Where(x => x != null));
         if (storageWarning.Length > 0) SetStatus(storageWarning);
         if (Controller.Settings.OfflinePackWanted) OfflinePack.Shared.Start();
+        UpdateCenter.Shared.Start();
         _autoTimer.Tick += async (_, _) => await AutomaticTick();
         _autoTimer.Start();
     }
@@ -152,29 +153,57 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    public async Task PreviousAsync() => await StepAsync(-1);
+    public Task PreviousAsync() => QueueStep(-1);
 
-    public async Task NextAsync() => await StepAsync(1);
+    public Task NextAsync() => QueueStep(1);
 
-    private async Task StepAsync(int delta)
+    private int _pendingStepDelta;
+    private int _stepLoopActive;
+
+    /// Coyote-time for wallpaper stepping: clicks that arrive while the previous render is still under way are
+    /// accumulated and applied once to the final requested offset, instead of either dropping input or rendering
+    /// every intermediate picture.
+    private Task QueueStep(int delta)
     {
-        await _wallpaperGate.WaitAsync();
+        Interlocked.Add(ref _pendingStepDelta, delta);
+        SetStatus(delta < 0 ? L10n.T("restoringPrevious") : L10n.T("changingToNext"));
+        if (Interlocked.CompareExchange(ref _stepLoopActive, 1, 0) == 0) _ = ProcessStepQueueAsync();
+        return Task.CompletedTask;
+    }
+
+    private async Task ProcessStepQueueAsync()
+    {
         try
         {
-            SetStatus(delta < 0 ? (L10n.T("restoringPrevious")) : (L10n.T("changingToNext")));
-            try
+            while (true)
             {
-                var files = await Controller.StepAsync(delta);
-                if (files.Count > 0)
+                var delta = Interlocked.Exchange(ref _pendingStepDelta, 0);
+                if (delta == 0) break;
+                await _wallpaperGate.WaitAsync();
+                try
                 {
-                    _lastAutomatic = DateTimeOffset.Now;
-                    await Controller.ChangeSettingsAsync(SettingsStore.Load() with { LastChangeAt = _lastAutomatic });
+                    try
+                    {
+                        var files = await Controller.StepAsync(delta);
+                        if (files.Count > 0)
+                        {
+                            _lastAutomatic = DateTimeOffset.Now;
+                            await Controller.ChangeSettingsAsync(SettingsStore.Load() with { LastChangeAt = _lastAutomatic });
+                        }
+                        SetStatus(L10n.F("appliedToMonitors", files.Count));
+                    }
+                    catch (Exception ex) { SetStatus((L10n.T("failed")) + ex.Message); }
                 }
-                SetStatus(L10n.F("appliedToMonitors", files.Count));
+                finally { _wallpaperGate.Release(); }
             }
-            catch (Exception ex) { SetStatus((L10n.T("failed")) + ex.Message); }
         }
-        finally { _wallpaperGate.Release(); }
+        finally
+        {
+            Interlocked.Exchange(ref _stepLoopActive, 0);
+            // A click can land between the last drain and clearing the active flag; restart the loop for it.
+            if (Volatile.Read(ref _pendingStepDelta) != 0 && Interlocked.CompareExchange(ref _stepLoopActive, 1, 0) == 0)
+                _ = ProcessStepQueueAsync();
+        }
     }
 
     public async Task SaveOriginalAsync()

@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using EnWallPaper.Core;
 using SkiaSharp;
 
@@ -131,6 +134,121 @@ static void CompareSheet(string windowsDir, string referenceDir, string outFile,
     data.SaveTo(stream);
 }
 
+
+
+static string SyntheticLargeJpeg(string directory, int width = 6000, int height = 4000)
+{
+    Directory.CreateDirectory(directory);
+    var path = Path.Combine(directory, $"synthetic-{width}x{height}.jpg");
+    if (File.Exists(path)) return path;
+    using var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Opaque);
+    using var canvas = new SKCanvas(bitmap);
+    canvas.Clear(new SKColor(42, 58, 76));
+    var random = new Random(123);
+    for (var i = 0; i < 180; i++)
+    {
+        using var paint = new SKPaint { Color = new SKColor((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256), 220), IsAntialias = true };
+        canvas.DrawOval((float)random.NextDouble() * width, (float)random.NextDouble() * height, (float)(30 + random.NextDouble() * 180), (float)(20 + random.NextDouble() * 120), paint);
+    }
+    using var image = SKImage.FromBitmap(bitmap);
+    using var data = image.Encode(SKEncodedImageFormat.Jpeg, 88);
+    using var stream = File.Create(path);
+    data.SaveTo(stream);
+    return path;
+}
+
+static double TimeMs(Action action, int iterations = 1)
+{
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    for (var i = 0; i < iterations; i++) action();
+    sw.Stop();
+    return sw.Elapsed.TotalMilliseconds / iterations;
+}
+
+async Task<int> Bench(string outDir)
+{
+    Directory.CreateDirectory(outDir);
+    Console.WriteLine("benchmark: repeatable synthetic/offline measurements; milliseconds per operation");
+
+    var firstSw = System.Diagnostics.Stopwatch.StartNew();
+    var catalogue = Masterpieces.Load();
+    firstSw.Stop();
+    Console.WriteLine($"catalogue decode cold: {firstSw.Elapsed.TotalMilliseconds:F1} ms ({catalogue.Count} works)");
+    Console.WriteLine($"catalogue decode warm: {TimeMs(() => Masterpieces.Load(), 5):F1} ms");
+
+    Console.WriteLine($"curator recommend x{catalogue.Count}: {TimeMs(() => { foreach (var art in catalogue) _ = Curator.Recommend(art); }, 5):F1} ms per pass");
+
+    var normalizedQuery = PainterNames.RemoveDiacritics("van gogh").ToLowerInvariant();
+    Console.WriteLine($"browse search scan x{catalogue.Count}: {TimeMs(() =>
+    {
+        var count = catalogue.Count(a => PainterNames.RemoveDiacritics(string.Join(' ', a.Title, a.TitleZh, a.Artist, a.ArtistZh, a.Movement, a.Date)).ToLowerInvariant().Contains(normalizedQuery));
+        if (count < 0) throw new Exception("unreachable");
+    }, 10):F1} ms per unindexed keystroke scan");
+    var searchIndex = new Dictionary<Artwork, string>(catalogue.Count);
+    var indexMs = TimeMs(() =>
+    {
+        searchIndex.Clear();
+        foreach (var art in catalogue)
+            searchIndex[art] = PainterNames.RemoveDiacritics(string.Join(' ', art.Title, art.TitleZh, art.Artist, art.ArtistZh, art.Movement, art.Date)).ToLowerInvariant();
+    }, 3);
+    Console.WriteLine($"browse search index build: {indexMs:F1} ms once in background");
+    Console.WriteLine($"browse indexed search scan x{catalogue.Count}: {TimeMs(() =>
+    {
+        var count = catalogue.Count(a => searchIndex[a].Contains(normalizedQuery));
+        if (count < 0) throw new Exception("unreachable");
+    }, 10):F1} ms per keystroke scan");
+
+    // Redirect all cache writes into the benchmark output directory. Each run therefore starts cold and never
+    // writes to the real user profile; hit measurements happen after the first miss in the same run.
+    var cacheRoot = Path.Combine(outDir, "cache");
+    if (Directory.Exists(cacheRoot)) Directory.Delete(cacheRoot, true);
+    Directory.CreateDirectory(cacheRoot);
+    Environment.SetEnvironmentVariable("ENWALLPAPER_CACHE_DIR", cacheRoot);
+    Environment.SetEnvironmentVariable("ENWALLPAPER_DATA_DIR", Path.Combine(outDir, "data"));
+
+    var largePath = SyntheticLargeJpeg(outDir);
+    Console.WriteLine($"synthetic image: {widthHeight(largePath)}, {new FileInfo(largePath).Length / 1024.0 / 1024.0:F1} MiB");
+    static string widthHeight(string path) { using var b = SKBitmap.Decode(path); return $"{b.Width}x{b.Height}"; }
+
+    using var server = new StaticImageServer(File.ReadAllBytes(largePath));
+    server.Start();
+    var remoteArt = Sample("bench-large", SourceID.Local, "Synthetic large", "Benchmark", "2026", "", "", $"http://127.0.0.1:{server.Port}/large.jpg");
+    var missSw = System.Diagnostics.Stopwatch.StartNew();
+    var cachedOriginal = await ImageStore.LocalFileAsync(remoteArt);
+    missSw.Stop();
+    Console.WriteLine($"original cache miss download+validate+store: {missSw.Elapsed.TotalMilliseconds:F1} ms");
+    Console.WriteLine($"original cache hit path: {TimeMs(() => ImageStore.LocalFileAsync(remoteArt).GetAwaiter().GetResult(), 3):F1} ms");
+    Console.WriteLine($"original cache hit bytes: {TimeMs(() => ImageStore.BytesAsync(remoteArt).GetAwaiter().GetResult(), 3):F1} ms");
+    Console.WriteLine($"original full decode: {TimeMs(() => { using var bitmap = ImageStore.BitmapAsync(remoteArt).GetAwaiter().GetResult(); }, 3):F1} ms");
+    Console.WriteLine($"original bounded decode max 1920: {TimeMs(() => { using var bitmap = ImageStore.BitmapAsync(remoteArt, maxPixel: 1920).GetAwaiter().GetResult(); }, 3):F1} ms");
+
+    using var full = await ImageStore.BitmapAsync(remoteArt);
+    using var bounded = await ImageStore.BitmapAsync(remoteArt, maxPixel: 1920);
+    Console.WriteLine($"bounded image dimensions: {bounded.Width}x{bounded.Height}");
+    var canvas1080 = new CanvasSpec(new SizeD(1920, 1080), 1, 0, 0);
+    var apply = new ApplyOptions { Fit = FitMode.Fill };
+    Console.WriteLine($"wallpaper render fill 1920x1080 from full decode: {TimeMs(() => { using var rendered = Composer.Render(full, canvas1080, apply); }, 3):F1} ms");
+    Console.WriteLine($"wallpaper render fill 1920x1080 from bounded decode: {TimeMs(() => { using var rendered = Composer.Render(bounded, canvas1080, apply); }, 3):F1} ms");
+    Console.WriteLine($"wallpaper encode jpeg 1920x1080: {TimeMs(() => { using var rendered = Composer.Render(bounded, canvas1080, apply); using var image = SKImage.FromBitmap(rendered); using var data = image.Encode(SKEncodedImageFormat.Jpeg, 92); }, 3):F1} ms including render");
+
+    var thumbSw = System.Diagnostics.Stopwatch.StartNew();
+    var thumbPath = await ThumbStore.EnsureAsync(new Uri($"http://127.0.0.1:{server.Port}/large.jpg"));
+    thumbSw.Stop();
+    Console.WriteLine($"thumbnail cache miss download+downsample+store: {thumbSw.Elapsed.TotalMilliseconds:F1} ms");
+    Console.WriteLine($"cached thumbnail decode: {TimeMs(() => { using var thumb = SKBitmap.Decode(thumbPath!); }, 10):F1} ms");
+    Console.WriteLine($"loopback image requests: {server.Requests} (one original batch, one thumbnail batch)");
+
+    const string listKey = "bench-cold-list";
+    ListCache.Save(catalogue, listKey);
+    IReadOnlyList<Artwork>? loaded = null;
+    Console.WriteLine($"cold start cached list load: {TimeMs(() => loaded = ListCache.Load(listKey), 5):F1} ms ({catalogue.Count} works)");
+    Console.WriteLine($"cold start first-page materialization x300: {TimeMs(() =>
+    {
+        var rows = loaded!.Take(300).Select(a => (a.Id, Title: a.Title, Artist: a.Artist ?? "", HasThumb: a.ThumbUrl != null)).ToArray();
+        if (rows.Length == 0) throw new Exception("empty first page");
+    }, 10):F1} ms");
+    return 0;
+}
 
 static bool ContainsRect(RectD outer, RectD inner) =>
     inner.MinX >= outer.MinX - .5 && inner.MaxX <= outer.MaxX + .5 && inner.MinY >= outer.MinY - .5 && inner.MaxY <= outer.MaxY + .5;
@@ -423,6 +541,8 @@ switch (command)
         }
         break;
     }
+    case "bench":
+        return await Bench(outDir);
     case "layout":
     {
         var failures = LayoutCheck() + CuratorCheck();
@@ -462,7 +582,83 @@ switch (command)
         break;
     }
     default:
-        Console.Error.WriteLine("usage: EnWallPaper.Check [once|walls|lights|compare|layout|countries|sources|archive] [outDir] [artwork id/title]");
+        Console.Error.WriteLine("usage: EnWallPaper.Check [once|walls|lights|compare|bench|layout|countries|sources|archive] [outDir] [artwork id/title]");
         return 2;
 }
 return 0;
+
+
+sealed class StaticImageServer(byte[] payload) : IDisposable
+{
+    private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+    private readonly CancellationTokenSource _cancel = new();
+    private Task? _loop;
+    public int Requests;
+
+    public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
+
+    public void Start()
+    {
+        _listener.Start();
+        _loop = Task.Run(async () =>
+        {
+            while (!_cancel.IsCancellationRequested)
+            {
+                TcpClient? client = null;
+                try
+                {
+                    client = await _listener.AcceptTcpClientAsync(_cancel.Token);
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            using (client)
+                            {
+                                var stream = client.GetStream();
+                                var buffer = new byte[4096];
+                                var header = new List<byte>();
+                                while (!header.EndsWith((byte)13, (byte)10, (byte)13, (byte)10))
+                                {
+                                    var read = await stream.ReadAsync(buffer, _cancel.Token);
+                                    if (read == 0) return;
+                                    header.AddRange(buffer.Take(read));
+                                    if (header.Count > 16384) return;
+                                }
+                                Interlocked.Increment(ref Requests);
+                                var crlf = string.Concat((char)13, (char)10);
+                                var head = Encoding.ASCII.GetBytes(string.Join(crlf,
+                                    "HTTP/1.1 200 OK",
+                                    "Content-Type: image/jpeg",
+                                    "Content-Length: " + payload.Length,
+                                    "Connection: close") + crlf + crlf);
+                                await stream.WriteAsync(head, _cancel.Token);
+                                await stream.WriteAsync(payload, _cancel.Token);
+                            }
+                        }
+                        catch { }
+                    }, _cancel.Token);
+                }
+                catch (OperationCanceledException) { break; }
+                catch { try { client?.Dispose(); } catch { } }
+            }
+        }, _cancel.Token);
+    }
+
+    public void Dispose()
+    {
+        _cancel.Cancel();
+        _listener.Stop();
+        try { _loop?.Wait(500); } catch { }
+        _cancel.Dispose();
+    }
+}
+
+static class ByteListSuffix
+{
+    public static bool EndsWith(this List<byte> list, params byte[] suffix)
+    {
+        if (list.Count < suffix.Length) return false;
+        for (var i = 0; i < suffix.Length; i++) if (list[list.Count - suffix.Length + i] != suffix[i]) return false;
+        return true;
+    }
+}

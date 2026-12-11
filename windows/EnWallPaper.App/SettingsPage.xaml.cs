@@ -54,6 +54,10 @@ public sealed partial class SettingsPage : Page
         ScaleSlider.Value = Math.Clamp(s.Scale, .6, 1.25);
         SelectTag(IntervalCombo, s.Interval);
         StartupToggle.IsOn = WindowsIntegration.LaunchAtLogin();
+        AutoUpdateToggle.IsOn = s.AutomaticUpdates;
+        AutoInstallToggle.IsOn = s.AutomaticallyInstallUpdates;
+        UpdateCenter.Shared.Changed += UpdateCenterChanged;
+        RefreshUpdateUi();
         SaveFolderBox.Text = s.SaveFolder;
         HookPreview(LightWallCombo);
         HookPreview(DarkWallCombo);
@@ -70,6 +74,7 @@ public sealed partial class SettingsPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         OfflinePack.Shared.Changed -= OfflineChanged;
+        UpdateCenter.Shared.Changed -= UpdateCenterChanged;
         if (_controller != null) _controller.TargetChanged -= TargetChanged;
         base.OnNavigatedFrom(e);
     }
@@ -102,6 +107,12 @@ public sealed partial class SettingsPage : Page
         ScaleText.Text = L10n.T("artScale");
         IntervalCombo.Header = L10n.T("schedule");
         StartupToggle.Header = L10n.T("launchAtLogin");
+        UpdateTitle.Text = L10n.T("updatesTitle");
+        AutoUpdateToggle.Header = L10n.T("automaticUpdates");
+        AutoInstallToggle.Header = L10n.T("automaticInstallUpdates");
+        CheckUpdateButton.Content = L10n.T("checkUpdate");
+        DownloadUpdateButton.Content = L10n.T("downloadUpdate");
+        InstallUpdateButton.Content = L10n.T("restartToInstall");
         SaveFolderBox.Header = L10n.T("saveFolder");
         AddFolderButton.Content = L10n.T("add");
         ApplyNowButton.Content = L10n.T("setWallpaper");
@@ -140,7 +151,7 @@ public sealed partial class SettingsPage : Page
     private void UpdateOfflineStatus()
     {
         var pack = OfflinePack.Shared;
-        OfflineStatus.Text = L10n.F("offlinePackStatus", pack.Done, pack.Total, pack.Failed) + (pack.Running ? L10n.T("downloadingSuffix") : "");
+        OfflineStatus.Text = L10n.F("offlinePackStatus", pack.Done, pack.Total, pack.Failed) + (pack.Running ? L10n.T("downloadingSuffix") : "") + (pack.PausedUntil is { } paused && paused > DateTimeOffset.Now ? L10n.F("offlinePausedSuffix", paused.LocalDateTime) : "");
         StartOfflineButton.IsEnabled = !pack.Running;
         StopOfflineButton.IsEnabled = pack.Running;
     }
@@ -298,6 +309,58 @@ public sealed partial class SettingsPage : Page
         await ApplyScaleAsync();
     }
 
+    private void UpdateCenterChanged() => DispatcherQueue.TryEnqueue(RefreshUpdateUi);
+
+    private void RefreshUpdateUi()
+    {
+        var update = UpdateCenter.Shared;
+        var busy = update.Phase is UpdatePhase.Checking or UpdatePhase.Downloading or UpdatePhase.Installing;
+        CheckUpdateButton.IsEnabled = !busy;
+        DownloadUpdateButton.IsEnabled = !busy;
+        InstallUpdateButton.IsEnabled = !busy;
+        DownloadUpdateButton.Visibility = update.Phase == UpdatePhase.UpdateAvailable ? Visibility.Visible : Visibility.Collapsed;
+        InstallUpdateButton.Visibility = update.Phase == UpdatePhase.ReadyToInstall ? Visibility.Visible : Visibility.Collapsed;
+        UpdateProgress.Visibility = update.Phase == UpdatePhase.Downloading ? Visibility.Visible : Visibility.Collapsed;
+        if (update.ProgressTotalBytes > 0) UpdateProgress.Value = Math.Clamp(update.ProgressBytes * 100.0 / update.ProgressTotalBytes, 0, 100);
+        UpdateStatusText.Text = update.Phase switch
+        {
+            UpdatePhase.Checking => L10n.T("updateChecking"),
+            UpdatePhase.UpdateAvailable => L10n.F("updateAvailable", update.Release?.Version, UpdateCenter.CurrentVersion()),
+            UpdatePhase.Downloading => update.ProgressTotalBytes > 0
+                ? L10n.F("updateDownloading", update.ProgressBytes / 1024.0 / 1024.0, update.ProgressTotalBytes / 1024.0 / 1024.0, (int)UpdateProgress.Value)
+                : L10n.F("updateDownloadingUnknown", update.ProgressBytes / 1024.0 / 1024.0),
+            UpdatePhase.ReadyToInstall => L10n.F("updateReady", update.StagedVersion ?? update.Release?.Version),
+            UpdatePhase.Installing => L10n.T("updateInstalling"),
+            UpdatePhase.UpToDate => L10n.F("updateUpToDate", UpdateCenter.CurrentVersion()),
+            UpdatePhase.NoRelease => L10n.T("updateNoRelease"),
+            UpdatePhase.NoWindowsAsset => L10n.T("updateNoWindowsAsset"),
+            UpdatePhase.Error => L10n.T("updateFailed") + update.ErrorMessage,
+            _ => L10n.T("updateNotChecked"),
+        };
+    }
+
+    private async void AutoUpdateToggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading || _controller == null) return;
+        await _controller.ChangeSettingsAsync(_controller.Settings with { AutomaticUpdates = AutoUpdateToggle.IsOn });
+        if (!AutoUpdateToggle.IsOn) return;
+        if (UpdateCenter.Shared.Phase == UpdatePhase.UpdateAvailable) await UpdateCenter.Shared.DownloadNowAsync();
+        else await UpdateCenter.Shared.CheckNowAsync();
+    }
+
+    private async void AutoInstallToggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading || _controller == null) return;
+        await _controller.ChangeSettingsAsync(_controller.Settings with { AutomaticallyInstallUpdates = AutoInstallToggle.IsOn });
+        if (AutoInstallToggle.IsOn && UpdateCenter.Shared.Phase == UpdatePhase.ReadyToInstall) UpdateCenter.Shared.ScheduleAutomaticInstall();
+    }
+
+    private async void CheckUpdateClicked(object sender, RoutedEventArgs e) => await UpdateCenter.Shared.CheckNowAsync();
+
+    private async void DownloadUpdateClicked(object sender, RoutedEventArgs e) => await UpdateCenter.Shared.DownloadNowAsync();
+
+    private void InstallUpdateClicked(object sender, RoutedEventArgs e) => UpdateCenter.Shared.InstallAndRestart();
+
     private void StartupToggled(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
@@ -337,11 +400,11 @@ public sealed partial class SettingsPage : Page
             : L10n.T("localFoldersPrefix") + Environment.NewLine + string.Join(Environment.NewLine, folders);
     }
 
-    private void FillCachePanel()
+    private async void FillCachePanel()
     {
         CachePanel.Children.Clear();
         CachePanel.Children.Add(new TextBlock { Text = L10n.T("cache"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
-        foreach (var usage in CacheManager.Usage())
+        foreach (var usage in await CacheManager.UsageAsync())
         {
             var row = new Grid { ColumnSpacing = 10 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

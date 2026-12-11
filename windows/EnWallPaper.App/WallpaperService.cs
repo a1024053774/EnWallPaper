@@ -129,7 +129,7 @@ public sealed class WallpaperController
     {
         var dailyExpired = Settings.Source.IsDaily() && _artworksLoadedDate.Date != DateTime.Today;
         var key = ListCache.Key(Settings.Source, SourceRuntime.Options(Settings));
-        if (!refresh && Artworks.Count == 0 && key != null && ListCache.Load(key) is { Count: > 0 } cached)
+        if (!refresh && Artworks.Count == 0 && key != null && await Task.Run(() => ListCache.Load(key)) is { Count: > 0 } cached)
         {
             Artworks = cached;
             _artworksLoadedDate = DateTime.Now;
@@ -189,7 +189,10 @@ public sealed class WallpaperController
     private async Task<IReadOnlyList<string>> HangAsync(Artwork art, IReadOnlyList<DisplayTarget> targets,
         IReadOnlyList<DisplayTarget> connected, DesktopWallpaper wallpaper, bool recordHistory)
     {
-        using var bitmap = await ImageStore.BitmapAsync(art);
+        // The source only needs enough pixels for the largest target screen. Museum scans can be far larger than
+        // any display; decoding them fully first is the pathological 10-100x case this bound removes.
+        var largestOutput = targets.Select(d => Math.Max(d.Width, d.Height)).DefaultIfEmpty(2048).Max();
+        using var bitmap = await ImageStore.BitmapAsync(art, maxPixel: largestOutput);
         var pick = Curator.Recommend(art);
         var tone = WindowsIntegration.IsLightTheme() ? WallTone.Light : WallTone.Dark;
         var fixedWall = tone == WallTone.Light ? Settings.LightWall : Settings.DarkWall;
@@ -357,7 +360,7 @@ public sealed class WallpaperController
         var ext = art.ImageUrl.IsFile ? Path.GetExtension(art.ImageUrl.LocalPath) : ".jpg";
         var path = Path.Combine(Settings.SaveFolder, name + ext);
         for (var n = 2; File.Exists(path); n++) path = Path.Combine(Settings.SaveFolder, $"{name} ({n}){ext}");
-        await File.WriteAllBytesAsync(path, bytes);
+        await AtomicFiles.WriteAllBytesAsync(path, bytes);
         return path;
     }
 
@@ -369,6 +372,13 @@ public sealed class WallpaperController
             var connected = GetDisplays().FirstOrDefault(d => d.Id == settings.TargetMonitorId);
             if (connected != null) settings = settings with { TargetMonitorName = connected.Name };
         }
+        // UpdateCenter and OfflinePack write a few operational fields directly. Merge those from disk before saving a
+        // settings object built from this controller's older snapshot; otherwise toggling an unrelated setting can erase
+        // a successful update-check timestamp or the offline pack's resume state.
+        var persisted = SettingsStore.Load();
+        if (settings.OfflinePackWanted == Settings.OfflinePackWanted)
+            settings = settings with { OfflinePackWanted = persisted.OfflinePackWanted };
+        settings = settings with { LastUpdateCheckAt = persisted.LastUpdateCheckAt };
         Settings = settings;
         SettingsStore.Save(settings);
         if (reloadSource) Artworks = [];

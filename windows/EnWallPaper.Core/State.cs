@@ -2,6 +2,49 @@ using System.Text.Json;
 
 namespace EnWallPaper.Core;
 
+/// Small atomic-file helpers shared by settings, catalogues and image caches. Temporary files are unique,
+/// complete beside their destination, then renamed over it; a reader never sees half a file.
+public static class AtomicFiles
+{
+    public static string TempPathFor(string path) => Path.Combine(Path.GetDirectoryName(path)!, "." + Path.GetFileName(path) + "." + Guid.NewGuid().ToString("N") + ".tmp");
+
+    public static void MoveIntoPlace(string temp, string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.Move(temp, path, true);
+    }
+
+    public static void WriteAllText(string path, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temp = TempPathFor(path);
+        try
+        {
+            File.WriteAllText(temp, text);
+            MoveIntoPlace(temp, path);
+        }
+        finally
+        {
+            try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+        }
+    }
+
+    public static async Task WriteAllBytesAsync(string path, byte[] bytes, CancellationToken cancellationToken = default)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temp = TempPathFor(path);
+        try
+        {
+            await File.WriteAllBytesAsync(temp, bytes, cancellationToken);
+            MoveIntoPlace(temp, path);
+        }
+        finally
+        {
+            try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+        }
+    }
+}
+
 public enum ChangeInterval { Off, Minutes15, Hour1, Hours3, Hours6, Daily }
 
 public sealed record AppSettings
@@ -25,6 +68,9 @@ public sealed record AppSettings
     public DateTimeOffset LastChangeAt { get; init; }
     public string? TargetMonitorId { get; init; }
     public string? TargetMonitorName { get; init; }
+    public bool AutomaticUpdates { get; init; } = true;
+    public bool AutomaticallyInstallUpdates { get; init; }
+    public DateTimeOffset LastUpdateCheckAt { get; init; }
 }
 
 public sealed record HungEntry(Artwork Art, string? RenderedFile, DateTimeOffset AppliedAt);
@@ -48,14 +94,7 @@ public static class HungStore
 
 public static class JsonFileStore
 {
-    public static void WriteAtomic(string path, string json)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, json);
-        if (File.Exists(path)) File.Replace(temp, path, null);
-        else File.Move(temp, path);
-    }
+    public static void WriteAtomic(string path, string json) => AtomicFiles.WriteAllText(path, json);
 
     public static string BackupCorrupt(string path)
     {
@@ -160,11 +199,17 @@ public static class SourceRuntime
     public static async Task<IReadOnlyList<Artwork>> LoadCachedThenRefreshAsync(AppSettings settings, CancellationToken cancellationToken = default)
     {
         var key = ListCache.Key(settings.Source, Options(settings));
-        var cached = key == null ? [] : ListCache.Load(key);
+        // Cached catalogues can be several megabytes. Decode them and the replacement catalogue away from the UI
+        // thread; awaiting still yields cache-first behaviour rather than blocking the first frame.
+        var cached = key == null ? [] : await Task.Run(() => ListCache.Load(key), cancellationToken);
         try
         {
-            var fresh = await SourceCatalog.LoadAsync(settings.Source, Options(settings), cancellationToken);
-            if (key != null) ListCache.Save(fresh, key);
+            var fresh = await Task.Run(async () =>
+            {
+                var loaded = await SourceCatalog.LoadAsync(settings.Source, Options(settings), cancellationToken);
+                if (key != null) ListCache.Save(loaded, key);
+                return loaded;
+            }, cancellationToken);
             return fresh;
         }
         catch when (cached.Count > 0)

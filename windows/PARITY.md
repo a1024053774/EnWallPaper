@@ -23,7 +23,7 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 本地文件夹来源，递归读取图片 | `Sources/WallCore/Sources.swift` (`Local`) | 默认 `%USERPROFILE%\Pictures` / Windows 壁纸目录的可配置文件夹，支持 jpg/jpeg/png/tif/tiff/webp（HEIC 视解码支持另列） | 已完成（真实 UI 验证 Local 来源列出 14 幅；添加文件夹和元数据编辑已实现） |
 | 本地图片可编辑作者、名称、日期、出处、描述，本机保存不改图片 | `Sources/WallCore/Sources.swift` (`LocalNote(s)`) | `%APPDATA%\EnWallPaper\local-notes.json`，同 JSON 结构；Browse 本地作品提供编辑对话框 | 已完成（真实 UI 验证编辑标题/作者、写入 local-notes.json、浏览页立即刷新） |
 | 各来源列表磁盘缓存，打开先显示、后台刷新 | `Sources/WallCore/Sources.swift` (`ListCache`)、`EnWallPaper/AppModel.swift` | `%LOCALAPPDATA%\EnWallPaper\lists\<key>.json` | 已完成（磁盘缓存先显示并后台刷新；离线失败回退缓存） |
-| HTTP User-Agent、缓存、超时、429 按 Retry-After | `Sources/WallCore/Sources.swift` (`HTTP`)、`EnWallPaper/Offline.swift` | 统一 `HttpClient`：`EnWallPaper/0.1 (personal Windows wallpaper app)`；429 按 Retry-After、最多 6 次且单次等待最多 1 分钟；正文读取另有 30 秒上限 | 已完成（fake handler 覆盖持续 429、过去 Retry-After、429 后成功；图片和来源列表落盘缓存） |
+| HTTP User-Agent、缓存、超时、429 按 Retry-After | `Sources/WallCore/Sources.swift` (`HTTP`)、`EnWallPaper/Offline.swift` | 统一 `HttpClient`：`EnWallPaper/0.1 (personal Windows wallpaper app)`；429 按 Retry-After、最多 6 次且单次等待最多 10 秒；超过上限时抛出可识别 429，离线包按服务器时间暂停并恢复；正文读取另有 30 秒上限 | 已完成（fake handler 覆盖持续 429、过去 Retry-After、429 后成功；图片和来源列表落盘缓存） |
 | 名画中文画家名跨来源补全（博物馆作品也能搜“梵高”） | `Sources/WallCore/Sources.swift` (`PainterNames`) | 从名画目录建立规范化画家名→中文名表 | 已完成 |
 | 画家→国家对照及双重归属规则 | `Sources/WallCore/Countries.swift` | 同一静态表，供筛选使用；地图视图本轮不做 | 已完成（单元测试覆盖 macOS 示例；Check 检查名画全集无缺失） |
 | 策展规则：画家→流派→年代→来源挑展墙和灯 | `Sources/WallCore/Curator.swift` | `Curator` 原样移植；单元测试预期取自 macOS 规则 | 已完成 |
@@ -44,6 +44,9 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 选中屏幕未连接时暂停自动更换，接回后继续 | `Sources/EnWallPaper/AppModel.swift` (`tick`) | 每分钟 tick 先检查目标是否仍连接；未连接不换且保持到期状态，接回后下个 tick 继续 | 已完成（禁用 `ROOT\IDDSAMPLEDRIVER\0000` 80 秒 history 保持 210；重新启用后 history 变为 211 并应用 In a Park） |
 | 连续快速改画面设置只渲染一次且不丢最后一次 | `Sources/EnWallPaper/AppModel.swift` (`redraw`) | 300ms 合并 + 版本号 + 壁纸门闩；壁纸应用中到达的修改排队执行 | 已完成（154ms 内 6 次灯光切换只产生最终 spot 的一组双屏渲染文件，无中间组合文件） |
 | 系统壁纸缓存不随换图次数线性增长 | `Sources/WallCore/SystemWallpaperCache.swift` | Windows 实测 `%APPDATA%\Microsoft\Windows\Themes`、Transcoded/CachedFiles、渲染、缩略图、原图、列表缓存；App 渲染目录保留当前屏幕文件和最近 4 张 | 已完成（双屏连续换 50 次，Themes 4/731,558 bytes、CachedFiles 0、rendered 6/1,804,065 bytes、thumbs/originals/lists 从第 0 到第 50 次均不变；未发现线性增长，无需删系统目录） |
+| 性能测量：目录 decode、cache hit/miss、缩略图 decode、壁纸 render、冷启动列表显示 | macOS 优化讨论中的 `wallcheck benchmark` 路线 | `EnWallPaper.Check bench` 在 CI 和本地跑可复现 synthetic/offline benchmark | 已完成（2738 作品目录冷解析约 83 ms、暖缓存 0.1 ms；索引搜索每次按键约 1.4 ms；缩略图命中 decode 约 1.8 ms；1920×1080 bounded render 约 55 ms） |
+| 感知延迟与输入合并：缓存先显示、后台刷新/预取、乐观反馈、连续快速切换合并 | macOS 优化讨论中的 perceived latency / optimistic UI / coyote time | 列表磁盘缓存先显示并后台刷新；缩略图先显示缓存、后台补取；搜索索引后台构建并 120 ms 去抖；应用按钮立即进入“下载并上墙中”；Next/Previous 在渲染中累积净位移并只渲染最终请求 | 已完成（真实 UI 验证 cached thumbnails、120ms 去抖搜索、乐观上墙按钮、双屏实际上墙、快速连续输入最终一致） |
+| 图像缓存有界、并发去重、原子写入、损坏重取 | `Sources/WallCore/Composer.swift`、`Sources/EnWallPaper/Offline.swift` | 原图下载 inflight 去重、完整文件先校验再原子改名、1 GiB/150 文件 LRU；缩略图 4 并发、下载后按 900px 有界 JPEG 保存、512 MiB/3000 文件上限；损坏缓存删除并重取 | 已完成（单元测试覆盖并发去重、非法图片拒绝、原子写、损坏缓存重取、legacy 缩略图迁移、原图 byte/count prune；实测两张大图各只请求一次） |
 | 保存未合成原图到图片\\EnWallPaper，可改目录 | `Sources/WallCore/Wallpaper.swift` (`save`) | 复制缓存原图，清理非法文件名字符并自动加序号 | 已完成（真实 UI 验证保存到可配置目录） |
 | 自动更换：15 分钟 / 1 / 3 / 6 小时 / 每天 | `Sources/EnWallPaper/AppModel.swift` (`Interval`、`tick`) | 主窗口每分钟计时；避开最近 10 张；每日来源当天新图的精确语义未完全对齐 | 已完成（真实桌面验证过期 15 分钟计时在首个分钟 tick 自动换图并更新时间；其余档位共用同一计时） |
 | 历史最多 2000 条 | `Sources/EnWallPaper/AppModel.swift` | `%APPDATA%\EnWallPaper\history.json`，同结构、坏条目逐条跳过 | 已完成（真实 UI 验证写入；坏条目容错已有） |
@@ -72,6 +75,7 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 国家覆盖检查：名画全集每位画家都有国家 | `Sources/wallcheck` (`--countries`)、`Countries.swift` | `EnWallPaper.Check countries`；失败输出缺漏画家 | 已完成（本地运行：painters missing country: 0） |
 | 中文繁简转换用于 Wikidata 中文标题 | `Sources/WallCore/Sources.swift` (`simplified`) | 内置 206 字静态映射表，不加运行时依赖；加载名画目录时转换中文标题和画家名 | 已完成（目录实测 517 处繁体、241 个受影响标签；转换后映射表内繁体剩余 0，27/27 Core 测试通过） |
 | 产品页、App 图标生成、macOS 打包脚本 | `docs/`、`scripts/` | Windows 本轮不动这些共享文件；用仓库 `Resources/AppIcon-1024.png` 由 Check/SkiaSharp 生成 exe ico，托盘使用单色画框符号并跟随系统任务栏深浅 | 已完成（真实任务栏深浅 overflow 验证） |
+| Windows 自动/手动更新 | `Sources/EnWallPaper/UpdateManager.swift`、`Sources/WallCore/UpdateInstaller.swift` | GitHub Releases 无密钥源；扫描最近稳定 Release 中的 `EnWallPaper-windows-x64.zip`，跳过只有 macOS 资产的更新；设置可开关自动检查/下载和自动重启安装，手动检查始终可用；下载校验大小和可用时的 SHA-256，校验 portable 包完整性和版本，只保留一份 staged 更新，重启后由外部助手原子换目录并在失败时回滚（Windows 不能热替换运行中 exe） | 已完成（真实 GitHub Release 0.1.3→0.1.4 隔离安装自动下载/校验/安装/重启成功；手动再查显示已是最新且不重复下载，更新目录只剩 50 字节日志） |
 | 安装包、代码签名、上架商店 | — | 本轮不做；只产出 self-contained x64 zip。以后单独评估 MSIX/签名/商店 | 不适用 |
 | 用户自定义目录 / Agent 添加名画接口 | `Sources/wallart/main.swift`、`Sources/WallCore/Sources.swift` (`UserCatalog`) | 同一 `{ built, works[] }` JSON 格式、`user-added.json`、非用户文件合并规则和重复 QID 拒绝；`wallart.exe search/add/list/remove` 使用 Wikidata/Commons，无需密钥；文件锁串行化并发写入，坏文件写入前报错且不覆盖；Browse 有“自加”过滤和移除，目录变化自动刷新 | 已完成（真实双屏 UI 验证 Q19689132 添加后数秒出现在浏览、可上墙、可移除；并发添加单元测试；损坏 JSON 哈希不变） |
 
