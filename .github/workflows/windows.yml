@@ -75,6 +75,9 @@ jobs:
       - name: Check country catalogue
         run: dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- countries artifacts/check
 
+      - name: Run performance benchmark
+        run: dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- bench artifacts/check
+
       - name: Compare lighting with macOS references
         run: dotnet run --project windows/EnWallPaper.Check/EnWallPaper.Check.csproj --configuration Release --no-restore -- lamp-report artifacts/macos-styles artifacts/check artifacts/lighting-report
 

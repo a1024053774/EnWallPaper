@@ -189,12 +189,16 @@ async Task<int> Bench(string outDir)
 
     Console.WriteLine($"original cache hit bytes: {TimeMs(() => ImageStore.BytesAsync(largeArt).GetAwaiter().GetResult(), 3):F1} ms");
     Console.WriteLine($"original full decode: {TimeMs(() => { using var bitmap = ImageStore.BitmapAsync(largeArt).GetAwaiter().GetResult(); }, 3):F1} ms");
+    Console.WriteLine($"original bounded decode max 1920: {TimeMs(() => { using var bitmap = ImageStore.BitmapAsync(largeArt, maxPixel: 1920).GetAwaiter().GetResult(); }, 3):F1} ms");
 
     using var full = await ImageStore.BitmapAsync(largeArt);
+    using var bounded = await ImageStore.BitmapAsync(largeArt, maxPixel: 1920);
+    Console.WriteLine($"bounded image dimensions: {bounded.Width}x{bounded.Height}");
     var canvas1080 = new CanvasSpec(new SizeD(1920, 1080), 1, 0, 0);
     var apply = new ApplyOptions { Fit = FitMode.Fill };
-    Console.WriteLine($"wallpaper render fill 1920x1080: {TimeMs(() => { using var rendered = Composer.Render(full, canvas1080, apply); }, 3):F1} ms");
-    Console.WriteLine($"wallpaper encode jpeg 1920x1080: {TimeMs(() => { using var rendered = Composer.Render(full, canvas1080, apply); using var image = SKImage.FromBitmap(rendered); using var data = image.Encode(SKEncodedImageFormat.Jpeg, 92); }, 3):F1} ms including render");
+    Console.WriteLine($"wallpaper render fill 1920x1080 from full decode: {TimeMs(() => { using var rendered = Composer.Render(full, canvas1080, apply); }, 3):F1} ms");
+    Console.WriteLine($"wallpaper render fill 1920x1080 from bounded decode: {TimeMs(() => { using var rendered = Composer.Render(bounded, canvas1080, apply); }, 3):F1} ms");
+    Console.WriteLine($"wallpaper encode jpeg 1920x1080: {TimeMs(() => { using var rendered = Composer.Render(bounded, canvas1080, apply); using var image = SKImage.FromBitmap(rendered); using var data = image.Encode(SKEncodedImageFormat.Jpeg, 92); }, 3):F1} ms including render");
 
     var thumbPath = ThumbStore.PathFor(starry.ThumbUrl ?? starry.ImageUrl);
     if (File.Exists(thumbPath)) Console.WriteLine($"cached thumbnail decode: {TimeMs(() => { using var thumb = SKBitmap.Decode(thumbPath); }, 10):F1} ms");
