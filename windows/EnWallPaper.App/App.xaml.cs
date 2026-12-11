@@ -116,6 +116,11 @@ public partial class App : Application
 
     public void QuitApplication()
     {
+        if (_window?.DispatcherQueue is { HasThreadAccess: false } queue)
+        {
+            queue.TryEnqueue(QuitApplication);
+            return;
+        }
         _quitting = true;
         _trayIcon?.Dispose();
         _window?.Close();
