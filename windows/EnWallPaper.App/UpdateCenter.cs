@@ -149,9 +149,10 @@ public sealed class UpdateCenter
             Directory.CreateDirectory(stagePath);
             try
             {
-                try { UpdatePackage.ExtractWindowsPortable(zipPath, stagePath); }
-                catch (InvalidOperationException ex) when (ex.Message.Contains("incomplete")) { throw new InvalidOperationException(L10n.T("updateArchiveIncomplete"), ex); }
-                catch (InvalidOperationException ex) { throw new InvalidOperationException(L10n.T("updateArchiveUnsafe"), ex); }
+                try { UpdatePackage.ExtractWindowsPortable(zipPath, stagePath, release.Version); }
+                catch (IncompleteUpdateArchiveException ex) { throw new InvalidOperationException(L10n.T("updateArchiveIncomplete"), ex); }
+                catch (WrongUpdateVersionException ex) { throw new InvalidOperationException(L10n.T("updateArchiveWrongVersion"), ex); }
+                catch (UnsafeArchiveException ex) { throw new InvalidOperationException(L10n.T("updateArchiveUnsafe"), ex); }
             }
             catch
             {

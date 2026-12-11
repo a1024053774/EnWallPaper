@@ -29,6 +29,7 @@ public sealed record UpdateCheckResult(UpdateCheckStatus Status, UpdateReleaseIn
 public static partial class UpdateChecker
 {
     public const string WindowsAssetName = "EnWallPaper-windows-x64.zip";
+    public const long MaximumAssetBytes = 512L << 20;
     public const string RepositoryWebUrl = "https://github.com/a1024053774/EnWallPaper";
     public static readonly Uri ReleasesApiUri = new("https://api.github.com/repos/a1024053774/EnWallPaper/releases?per_page=20");
     public static readonly Uri ReleasesAtomUri = new(RepositoryWebUrl + "/releases.atom");
@@ -90,7 +91,7 @@ public static partial class UpdateChecker
                 if (!string.Equals(asset.S("name"), WindowsAssetName, StringComparison.OrdinalIgnoreCase)) continue;
                 var download = asset.S("browser_download_url");
                 var size = asset.Int("size") ?? 0;
-                if (!Uri.TryCreate(download, UriKind.Absolute, out var assetUrl) || size <= 0) continue;
+                if (!Uri.TryCreate(download, UriKind.Absolute, out var assetUrl) || size <= 0 || size > MaximumAssetBytes) continue;
                 info = new UpdateReleaseInfo(tag!, version, release.S("name"), pageUrl, assetUrl, size, asset.S("digest"));
                 break;
             }
@@ -184,6 +185,7 @@ public static partial class UpdateChecker
         var tempPath = destinationPath + ".download";
         try
         {
+            if (release.AssetSize <= 0 || release.AssetSize > MaximumAssetBytes) throw new SourceException($"Update size is invalid: {release.AssetSize} bytes");
             using var req = new HttpRequestMessage(HttpMethod.Get, release.AssetUrl);
             using var resp = await Http.SendAsync(req, cancellationToken);
             if ((int)resp.StatusCode is < 200 or >= 300) throw new SourceException($"Update download HTTP {(int)resp.StatusCode}");

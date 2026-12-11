@@ -158,7 +158,7 @@ public class PerformanceSafetyTests : IDisposable
         }
         var incompleteDest = Path.Combine(_root, "incomplete-out");
         Directory.CreateDirectory(incompleteDest);
-        Assert.Throws<InvalidOperationException>(() => UpdatePackage.ExtractWindowsPortable(incomplete, incompleteDest));
+        Assert.Throws<IncompleteUpdateArchiveException>(() => UpdatePackage.ExtractWindowsPortable(incomplete, incompleteDest));
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public class PerformanceSafetyTests : IDisposable
         }
         var dest = Path.Combine(_root, "out");
         Directory.CreateDirectory(dest);
-        Assert.Throws<InvalidOperationException>(() => SafeZip.ExtractToDirectory(zip, dest));
+        Assert.Throws<UnsafeArchiveException>(() => SafeZip.ExtractToDirectory(zip, dest));
         Assert.False(File.Exists(Path.Combine(_root, "evil.txt")));
     }
 

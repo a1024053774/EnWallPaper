@@ -265,6 +265,7 @@ public static class L10n
         ["updateInstallFolderInvalid"] = ("当前安装目录没有 EnWallPaper.App.exe", "The current install folder does not contain EnWallPaper.App.exe"),
         ["updateInstallFolderNotWritable"] = ("当前安装目录不可写，无法替换旧版本", "The current install folder is not writable, so the old version cannot be replaced"),
         ["updateArchiveUnsafe"] = ("更新包里有不安全的路径", "The update archive contains an unsafe path"),
+        ["updateArchiveWrongVersion"] = ("更新包里的程序版本与发布版本不一致", "The program version inside the update archive does not match the release"),
         ["yesterday"] = ("昨天", "Yesterday"),
     };
 

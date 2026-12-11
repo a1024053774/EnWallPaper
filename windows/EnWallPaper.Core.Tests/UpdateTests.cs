@@ -65,6 +65,15 @@ public class UpdateTests
         Assert.Equal(new[] { "v0.1.0", "windows-v0.2.0" }, UpdateChecker.ReleaseTagsFromAtom(xml));
     }
 
+
+    [Fact]
+    public void OversizedWindowsAssetIsRejectedBeforeDownload()
+    {
+        var json = ReleaseJson("windows-v0.3.0").Replace("123456", (UpdateChecker.MaximumAssetBytes + 1).ToString());
+        var result = UpdateChecker.ParseLatestRelease(json, new Version(0, 2, 0, 0));
+        Assert.Equal(UpdateCheckStatus.NoWindowsAsset, result.Status);
+    }
+
     [Fact]
     public void SameOrOlderReleaseIsUpToDate()
     {
