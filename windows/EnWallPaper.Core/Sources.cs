@@ -119,11 +119,43 @@ public static class Masterpieces
     }
 
     private static readonly JsonSerializerOptions ReadOptions = new() { PropertyNameCaseInsensitive = true };
+    private static readonly object BundledGate = new();
+    private static string? _bundledPath;
+    private static DateTime _bundledWriteUtc;
+    private static long _bundledLength;
+    private static CatalogFile? _bundledFile;
+    private static IReadOnlyList<Artwork>? _bundledArtworks;
+    private static HashSet<string>? _bundledIds;
 
     private static CatalogFile DecodeCatalog(string path)
     {
         var json = File.ReadAllText(path);
         return JsonSerializer.Deserialize<CatalogFile>(json, ReadOptions) ?? throw new SourceException("Masterpieces catalogue unreadable");
+    }
+
+    /// The bundled catalogue is several megabytes and immutable during normal execution. Decode and convert it once,
+    /// keyed by path/size/write time so tests or a replaced app resource still invalidate correctly.
+    private static (CatalogFile File, IReadOnlyList<Artwork> Artworks, HashSet<string> Ids) BundledCatalog()
+    {
+        var path = CatalogPath();
+        var info = new FileInfo(path);
+        lock (BundledGate)
+        {
+            if (_bundledFile != null && _bundledArtworks != null && _bundledIds != null &&
+                string.Equals(_bundledPath, path, StringComparison.OrdinalIgnoreCase) &&
+                _bundledWriteUtc == info.LastWriteTimeUtc && _bundledLength == info.Length)
+                return (_bundledFile, _bundledArtworks, _bundledIds);
+            var file = DecodeCatalog(path);
+            var artworks = ArtworksFrom(file.Works).ToArray();
+            var ids = file.Works.Select(w => w.Id).ToHashSet();
+            _bundledPath = path;
+            _bundledWriteUtc = info.LastWriteTimeUtc;
+            _bundledLength = info.Length;
+            _bundledFile = file;
+            _bundledArtworks = artworks;
+            _bundledIds = ids;
+            return (file, artworks, ids);
+        }
     }
 
     private static IEnumerable<Artwork> ArtworksFrom(IEnumerable<Work> works)
@@ -156,14 +188,13 @@ public static class Masterpieces
         }
     }
 
-    public static IReadOnlyList<Work> BundledWorks() => DecodeCatalog(CatalogPath()).Works;
+    public static IReadOnlyList<Work> BundledWorks() => BundledCatalog().File.Works;
 
     /// The bundled catalogue plus every readable user catalogue. The returned QIDs are only the works
     /// genuinely introduced by user files; a user entry repeating a bundled work neither shadows it nor is marked user-added.
     public static (IReadOnlyList<Artwork> Artworks, HashSet<string> UserQids) LoadWithUserQIDs(string? catalogDirectory = null)
     {
-        var baseWorks = BundledWorks();
-        var baseIds = baseWorks.Select(w => w.Id).ToHashSet();
+        var bundled = BundledCatalog();
         var userQids = new HashSet<string>();
         var userWorks = new List<Work>();
         foreach (var path in UserCatalog.Files(catalogDirectory))
@@ -173,12 +204,13 @@ public static class Masterpieces
             catch { continue; }
             foreach (var w in file.Works)
             {
-                if (string.IsNullOrWhiteSpace(w.Title) || baseIds.Contains(w.Id)) continue;
+                if (string.IsNullOrWhiteSpace(w.Title) || bundled.Ids.Contains(w.Id)) continue;
                 userQids.Add(w.Id);
                 userWorks.Add(w);
             }
         }
-        return (ArtworksFrom(baseWorks.Concat(userWorks)).ToArray(), userQids);
+        if (userWorks.Count == 0) return (bundled.Artworks, userQids);
+        return (bundled.Artworks.Concat(ArtworksFrom(userWorks)).ToArray(), userQids);
     }
 
     public static IReadOnlyList<Artwork> Load() => LoadWithUserQIDs().Artworks;
@@ -676,7 +708,7 @@ public static class LocalNotes
         var key = art.ImageUrl.IsFile ? art.ImageUrl.LocalPath : art.ImageUrl.ToString();
         if (note == new LocalNote()) notes.Remove(key); else notes[key] = note;
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(notes, AppPaths.JsonOptions));
+        AtomicFiles.WriteAllText(FilePath, JsonSerializer.Serialize(notes, AppPaths.JsonOptions));
     }
 }
 
@@ -703,7 +735,7 @@ public static class ListCache
     {
         if (key == null) return;
         Directory.CreateDirectory(DirectoryPath);
-        File.WriteAllText(Path.Combine(DirectoryPath, key + ".json"), JsonSerializer.Serialize(list, AppPaths.JsonOptions));
+        AtomicFiles.WriteAllText(Path.Combine(DirectoryPath, key + ".json"), JsonSerializer.Serialize(list, AppPaths.JsonOptions));
     }
 }
 
@@ -714,8 +746,13 @@ public static class OfflineCatalog
 
 public static class AppPaths
 {
-    public static string LocalCache => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EnWallPaper");
-    public static string RoamingData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EnWallPaper");
+    // Tests and isolated validation installs can redirect every writable path without touching a real user profile.
+    public static string LocalCache => Environment.GetEnvironmentVariable("ENWALLPAPER_CACHE_DIR") is { Length: > 0 } custom
+        ? custom
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EnWallPaper");
+    public static string RoamingData => Environment.GetEnvironmentVariable("ENWALLPAPER_DATA_DIR") is { Length: > 0 } custom
+        ? custom
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EnWallPaper");
     public static string Originals => Path.Combine(LocalCache, "originals");
     public static string Rendered => Path.Combine(LocalCache, "rendered");
     public static string Thumbs => Path.Combine(LocalCache, "thumbs");

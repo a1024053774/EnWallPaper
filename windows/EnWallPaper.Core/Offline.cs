@@ -1,13 +1,31 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using SkiaSharp;
 
 namespace EnWallPaper.Core;
 
 public static class ThumbStore
 {
+    public const int DiskPixel = 900;
+    private static readonly ConcurrentDictionary<string, Lazy<Task<string?>>> Inflight = new(StringComparer.Ordinal);
+    private static readonly SemaphoreSlim DownloadGate = new(4, 4);
+
     public static string PathFor(Uri url)
     {
         var hash = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(url.ToString())))[..16];
+        return Path.Combine(AppPaths.Thumbs, hash + ".jpg");
+    }
+
+    private static string LegacyPathFor(Uri url)
+    {
+        var hash = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(url.ToString())))[..16];
         return Path.Combine(AppPaths.Thumbs, hash + ".img");
+    }
+
+    public static bool HasCached(Uri url)
+    {
+        if (url.IsFile) return true;
+        return File.Exists(PathFor(url)) || File.Exists(LegacyPathFor(url));
     }
 
     public static Uri? Cached(Uri? url)
@@ -15,26 +33,61 @@ public static class ThumbStore
         if (url == null) return null;
         if (url.IsFile) return url;
         var path = PathFor(url);
-        return File.Exists(path) ? new Uri(path) : null;
+        if (File.Exists(path)) return new Uri(path);
+        var legacy = LegacyPathFor(url);
+        return File.Exists(legacy) ? new Uri(legacy) : null;
+    }
+
+    /// Ensures the bounded JPEG thumbnail exists on disk. Concurrent callers share one download; downloads are
+    /// streamed to a temporary file, decoded at thumbnail size, and atomically moved into the cache only when complete.
+    public static Task<string?> EnsureAsync(Uri url, CancellationToken cancellationToken = default)
+    {
+        if (url.IsFile) return Task.FromResult<string?>(url.LocalPath);
+        var path = PathFor(url);
+        if (File.Exists(path)) return Task.FromResult<string?>(path);
+        var legacy = LegacyPathFor(url);
+        if (File.Exists(legacy)) return Task.FromResult<string?>(legacy);
+        var key = url.ToString();
+        var lazy = Inflight.GetOrAdd(key, _ => new Lazy<Task<string?>>(() => DownloadAndStoreAsync(url, path, cancellationToken), LazyThreadSafetyMode.ExecutionAndPublication));
+        return AwaitAndRemove(key, lazy);
+    }
+
+    private static async Task<string?> AwaitAndRemove(string key, Lazy<Task<string?>> lazy)
+    {
+        try { return await lazy.Value; }
+        finally { Inflight.TryRemove(new KeyValuePair<string, Lazy<Task<string?>>>(key, lazy)); }
+    }
+
+    private static async Task<string?> DownloadAndStoreAsync(Uri url, string path, CancellationToken cancellationToken)
+    {
+        await DownloadGate.WaitAsync(cancellationToken);
+        var downloadTemp = AtomicFiles.TempPathFor(path);
+        var jpegTemp = AtomicFiles.TempPathFor(path);
+        try
+        {
+            if (File.Exists(path)) return path;
+            await Http.DownloadToFileAsync(url, downloadTemp, cancellationToken);
+            using var bitmap = ColorManagement.DecodeSrgb(downloadTemp, DiskPixel);
+            using var image = SKImage.FromBitmap(bitmap);
+            using var data = image.Encode(SKEncodedImageFormat.Jpeg, 80);
+            await using (var output = new FileStream(jpegTemp, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true))
+                data.SaveTo(output);
+            AtomicFiles.MoveIntoPlace(jpegTemp, path);
+            return path;
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { throw new SourceException("Thumbnail unavailable: " + ex.Message, ex); }
+        finally
+        {
+            DownloadGate.Release();
+            try { if (File.Exists(downloadTemp)) File.Delete(downloadTemp); } catch { }
+            try { if (File.Exists(jpegTemp)) File.Delete(jpegTemp); } catch { }
+        }
     }
 
     public static async Task PrefetchAsync(Uri url, CancellationToken cancellationToken)
     {
-        if (url.IsFile) return;
-        var path = PathFor(url);
-        if (File.Exists(path)) return;
-        var bytes = await Http.BytesAsync(url, cancellationToken);
-        Directory.CreateDirectory(AppPaths.Thumbs);
-        var temp = path + ".tmp";
-        try
-        {
-            await File.WriteAllBytesAsync(temp, bytes, cancellationToken);
-            File.Move(temp, path, true);
-        }
-        finally
-        {
-            if (File.Exists(temp)) File.Delete(temp);
-        }
+        if (await EnsureAsync(url, cancellationToken) == null && !url.IsFile) throw new SourceException("Thumbnail unavailable");
     }
 }
 
@@ -60,11 +113,20 @@ public sealed class OfflinePack
             .Where(u => u != null && seen.Add(u!.ToString())).Cast<Uri>().ToArray();
     }
 
-    public void Refresh()
+    public void Refresh() => _ = RefreshAsync();
+
+    private async Task RefreshAsync()
     {
-        var urls = Urls();
-        Total = urls.Length;
-        Done = urls.Count(u => u.IsFile || File.Exists(ThumbStore.PathFor(u)));
+        var (total, done) = await Task.Run(() =>
+        {
+            var urls = Urls();
+            return (urls.Length, urls.Count(ThumbStore.HasCached));
+        });
+        lock (_gate)
+        {
+            Total = total;
+            Done = done;
+        }
         Changed?.Invoke();
     }
 
@@ -88,42 +150,54 @@ public sealed class OfflinePack
             _cancel?.Cancel();
             Running = false;
         }
+        try { SettingsStore.Save(SettingsStore.Load() with { OfflinePackWanted = false }); } catch { }
         Changed?.Invoke();
     }
 
     private async Task RunAsync(CancellationToken cancellationToken)
     {
         var urls = Urls();
-        Total = urls.Length;
-        Done = urls.Count(u => u.IsFile || File.Exists(ThumbStore.PathFor(u)));
-        Changed?.Invoke();
-        using var semaphore = new SemaphoreSlim(3);
-        var workers = urls.Select(async url =>
-        {
-            await semaphore.WaitAsync(cancellationToken);
-            try
-            {
-                if (!url.IsFile && !File.Exists(ThumbStore.PathFor(url)))
-                {
-                    await ThumbStore.PrefetchAsync(url, cancellationToken);
-                    lock (_gate) Done++;
-                    await Task.Delay(250, cancellationToken);
-                }
-            }
-            catch (OperationCanceledException) { }
-            catch { lock (_gate) Failed++; }
-            finally
-            {
-                semaphore.Release();
-                Changed?.Invoke();
-            }
-        }).ToArray();
-        try { await Task.WhenAll(workers); }
-        catch (OperationCanceledException) { }
         lock (_gate)
         {
-            Running = false;
-            SettingsStore.Save(SettingsStore.Load() with { OfflinePackWanted = false });
+            Total = urls.Length;
+            Done = urls.Count(ThumbStore.HasCached);
+        }
+        Changed?.Invoke();
+        var next = 0;
+        async Task Worker()
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                int index;
+                lock (_gate)
+                {
+                    if (next >= urls.Length) return;
+                    index = next++;
+                }
+                var url = urls[index];
+                try
+                {
+                    if (!ThumbStore.HasCached(url))
+                    {
+                        await ThumbStore.PrefetchAsync(url, cancellationToken);
+                        lock (_gate) Done++;
+                        await Task.Delay(250, cancellationToken);
+                    }
+                }
+                catch (OperationCanceledException) { }
+                catch { lock (_gate) Failed++; }
+                Changed?.Invoke();
+            }
+        }
+
+        try { await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => Worker())); }
+        catch (OperationCanceledException) { }
+        lock (_gate) Running = false;
+        // A user stop (or process exit) leaves OfflinePackWanted as the user chose. A run that reaches the end of the
+        // list is finished and clears it; an interrupted run keeps it, so the next launch resumes instead of stalling.
+        if (!cancellationToken.IsCancellationRequested)
+        {
+            try { SettingsStore.Save(SettingsStore.Load() with { OfflinePackWanted = false }); } catch { }
         }
         Refresh();
     }

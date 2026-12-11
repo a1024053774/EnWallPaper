@@ -15,6 +15,8 @@ public static class CacheManager
         Measure("rendered", AppPaths.Rendered),
     ];
 
+    public static Task<IReadOnlyList<CacheUsage>> UsageAsync() => Task.Run(Usage);
+
     public static void Clear(string name, IEnumerable<string>? keepFiles = null)
     {
         var keep = (keepFiles ?? []).Select(Path.GetFullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);

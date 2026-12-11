@@ -5,7 +5,11 @@ using System.Text.Json.Nodes;
 
 namespace EnWallPaper.Core;
 
-public sealed class SourceException(string message) : Exception(message);
+public sealed class SourceException : Exception
+{
+    public SourceException(string message) : base(message) { }
+    public SourceException(string message, Exception inner) : base(message, inner) { }
+}
 
 /// Shared keyless HTTP access. Every request identifies the app honestly and honours Retry-After on HTTP 429.
 public static class Http
@@ -90,6 +94,21 @@ public static class Http
             throw new SourceException($"Image HTTP {(int)resp.StatusCode}");
         using var timeout = BodyTimeout(cancellationToken);
         return await resp.Content.ReadAsByteArrayAsync(timeout.Token);
+    }
+
+    /// Downloads a body straight into an already-chosen temporary file. The caller validates the complete file and
+    /// then moves it into its cache atomically; large images never need a second copy in memory.
+    public static async Task DownloadToFileAsync(Uri url, string path, CancellationToken cancellationToken = default)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
+        using var resp = await SendAsync(req, cancellationToken);
+        if ((int)resp.StatusCode is < 200 or >= 300)
+            throw new SourceException($"Image HTTP {(int)resp.StatusCode}");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var timeout = BodyTimeout(cancellationToken);
+        await using var input = await resp.Content.ReadAsStreamAsync(timeout.Token);
+        await using var output = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
+        await input.CopyToAsync(output, timeout.Token);
     }
 
     public static async Task<string> TextAsync(Uri url, CancellationToken cancellationToken = default)
