@@ -3,31 +3,43 @@ using EnWallPaper.Core;
 
 namespace EnWallPaper.Core.Tests;
 
-public class UpdateApplyScriptTests
+public class UpdateApplyScriptTests : IDisposable
 {
+    private readonly string root = Path.Combine(Path.GetTempPath(), "enwallpaper-apply-test-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        // The production helper returns immediately after Start-Process. Windows
+        // can still hold the copied whoami.exe open when the assertions finish.
+        var elapsed = Stopwatch.StartNew();
+        while (Directory.Exists(root))
+        {
+            try { Directory.Delete(root, true); }
+            catch (Exception ex) when ((ex is UnauthorizedAccessException or IOException) &&
+                                      elapsed.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                Thread.Sleep(100);
+            }
+        }
+    }
+
     [Fact]
     public void ProductionApplyScriptKeepsUnpackagedFilesInBackup()
     {
         if (!OperatingSystem.IsWindows()) return;
-        var root = NewRoot(nameof(ProductionApplyScriptKeepsUnpackagedFilesInBackup));
-        try
-        {
-            var (install, stage, updates) = MakeTree(root, validExecutable: true);
-            Directory.CreateDirectory(Path.Combine(install, "personal"));
-            File.WriteAllText(Path.Combine(install, "personal", "notes.txt"), "keep this");
-            RunPowerShell(UpdateApplyScript.Write(stage, install, updates, int.MaxValue));
-            Assert.Contains("update applied", File.ReadAllText(Path.Combine(updates, "apply.log")));
-            var backup = Assert.Single(Directory.GetDirectories(root, "install.backup-*"));
-            Assert.Equal("keep this", File.ReadAllText(Path.Combine(backup, "personal", "notes.txt")));
-        }
-        finally { Directory.Delete(root, true); }
+        var (install, stage, updates) = MakeTree(root, validExecutable: true);
+        Directory.CreateDirectory(Path.Combine(install, "personal"));
+        File.WriteAllText(Path.Combine(install, "personal", "notes.txt"), "keep this");
+        RunPowerShell(UpdateApplyScript.Write(stage, install, updates, int.MaxValue));
+        Assert.Contains("update applied", File.ReadAllText(Path.Combine(updates, "apply.log")));
+        var backup = Assert.Single(Directory.GetDirectories(root, "install.backup-*"));
+        Assert.Equal("keep this", File.ReadAllText(Path.Combine(backup, "personal", "notes.txt")));
     }
 
     [Fact]
     public void ProductionApplyScriptInstallsValidPortableTree()
     {
         if (!OperatingSystem.IsWindows()) return;
-        var root = NewRoot(nameof(ProductionApplyScriptInstallsValidPortableTree));
         var (install, stage, updates) = MakeTree(root, validExecutable: true);
         var script = UpdateApplyScript.Write(stage, install, updates, int.MaxValue);
         RunPowerShell(script);
@@ -41,7 +53,6 @@ public class UpdateApplyScriptTests
     public void ProductionApplyScriptRestoresOldTreeWhenNewExecutableCannotStart()
     {
         if (!OperatingSystem.IsWindows()) return;
-        var root = NewRoot(nameof(ProductionApplyScriptRestoresOldTreeWhenNewExecutableCannotStart));
         var (install, stage, updates) = MakeTree(root, validExecutable: false);
         File.WriteAllText(Path.Combine(install, "marker.txt"), "old-installation");
         var script = UpdateApplyScript.Write(stage, install, updates, int.MaxValue);
@@ -50,13 +61,6 @@ public class UpdateApplyScriptTests
         Assert.Equal("old exe", File.ReadAllText(Path.Combine(install, "EnWallPaper.App.exe")));
         Assert.False(File.ReadAllText(Path.Combine(updates, "apply.log")).Contains("update applied"));
         Assert.True(Directory.Exists(stage));
-    }
-
-    private static string NewRoot(string name)
-    {
-        var root = Path.Combine(Path.GetTempPath(), "enwallpaper-apply-test-" + name + "-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
-        return root;
     }
 
     private static (string Install, string Stage, string Updates) MakeTree(string root, bool validExecutable)
