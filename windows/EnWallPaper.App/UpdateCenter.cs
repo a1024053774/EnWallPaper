@@ -129,6 +129,11 @@ public sealed class UpdateCenter
                 return;
             }
 
+            // Fail before spending bandwidth when this running location can never be replaced.
+            var installDirectory = Path.GetFullPath(AppContext.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (!File.Exists(Path.Combine(installDirectory, "EnWallPaper.App.exe"))) throw new InvalidOperationException(L10n.T("updateInstallFolderInvalid"));
+            EnsureInstallLocationWritable(installDirectory);
+
             Directory.CreateDirectory(UpdateDirectory);
             ProgressBytes = 0;
             ProgressTotalBytes = release.AssetSize;

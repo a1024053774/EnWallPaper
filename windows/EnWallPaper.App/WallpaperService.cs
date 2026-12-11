@@ -129,7 +129,7 @@ public sealed class WallpaperController
     {
         var dailyExpired = Settings.Source.IsDaily() && _artworksLoadedDate.Date != DateTime.Today;
         var key = ListCache.Key(Settings.Source, SourceRuntime.Options(Settings));
-        if (!refresh && Artworks.Count == 0 && key != null && ListCache.Load(key) is { Count: > 0 } cached)
+        if (!refresh && Artworks.Count == 0 && key != null && await Task.Run(() => ListCache.Load(key)) is { Count: > 0 } cached)
         {
             Artworks = cached;
             _artworksLoadedDate = DateTime.Now;
