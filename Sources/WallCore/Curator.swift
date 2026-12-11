@@ -45,18 +45,52 @@ public enum Curator {
         (["contemporary", "digital"], .concrete, .skylight),
     ]
 
+    /// Artist and movement names repeat thousands of times in the catalogue, while each substring rule scan is the
+    /// most expensive part of a recommendation. Cache the decision for each distinct string. The lock only protects
+    /// tiny dictionary writes; rule scanning happens outside it, so concurrent callers cannot recursively wait here.
+    private static let cacheLock = NSLock()
+    private static var painterHits: [String: Pick] = [:]
+    private static var painterMisses: Set<String> = []
+    private static var movementHits: [String: Pick] = [:]
+    private static var movementMisses: Set<String> = []
+
+    private static func cached(_ key: String, hits: inout [String: Pick], misses: inout Set<String>) -> Pick?? {
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        if let hit = hits[key] { return .some(hit) }
+        if misses.contains(key) { return .some(nil) }
+        return nil
+    }
+    private static func store(_ key: String, _ pick: Pick?, hits: inout [String: Pick], misses: inout Set<String>) {
+        cacheLock.lock()
+        if hits.count + misses.count > 10_000 { hits.removeAll(); misses.removeAll() }
+        if let pick { hits[key] = pick } else { misses.insert(key) }
+        cacheLock.unlock()
+    }
+
+    private static func painterPick(_ artist: String, basis: String) -> Pick? {
+        if let cached = cached(artist, hits: &painterHits, misses: &painterMisses) { return cached }
+        var found: Pick?
+        for (keys, s, l) in painters where keys.contains(where: { artist.contains($0) }) {
+            found = Pick(style: s, lighting: l, basis: basis); break
+        }
+        store(artist, found, hits: &painterHits, misses: &painterMisses)
+        return found
+    }
+
+    private static func movementPick(_ movement: String, basis: String) -> Pick? {
+        if let cached = cached(movement, hits: &movementHits, misses: &movementMisses) { return cached }
+        var found: Pick?
+        for (keys, s, l) in movements where keys.contains(where: { movement.contains($0) }) {
+            found = Pick(style: s, lighting: l, basis: basis); break
+        }
+        store(movement, found, hits: &movementHits, misses: &movementMisses)
+        return found
+    }
+
     public static func recommend(_ a: Artwork) -> Pick {
         let artist = (a.artist ?? "").lowercased()
-        if !artist.isEmpty {
-            for (keys, s, l) in painters where keys.contains(where: { artist.contains($0) }) {
-                return Pick(style: s, lighting: l, basis: a.artist!)
-            }
-        }
-        if let m = a.movement?.lowercased() {
-            for (keys, s, l) in movements where keys.contains(where: { m.contains($0) }) {
-                return Pick(style: s, lighting: l, basis: a.movement!)
-            }
-        }
+        if !artist.isEmpty, let pick = painterPick(artist, basis: a.artist!) { return pick }
+        if let m = a.movement?.lowercased(), let pick = movementPick(m, basis: a.movement!) { return pick }
         switch a.source {
         case .bing, .wikimedia: return Pick(style: .darkroom, lighting: .spot, basis: "photo")
         #if LOCAL_SOURCES

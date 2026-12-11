@@ -1,10 +1,14 @@
 import AppKit
 import CoreImage
+import Accelerate
 
 /// Gallery lighting as a pass over the finished scene: the light lands on the wall, the frame and the painting alike,
 /// the room falls off outside it, and the fixture that makes it (track spots, wall washers, a brass picture lamp,
 /// a skylight's window patch) is drawn where it would hang.
 enum Lights {
+    /// CIContext is immutable after creation and intended to be shared; keeping one avoids repeated setup for inverted masks.
+    static let ciContext = CIContext()
+
     struct Scene {
         let bounds: CGRect      // whole screen
         let wall: CGRect        // between menu bar and Dock
@@ -278,6 +282,8 @@ enum Lights {
         let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: [edge.cg(0), edge.cg(s.dark ? 0.38 : 0.26)] as CFArray,
                            locations: [0.35, 1])!
         ctx.saveGState(); ctx.setBlendMode(.multiply)
+        // The first 35% of this top-to-bottom gradient is fully transparent; clipping it away is exact, not an approximation.
+        ctx.clip(to: CGRect(x: 0, y: 0, width: s.bounds.width, height: s.bounds.height * 0.65))
         ctx.drawLinearGradient(g, start: CGPoint(x: 0, y: s.bounds.maxY), end: CGPoint(x: 0, y: 0), options: [])
         ctx.restoreGState()
         // Recessed trims flush with the ceiling line.
@@ -382,23 +388,57 @@ enum Lights {
 
     /// A soft grey mask the size of `rect` at quarter resolution: white where `draw` paints, blurred.
     static func mask(_ rect: CGRect, blur: CGFloat, invert: Bool = false, _ draw: (CGContext) -> Void) -> CGImage {
-        let k: CGFloat = 0.25
+        // Large blurs do not need a quarter-resolution mask: once the blur radius is tens of pixels, the mask carries
+        // only very low frequencies. Scale the working resolution so the blurred radius stays roughly constant, while
+        // tight beams keep the old detail ceiling. This cuts the cost of broad room lighting without changing its design.
+        let k = min(0.25, max(0.06, 8 / max(blur, 1)))
         let w = max(1, Int(rect.width * k)), h = max(1, Int(rect.height * k))
-        let m = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
-                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)!
-        m.setFillColor(gray: invert ? 1 : 0, alpha: 1); m.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        // Light masks are single-byte grayscale. A vImage tent convolution approximates the visual effect of the
+        // original Gaussian blur without paying CoreImage graph/render setup for every mask in a wallpaper render.
+        var px = [UInt8](repeating: invert ? 255 : 0, count: w * h)
+        let gray = CGColorSpaceCreateDeviceGray()
+        let m = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                          space: gray, bitmapInfo: CGImageAlphaInfo.none.rawValue)!
         m.scaleBy(x: k, y: k); m.translateBy(x: -rect.minX, y: -rect.minY)
         m.setFillColor(gray: invert ? 0 : 1, alpha: 1)
         draw(m)
-        let input = CIImage(cgImage: m.makeImage()!).clampedToExtent()
-        let out = input.applyingGaussianBlur(sigma: Double(blur * k)).cropped(to: CGRect(x: 0, y: 0, width: w, height: h))
-        return CIContext().createCGImage(out, from: out.extent, format: .L8, colorSpace: CGColorSpaceCreateDeviceGray())!
+        m.flush()
+
+        let sigma = blur * k
+        // Match the variance of the original Gaussian. A triangular kernel of radius r has variance r(r+1)/6;
+        // halving the radius would make every broad pool much harder-edged than the design.
+        let radius = max(1, Int((((1 + 24 * sigma * sigma).squareRoot() - 1) / 2).rounded()))
+        tentBlur(&px, width: w, height: h, radius: radius)
+        let provider = CGDataProvider(data: Data(px) as CFData)!
+        return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: w,
+                       space: gray, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+                       provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
+    }
+
+    /// One tent-convolution pass over a tightly packed 8-bit grayscale buffer. A tent kernel already has the soft,
+    /// centre-weighted profile these lighting masks need, so one accelerated pass is enough.
+    static func tentBlur(_ px: inout [UInt8], width: Int, height: Int, radius: Int) {
+        var tmp = [UInt8](repeating: 0, count: px.count)
+        let side = UInt32(max(3, radius * 2 + 1))
+        var succeeded = false
+        px.withUnsafeMutableBytes { srcPtr in
+            tmp.withUnsafeMutableBytes { dstPtr in
+                var src = vImage_Buffer(data: srcPtr.baseAddress, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: width)
+                var dst = vImage_Buffer(data: dstPtr.baseAddress, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: width)
+                let query = vImageTentConvolve_Planar8(&src, &dst, nil, 0, 0, side, side, 0,
+                                                       vImage_Flags(kvImageGetTempBufferSize | kvImageEdgeExtend))
+                guard query >= 0, let temp = malloc(query) else { return }
+                defer { free(temp) }
+                succeeded = vImageTentConvolve_Planar8(&src, &dst, temp, 0, 0, side, side, 0, vImage_Flags(kvImageEdgeExtend)) == kvImageNoError
+            }
+        }
+        if succeeded { px = tmp }
     }
 
     static func invertMask(_ m: CGImage) -> CGImage {
         let input = CIImage(cgImage: m)
         let out = input.applyingFilter("CIColorInvert")
-        return CIContext().createCGImage(out, from: input.extent, format: .L8, colorSpace: CGColorSpaceCreateDeviceGray())!
+        return ciContext.createCGImage(out, from: input.extent, format: .L8, colorSpace: CGColorSpaceCreateDeviceGray())!
     }
 
     /// Fills a polygon with white fading to black from `from` (y) to `to` (y), inside a mask context.

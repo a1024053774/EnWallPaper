@@ -31,6 +31,17 @@ jobs:
           .build/debug/wallcheck --layout
           .build/debug/wallcheck --catalog
           .build/debug/wallcheck --usercatalog-test
+          .build/debug/wallcheck --update-test
+          .build/debug/wallcheck --image-test
+          root=$(.build/debug/wallcheck --update-install-self-test | tail -1)
+          v=""
+          for i in $(seq 1 30); do
+            v=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$root/target/EnWallPaper.app/Contents/Info.plist" 2>/dev/null || true)
+            [ "$v" = "9.9.9" ] && break
+            sleep 0.2
+          done
+          test "$v" = "9.9.9"
+          rm -rf "$root"
 
       - name: wallart CLI checks
         run: |

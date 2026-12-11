@@ -190,7 +190,7 @@ struct Detail: View {
         HStack(spacing: 0) {
             // Lead picture with its figure caption, like a front-page photo.
             VStack(alignment: .leading, spacing: 8) {
-                Thumb(url: art.imageURL, maxPixel: 2400, contentMode: .fit)
+                Thumb(url: art.thumbURL ?? art.imageURL, maxPixel: 900, contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .id(art.id)
                     .transition(.opacity)
@@ -249,10 +249,18 @@ struct Detail: View {
             .scrollIndicators(.never)
 
             VStack(spacing: 12) {
-                Button(L.t("setWallpaper")) { Task { await model.apply(art) } }
-                    .buttonStyle(InkButtonStyle())
-                    .disabled(model.busy)
-                    .keyboardShortcut(.return, modifiers: .command)
+                Button { Task { await model.apply(art) } } label: {
+                    HStack(spacing: 8) {
+                        if model.busy && model.selected?.id == art.id {
+                            ProgressView().controlSize(.small).tint(Theme.paper)
+                            Text(L.t("applying"))
+                        } else {
+                            Text(L.t("setWallpaper"))
+                        }
+                    }
+                }
+                .buttonStyle(InkButtonStyle())
+                .keyboardShortcut(.return, modifiers: .command)
                 detailActions
                     .buttonStyle(QuietButtonStyle())
             }

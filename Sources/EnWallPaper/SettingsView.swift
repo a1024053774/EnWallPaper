@@ -51,6 +51,7 @@ struct SettingsView: View {
                     }
                 }
                 OfflineSection()
+                UpdateSection()
                 Self.section(L.t("general")) {
                     Self.row(L.t("uiLanguage")) {
                         Segmented(selection: $model.uiLanguage, options: UILanguage.allCases) { $0 == .zh ? "中文" : "English" }
@@ -306,6 +307,62 @@ struct PositionPicker: View {
                 Color.clear.frame(width: 50, height: 36).contentShape(Rectangle()).onTapGesture { selection = p }
             }
             .help(L.position(p))
+    }
+}
+
+/// Release updates: automatic checking, explicit manual checks, and separately permissioned automatic installation.
+struct UpdateSection: View {
+    @ObservedObject var updates = UpdateManager.shared
+
+    var body: some View {
+        SettingsView.section(L.t("updates")) {
+            SettingsView.row(L.t("updateAutoCheck"), note: L.t("updateAutoCheckNote")) {
+                Toggle("", isOn: $updates.automaticallyChecks).toggleStyle(.switch).controlSize(.small).labelsHidden()
+            }
+            SettingsView.row(L.t("updateAutoInstall"), note: L.t("updateAutoInstallNote")) {
+                Toggle("", isOn: $updates.automaticallyInstalls).toggleStyle(.switch).controlSize(.small).labelsHidden()
+            }
+            SettingsView.row(L.t("updateCheck"), note: statusNote) {
+                HStack(spacing: 14) {
+                    if case .available(let update) = updates.phase {
+                        Button(L.t("updateInstall")) { Task { await updates.install(update) } }.buttonStyle(QuietButtonStyle(active: true))
+                        Button(L.t("updateOpen")) { NSWorkspace.shared.open(update.pageURL) }.buttonStyle(QuietButtonStyle())
+                    }
+                    if busy { ProgressView().controlSize(.small) }
+                    Button(L.t("updateNow")) { Task { await updates.check(manual: true) } }
+                        .buttonStyle(QuietButtonStyle(active: !busy))
+                        .disabled(busy)
+                }
+            }
+        }
+    }
+
+    var busy: Bool {
+        switch updates.phase {
+        case .checking, .downloading, .installing: true
+        default: false
+        }
+    }
+
+    var statusNote: String {
+        var lines = [L.t("updateCurrent").replacingOccurrences(of: "%@", with: updates.currentVersion)]
+        if let last = updates.lastCheck {
+            let f = DateFormatter(); f.dateStyle = .short; f.timeStyle = .short
+            lines.append(L.t("updateLastCheck").replacingOccurrences(of: "%@", with: f.string(from: last)))
+        } else {
+            lines.append(L.t("updateNever"))
+        }
+        switch updates.phase {
+        case .idle: break
+        case .checking: lines.append(L.t("updateChecking"))
+        case .upToDate: lines.append(L.t("updateUpToDate"))
+        case .noRelease: lines.append(L.t("updateNoRelease"))
+        case .available(let u): lines.append(L.t("updateAvailable").replacingOccurrences(of: "%@", with: u.version))
+        case .downloading: lines.append(L.t("updateDownloading"))
+        case .installing: lines.append(L.t("updateInstalling"))
+        case .failed(let e): lines.append(L.t("updateFailed").replacingOccurrences(of: "%@", with: e))
+        }
+        return lines.joined(separator: "\n")
     }
 }
 

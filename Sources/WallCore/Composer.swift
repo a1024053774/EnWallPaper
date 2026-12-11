@@ -28,6 +28,17 @@ public struct Canvas: Sendable {
 }
 
 public enum Composer {
+    private static let fileStampLock = NSLock()
+    private static var fileStampCounter = 0
+
+    /// Numeric because the system-wallpaper record reader recognises these files with a digits-only pattern.
+    private static func renderStamp() -> Int {
+        fileStampLock.lock()
+        fileStampCounter = (fileStampCounter + 1) % 1000
+        let counter = fileStampCounter
+        fileStampLock.unlock()
+        return Int(Date().timeIntervalSince1970 * 1_000_000) * 1000 + counter
+    }
     /// Renders the picture for one screen, with an optional wall label, and returns the file written.
     public static func render(image: CGImage, canvas: Canvas, fit: FitMode, style: GalleryStyle = .floater,
                               lighting: Lighting = .auto, scale: CGFloat = 1, caption: Caption?,
@@ -61,7 +72,7 @@ public enum Composer {
         guard let out = ctx.makeImage() else { throw CocoaError(.fileWriteUnknown) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         // A fresh name every time: macOS keeps showing the old picture when a name is reused, even when two names alternate.
-        let file = directory.appendingPathComponent("wall-\(Int(Date().timeIntervalSince1970 * 1000))-\(W)x\(H).jpg")
+        let file = directory.appendingPathComponent("wall-\(renderStamp())-\(W)x\(H).jpg")
         let rep = NSBitmapImageRep(cgImage: out)
         guard let data = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.92]) else {
             throw CocoaError(.fileWriteUnknown)
@@ -158,31 +169,107 @@ public enum Composer {
     }
 }
 
-/// Downloads full-size images once and keeps them in Caches.
+/// Prevents two wallpaper changes or screens from downloading the same original at once.
+private actor OriginalDownloads {
+    static let shared = OriginalDownloads()
+    private var inflight: [URL: Task<URL, Error>] = [:]
+
+    func download(_ url: URL, to file: URL) async throws -> URL {
+        if let task = inflight[url] { return try await task.value }
+        let task = Task.detached(priority: .utility) { try await ImageStore.performDownload(url, to: file) }
+        inflight[url] = task
+        defer { inflight[url] = nil }
+        return try await task.value
+    }
+}
+
+/// Downloads full-size images once and keeps them in Caches. Originals are shared by every screen and wallpaper change,
+/// so the cache is bounded rather than allowed to grow without limit.
 public enum ImageStore {
     public static let directory: URL = {
         let d = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("EnWallPaper/originals")
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d
     }()
+    static let maximumOriginalBytes: Int64 = 1 << 30
+    static let maximumOriginalCount = 150
 
     public static func localFile(for url: URL) async throws -> URL {
         if url.isFileURL { return url }
         let name = SHA256.hash(data: Data(url.absoluteString.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
         let file = directory.appendingPathComponent(name + ".img")
-        if FileManager.default.fileExists(atPath: file.path) { return file }
-        let (tmp, resp) = try await HTTP.session.download(from: url)
+        if FileManager.default.fileExists(atPath: file.path) {
+            if let probe = CGImageSourceCreateWithURL(file as CFURL, nil), CGImageSourceGetType(probe) != nil {
+                // The cache is least-recently-used: a hit becomes new again before another download prunes old entries.
+                try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
+                return file
+            }
+            try? FileManager.default.removeItem(at: file)   // corrupt partial cache: fetch it again below
+        }
+        return try await OriginalDownloads.shared.download(url, to: file)
+    }
+
+    static func performDownload(_ url: URL, to file: URL) async throws -> URL {
+        let (tmp, resp) = try await HTTP.download(from: url)
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            try? FileManager.default.removeItem(at: tmp)
             throw SourceError.badResponse("Image HTTP \((resp as? HTTPURLResponse)?.statusCode ?? -1)")
         }
-        try? FileManager.default.removeItem(at: file)
-        try FileManager.default.moveItem(at: tmp, to: file)
+        let size = (try? tmp.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size > 0 else {
+            try? FileManager.default.removeItem(at: tmp)
+            throw SourceError.badResponse("Image download was empty")
+        }
+        // A 200 HTML error page must not become a permanent cache entry. Creating the source reads only the header.
+        guard let probe = CGImageSourceCreateWithURL(tmp as CFURL, nil), CGImageSourceGetType(probe) != nil else {
+            try? FileManager.default.removeItem(at: tmp)
+            throw SourceError.badResponse("Image download was not a readable image")
+        }
+        do {
+            try FileManager.default.moveItem(at: tmp, to: file)
+        } catch {
+            // Another app instance may have completed the same cache entry first. It is the same URL, so reuse it.
+            if !FileManager.default.fileExists(atPath: file.path) { throw error }
+            try? FileManager.default.removeItem(at: tmp)
+        }
+        pruneOriginals()
         return file
     }
 
-    public static func cgImage(at file: URL) throws -> CGImage {
-        guard let src = CGImageSourceCreateWithURL(file as CFURL, nil),
-              let img = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else {
+    /// Keeps the newest originals within a 1GB/150-file cache. The newest ten are kept even when one scan is huge,
+    /// both because very large files are valid cache entries and because another screen may be decoding a recent one.
+    static func pruneOriginals() {
+        let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey]
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: keys)) ?? []
+        let sorted = files.sorted { a, b in
+            let da = (try? a.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            let db = (try? b.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            return da > db
+        }
+        var total: Int64 = 0
+        for (index, file) in sorted.enumerated() {
+            let size = Int64((try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+            if index >= 10 && (index >= maximumOriginalCount || total + size > maximumOriginalBytes) {
+                try? FileManager.default.removeItem(at: file)
+            } else {
+                total += size
+            }
+        }
+    }
+
+    /// Reads an image, downsampling it when the caller only needs a bounded output size. Without this a multi-hundred-
+    /// megapixel museum scan is fully decoded before it is drawn onto a few-megapixel screen.
+    public static func cgImage(at file: URL, maxPixel: CGFloat? = nil) throws -> CGImage {
+        guard let src = CGImageSourceCreateWithURL(file as CFURL, nil) else { throw SourceError.badResponse("Unreadable image") }
+        if let maxPixel {
+            if let img = CGImageSourceCreateThumbnailAtIndex(src, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceThumbnailMaxPixelSize: Int(max(1, maxPixel.rounded(.up))),
+            ] as CFDictionary) { return img }
+        }
+        guard let img = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: false] as CFDictionary) else {
             throw SourceError.badResponse("Unreadable image")
         }
         return img

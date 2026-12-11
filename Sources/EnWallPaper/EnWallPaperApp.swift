@@ -28,6 +28,7 @@ struct EnWallPaperApp: App {
 /// The menu-bar panel: what is on the wall, the controls to change it, and the gallery settings, without opening the window.
 struct MenuPanel: View {
     @EnvironmentObject var model: AppModel
+    @ObservedObject var updates = UpdateManager.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -36,6 +37,16 @@ struct MenuPanel: View {
             controls
             Hairline()
             settings
+            if case .available(let update) = updates.phase {
+                Hairline()
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L.t("updateAvailable").replacingOccurrences(of: "%@", with: update.version)).font(Theme.serif(13, italic: true))
+                    HStack(spacing: 14) {
+                        Button(L.t("updateInstall")) { Task { await updates.install(update) } }.buttonStyle(QuietButtonStyle(active: true))
+                        Button(L.t("updateOpen")) { NSWorkspace.shared.open(update.pageURL) }.buttonStyle(QuietButtonStyle())
+                    }
+                }
+            }
             if !model.upNext(4).isEmpty {
                 Hairline()
                 upNext

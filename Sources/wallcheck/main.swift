@@ -103,6 +103,166 @@ func checkCatalog(args: [String]) -> Int {
 }
 
 
+func makeUpdateTestApp(at app: URL, version: String) throws {
+    try FileManager.default.createDirectory(at: app.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
+    // /usr/bin/true is a real Mach-O executable but exits immediately if the install helper's `open` launches the result.
+    try FileManager.default.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: app.appendingPathComponent("Contents/MacOS/wallcheck"))
+    let plist = """
+    <?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>
+    <key>CFBundleIdentifier</key><string>local.enwallpaper</string>
+    <key>CFBundleShortVersionString</key><string>\(version)</string>
+    <key>CFBundleExecutable</key><string>wallcheck</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    </dict></plist>
+    """
+    try plist.write(to: app.appendingPathComponent("Contents/Info.plist"), atomically: true, encoding: .utf8)
+    let sign = Process(); sign.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+    sign.arguments = ["--force", "--sign", "-", app.path]; try sign.run(); sign.waitUntilExit()
+    guard sign.terminationStatus == 0 else { throw UpdateError.installerFailed("test ad-hoc signing failed") }
+}
+
+func checkUpdate() -> Int {
+    var bad = 0
+    func check(_ ok: Bool, _ what: String) { print("   \(ok ? "✓" : "✗") \(what)"); if !ok { bad += 1 } }
+
+    check(UpdateCatalog.compareVersions("0.10.0", "0.9.9") == .orderedDescending, "numeric versions compare by component, not lexicographically")
+    check(UpdateCatalog.compareVersions("v0.2", "0.2.0") == .orderedSame, "leading v and omitted zero components compare equal")
+    check(UpdateCatalog.compareVersions("bad", "0.2.0") == nil, "non-numeric versions are rejected")
+    check(UpdateCatalog.version(fromTag: "v0.2.0") == "0.2.0", "release tags parse to versions")
+    let page = URL(string: "https://github.com/a1024053774/EnWallPaper/releases/tag/v0.2.0")!
+    check(UpdateCatalog.tag(fromReleasePageURL: page) == "v0.2.0", "release page redirect exposes the tag")
+    let html = """
+    <a href=\"/a1024053774/EnWallPaper/releases/download/v0.1.0/EnWallPaper-0.1.0.zip\">old</a>
+    <a href=\"/a1024053774/EnWallPaper/releases/download/v0.2.0/EnWallPaper-0.2.0.zip\">new</a>
+    """
+    check(UpdateCatalog.assetURL(inHTML: html, version: "0.2.0")?.absoluteString == "https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.0/EnWallPaper-0.2.0.zip",
+          "release HTML parser chooses the asset matching the tag version")
+    check(UpdateCatalog.assetURL(inHTML: html, version: "0.3.0") == nil, "release HTML parser never substitutes an older asset for the requested version")
+
+    let releases = """
+    <section id="release-windows-v1.0.0"></section>
+    <section id="release-v0.11.0"><span>Pre-release</span></section>
+    <section id="release-v0.9.0"><a href="/releases/tag/v9.9.9">see also</a></section>
+    <section id="release-v0.10.0"></section>
+    <section id="release-v1.0.0-beta"></section>
+    """
+    check(UpdateCatalog.macVersions(inHTML: releases) == ["0.10.0", "0.9.0"],
+          "rank stable macOS tags numerically, ignoring Windows, prereleases and release notes")
+    for link in ["https://example.invalid/releases/download/v0.2.0/EnWallPaper-0.2.0.zip",
+                 "/a1024053774/EnWallPaper/releases/download/windows-v0.2.0/EnWallPaper-0.2.0.zip"] {
+        check(UpdateCatalog.assetURL(inHTML: #"<a href="\#(link)">"#, version: "0.2.0") == nil,
+              "reject mismatched origin or tag: \(link)")
+    }
+
+    // Build a minimal signed app bundle, zip it, unpack it, and run the same validation the updater uses. This catches
+    // lost plist keys, broken unzip handling and strict-signature checks without needing a release to exist.
+    let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wallcheck-update-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: root) }
+    do {
+        let app = root.appendingPathComponent("EnWallPaper.app")
+        try makeUpdateTestApp(at: app, version: "9.9.9")
+        check(true, "test app can be ad-hoc signed")
+        try UpdateInstaller.validate(app: app, expectedVersion: "9.9.9", bundleID: "local.enwallpaper")
+        check(true, "valid signed update bundle passes validation")
+        do {
+            try UpdateInstaller.validate(app: app, expectedVersion: "9.9.8", bundleID: "local.enwallpaper")
+            check(false, "wrong update version is rejected")
+        } catch { check(true, "wrong update version is rejected") }
+        let thinApp = root.appendingPathComponent("Thin.app")
+        try makeUpdateTestApp(at: thinApp, version: "9.9.9")
+        let exe = thinApp.appendingPathComponent("Contents/MacOS/wallcheck")
+        let thinExe = root.appendingPathComponent("wallcheck-x86")
+        let extract = Process(); extract.executableURL = URL(fileURLWithPath: "/usr/bin/lipo")
+        extract.arguments = [exe.path, "-extract", "x86_64", "-output", thinExe.path]; try extract.run(); extract.waitUntilExit()
+        try FileManager.default.removeItem(at: exe)
+        try FileManager.default.moveItem(at: thinExe, to: exe)
+        do {
+            try UpdateInstaller.validate(app: thinApp, expectedVersion: "9.9.9", bundleID: "local.enwallpaper")
+            check(false, "single-architecture update is rejected")
+        } catch { check(true, "single-architecture update is rejected") }
+        let zip = root.appendingPathComponent("EnWallPaper-9.9.9.zip")
+        let zipIt = Process(); zipIt.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        zipIt.arguments = ["-c", "-k", "--keepParent", app.path, zip.path]; try zipIt.run(); zipIt.waitUntilExit()
+        check(zipIt.terminationStatus == 0, "test update zip can be created")
+        try UpdateInstaller.validateAsset(zip: zip)
+        let evilZip = root.appendingPathComponent("evil.zip")
+        let makeEvil = Process(); makeEvil.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        makeEvil.arguments = ["-c", "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1],'w'); z.writestr('../evil.txt','bad'); z.close()", evilZip.path]
+        try makeEvil.run(); makeEvil.waitUntilExit()
+        do {
+            try UpdateInstaller.validateAsset(zip: evilZip)
+            check(false, "zip path traversal is rejected")
+        } catch { check(true, "zip path traversal is rejected") }
+        let linkZip = root.appendingPathComponent("link.zip")
+        let makeLink = Process(); makeLink.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        makeLink.arguments = ["-c", "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1],'w'); i=zipfile.ZipInfo('link'); i.external_attr=0o120777<<16; z.writestr(i,'/tmp'); z.close()", linkZip.path]
+        try makeLink.run(); makeLink.waitUntilExit()
+        do {
+            try UpdateInstaller.validateAsset(zip: linkZip)
+            check(false, "zip symbolic links are rejected")
+        } catch { check(true, "zip symbolic links are rejected") }
+        let unpackedRoot = root.appendingPathComponent("unpacked")
+        try FileManager.default.createDirectory(at: unpackedRoot, withIntermediateDirectories: true)
+        let unpacked = try UpdateInstaller.unpack(zip: zip, into: unpackedRoot)
+        try UpdateInstaller.validate(app: unpacked, expectedVersion: "9.9.9", bundleID: "local.enwallpaper")
+        check(true, "packed update unpacks and validates")
+    } catch {
+        check(false, "update validation harness failed: \(error.localizedDescription)")
+    }
+    print("update checks complete")
+    return bad == 0 ? 0 : 1
+}
+
+/// Creates an old target and a validated new bundle, starts the real install helper, prints the test root and exits.
+/// The helper only performs the swap after this process exits; the caller can then verify the target became 9.9.9.
+func updateInstallSelfTest() -> Int {
+    let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wallcheck-install-\(UUID().uuidString)")
+    do {
+        let target = root.appendingPathComponent("target/EnWallPaper.app")
+        let update = root.appendingPathComponent("new/EnWallPaper.app")
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: update.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try makeUpdateTestApp(at: target, version: "1.0.0")
+        try makeUpdateTestApp(at: update, version: "9.9.9")
+        try UpdateInstaller.validate(app: update, expectedVersion: "9.9.9", bundleID: "local.enwallpaper")
+        // CI runners cannot always spawn even a trivial app through LaunchServices; the swap itself is what this harness verifies.
+        try UpdateInstaller.install(validatedApp: update, target: target, openAfterInstall: false)
+        print(root.path)
+        fflush(stdout)
+        return 0
+    } catch {
+        print("update install self-test setup failed: \(error.localizedDescription)")
+        return 1
+    }
+}
+
+
+func checkImagePipeline() -> Int {
+    var bad = 0
+    func check(_ ok: Bool, _ what: String) { print("   \(ok ? "✓" : "✗") \(what)"); if !ok { bad += 1 } }
+    let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wallcheck-image-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: root) }
+    do {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let file = root.appendingPathComponent("large.jpg")
+        let color = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(data: nil, width: 4000, height: 3000, bitsPerComponent: 8, bytesPerRow: 4000 * 4, space: color, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { check(false, "synthetic large image context can be created"); return 1 }
+        ctx.setFillColor(NSColor.systemRed.cgColor); ctx.fill(CGRect(x: 0, y: 0, width: 4000, height: 3000))
+        guard let painted = ctx.makeImage() else { check(false, "synthetic large image can be painted"); return 1 }
+        guard let dest = CGImageDestinationCreateWithURL(file as CFURL, "public.jpeg" as CFString, 1, nil) else { check(false, "JPEG destination can be created"); return 1 }
+        CGImageDestinationAddImage(dest, painted, nil)
+        check(CGImageDestinationFinalize(dest), "synthetic large JPEG is written")
+        let small = try ImageStore.cgImage(at: file, maxPixel: 1024)
+        check(max(small.width, small.height) <= 1024, "downsampled image is bounded to output pixels (\(small.width)x\(small.height))")
+        check(abs(Double(small.width) / Double(small.height) - 4.0 / 3.0) < 0.02, "downsampling keeps the source aspect ratio")
+        let original = try ImageStore.cgImage(at: file)
+        check(original.width == 4000 && original.height == 3000, "full-size loading remains available when needed")
+    } catch {
+        check(false, "image pipeline harness failed: \(error.localizedDescription)")
+    }
+    return bad == 0 ? 0 : 1
+}
+
 func checkUserCatalog() -> Int {
     var bad = 0
     func check(_ ok: Bool, _ what: String) { print("   \(ok ? "✓" : "✗") \(what)"); if !ok { bad += 1 } }
@@ -290,17 +450,140 @@ if args.count > 2 && args[1] == "--http-test-fails" { Task {
 }; RunLoop.main.run() }
 
 if args.count > 1 && args[1] == "--usercatalog-test" { exit(Int32(checkUserCatalog())) }
+if args.count > 1 && args[1] == "--update-test" { exit(Int32(checkUpdate())) }
+if args.count > 1 && args[1] == "--update-install-self-test" { exit(Int32(updateInstallSelfTest())) }
+if args.count > 1 && args[1] == "--update-live" { Task {
+    do {
+        if let update = try await UpdateCatalog.fetchLatest() {
+            print("latest: \(update.version) tag=\(update.tag) asset=\(update.assetURL?.absoluteString ?? "none")")
+        } else {
+            print("no release yet")
+        }
+        exit(0)
+    } catch {
+        print("update live check failed: \(error.localizedDescription)")
+        exit(1)
+    }
+}; RunLoop.main.run() }
+if args.count > 1 && args[1] == "--image-test" { exit(Int32(checkImagePipeline())) }
 if args.count > 1 && args[1] == "--catalog" { exit(Int32(checkCatalog(args: args))) }
 if args.count > 1 && args[1] == "--layout" { let a = layoutCheck(), b = curatorCheck(); exit(a + b == 0 ? 0 : 1) }
 if args.count > 1 && args[1] == "--perf" { Task {
-    // How long the browse page's per-render work takes on the biggest list.
-    let items = try! await SourceCatalog.load(.masterpieces, options: SourceOptions())
-    var t = Date(); for _ in 0..<5 { _ = items.map { Curator.recommend($0).style } }
-    print("curator x\(items.count): \(String(format: "%.1f", Date().timeIntervalSince(t) / 5 * 1000)) ms per pass")
-    t = Date(); for _ in 0..<5 { _ = Dictionary(grouping: items) { $0.year.map(Era.bucket) ?? 0 } }
-    print("era grouping: \(String(format: "%.1f", Date().timeIntervalSince(t) / 5 * 1000)) ms per pass")
-    t = Date(); _ = try! await SourceCatalog.load(.masterpieces, options: SourceOptions())
-    print("catalogue load: \(String(format: "%.1f", Date().timeIntervalSince(t) * 1000)) ms")
+    // Local, repeatable cost model for perceived latency. No network and no user catalogue writes: the catalogue is the
+    // bundled public one; image/render inputs are synthetic; the cache round-trip uses an encoder/decoder in memory.
+    func ms(_ start: Date, _ divisor: Double = 1) -> String { String(format: "%.2f", Date().timeIntervalSince(start) / divisor * 1000) }
+    func avg(_ label: String, iterations: Int, body: () throws -> Void) rethrows {
+        let t = Date()
+        for _ in 0..<iterations { try body() }
+        print("\(label): \(ms(t, Double(iterations))) ms avg")
+    }
+
+    func avgAsync(_ label: String, iterations: Int, body: () async throws -> Void) async rethrows {
+        let t = Date()
+        for _ in 0..<iterations { try await body() }
+        print("\(label): \(ms(t, Double(iterations))) ms avg")
+    }
+
+    do {
+        var t = Date()
+        let items = try await SourceCatalog.load(.masterpieces, options: SourceOptions())
+        print("catalogue first load + transform: \(ms(t)) ms (\(items.count) works)")
+        try await avgAsync("catalogue repeated load + transform", iterations: 3) { _ = try await SourceCatalog.load(.masterpieces, options: SourceOptions()) }
+
+        t = Date(); _ = items.map { Curator.recommend($0) }
+        print("curator first pass x\(items.count): \(ms(t)) ms")
+        avg("curator warm pass x\(items.count)", iterations: 5) { _ = items.map { Curator.recommend($0) } }
+        avg("era grouping x\(items.count)", iterations: 5) { _ = Dictionary(grouping: items) { $0.year.map(Era.bucket) ?? 0 } }
+        avg("search scan accent-insensitive", iterations: 5) {
+            _ = items.filter { a in
+                [a.title, a.titleZh, a.artist, a.artistZh].contains { $0?.range(of: "durer", options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+            }
+        }
+        var normalizedSearch: [String] = []
+        avg("build normalized search index x\(items.count)", iterations: 3) {
+            normalizedSearch = items.map { a in
+                [a.title, a.titleZh, a.artist, a.artistZh].compactMap { $0 }
+                    .map { $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).lowercased() }
+                    .joined(separator: "\n")
+            }
+        }
+        avg("search scan pre-normalized fields", iterations: 5) { _ = normalizedSearch.filter { $0.contains("durer") } }
+        try avg("artwork JSON encode x\(items.count)", iterations: 5) { _ = try JSONEncoder().encode(items) }
+        let encoded = try JSONEncoder().encode(items)
+        try avg("artwork JSON decode x\(items.count)", iterations: 5) { _ = try JSONDecoder().decode([Artwork].self, from: encoded) }
+
+        let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wallcheck-perf-\(UUID().uuidString)")
+        let keepArtifacts = ProcessInfo.processInfo.environment["ENWALLPAPER_PERF_KEEP"] != nil
+        if keepArtifacts { print("perf artifacts: \(root.path)") }
+        defer { if !keepArtifacts { try? FileManager.default.removeItem(at: root) } }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let sourceFile = root.appendingPathComponent("large.jpg")
+        let color = CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(data: nil, width: 4000, height: 3000, bitsPerComponent: 8, bytesPerRow: 4000 * 4, space: color, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
+              let dest = CGImageDestinationCreateWithURL(sourceFile as CFURL, "public.jpeg" as CFString, 1, nil) else {
+            print("perf image setup failed"); exit(1)
+        }
+        ctx.setFillColor(NSColor.systemBlue.cgColor); ctx.fill(CGRect(x: 0, y: 0, width: 4000, height: 3000))
+        guard let raw = ctx.makeImage() else { print("perf image setup failed"); exit(1) }
+        CGImageDestinationAddImage(dest, raw, nil); CGImageDestinationFinalize(dest)
+
+        try avg("4000x3000 full decode", iterations: 3) { _ = try ImageStore.cgImage(at: sourceFile) }
+        try avg("4000x3000 -> 1024 thumbnail decode", iterations: 5) { _ = try ImageStore.cgImage(at: sourceFile, maxPixel: 1024) }
+        let thumb = try ImageStore.cgImage(at: sourceFile, maxPixel: 1024)
+        let thumbFile = root.appendingPathComponent("thumb.jpg")
+        guard let thumbOut = CGImageDestinationCreateWithURL(thumbFile as CFURL, "public.jpeg" as CFString, 1, nil) else { print("perf thumb setup failed"); exit(1) }
+        CGImageDestinationAddImage(thumbOut, thumb, nil); CGImageDestinationFinalize(thumbOut)
+        try avg("cached 1024 thumbnail decode", iterations: 5) { _ = try ImageStore.cgImage(at: thumbFile) }
+
+        let canvas = Canvas(size: CGSize(width: 1512, height: 982), scale: 2, topInset: 33, bottomInset: 70)
+        let caption = Caption(items[0])
+        try avg("wallpaper fill render 3024x1964", iterations: 3) {
+            _ = try Composer.render(image: thumb, canvas: canvas, fit: .fill, caption: caption, position: .bottomRight, to: root)
+        }
+        t = Date()
+        _ = try Composer.render(image: thumb, canvas: canvas, fit: .matte, caption: caption, position: .bottomRight, to: root)
+        print("wallpaper matte render 3024x1964 cold: \(ms(t)) ms")
+        try avg("wallpaper matte render 3024x1964 warm", iterations: 3) {
+            _ = try Composer.render(image: thumb, canvas: canvas, fit: .matte, caption: caption, position: .bottomRight, to: root)
+        }
+        // A cache-miss measurement without cold-start noise: static texture tables are already warm, while rotating
+        // several differently coloured paintings keeps the strictly bounded wall cache from reusing the same bitmap.
+        var paletteImages: [CGImage] = []
+        for (red, green, blue) in [(0.75, 0.15, 0.10), (0.08, 0.42, 0.18), (0.35, 0.12, 0.55), (0.55, 0.32, 0.10)] {
+            guard let c = CGContext(data: nil, width: 1024, height: 768, bitsPerComponent: 8, bytesPerRow: 1024 * 4,
+                                    space: color, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { continue }
+            c.setFillColor(CGColor(red: red, green: green, blue: blue, alpha: 1)); c.fill(CGRect(x: 0, y: 0, width: 1024, height: 768))
+            if let img = c.makeImage() { paletteImages.append(img) }
+        }
+        var missIndex = 0
+        try avg("wallpaper matte render 3024x1964 cache-miss", iterations: 4) {
+            missIndex += 1
+            let img = paletteImages.isEmpty ? thumb : paletteImages[missIndex % paletteImages.count]
+            _ = try Composer.render(image: img, canvas: canvas, fit: .matte, caption: caption, position: .bottomRight, to: root)
+        }
+        try avg("wallpaper matte render cache-miss, lighting off", iterations: 4) {
+            missIndex += 1
+            let img = paletteImages.isEmpty ? thumb : paletteImages[missIndex % paletteImages.count]
+            _ = try Composer.render(image: img, canvas: canvas, fit: .matte, lighting: .off, caption: caption, position: .bottomRight, to: root)
+        }
+        try avg("wallpaper matte render cache-miss, no lighting/caption", iterations: 4) {
+            missIndex += 1
+            let img = paletteImages.isEmpty ? thumb : paletteImages[missIndex % paletteImages.count]
+            _ = try Composer.render(image: img, canvas: canvas, fit: .matte, lighting: .off, caption: nil, position: .off, to: root)
+        }
+        try avg("wallpaper matte render, lighting off", iterations: 3) {
+            _ = try Composer.render(image: thumb, canvas: canvas, fit: .matte, lighting: .off, caption: caption, position: .bottomRight, to: root)
+        }
+        try avg("wallpaper matte render, no caption", iterations: 3) {
+            _ = try Composer.render(image: thumb, canvas: canvas, fit: .matte, caption: nil, position: .off, to: root)
+        }
+        try avg("wallpaper matte base (lighting off, no caption)", iterations: 3) {
+            _ = try Composer.render(image: thumb, canvas: canvas, fit: .matte, lighting: .off, caption: nil, position: .off, to: root)
+        }
+    } catch {
+        print("perf benchmark failed: \(error.localizedDescription)")
+        exit(1)
+    }
     exit(0)
 }; RunLoop.main.run() }
 if args.count > 1 && args[1] == "--countries" { Task {

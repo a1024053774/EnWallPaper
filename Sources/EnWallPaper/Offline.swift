@@ -93,6 +93,12 @@ final class OfflinePack: ObservableObject {
                                 try? await Task.sleep(for: .seconds(s))
                                 result = await ThumbLoader.prefetch(url)
                             }
+                            // One bounded retry turns a transient connection drop into progress instead of a
+                            // permanently failed item, while a genuinely broken URL still terminates this run.
+                            if case .failed = result, !Task.isCancelled {
+                                try? await Task.sleep(for: .seconds(1))
+                                result = await ThumbLoader.prefetch(url)
+                            }
                             await self?.record(result, me)
                             if case .saved = result { try? await Task.sleep(for: .milliseconds(250)) }
                         }

@@ -15,7 +15,7 @@ enum Pref {
     static func getList(_ k: String, _ d: [String]) -> [String] { UserDefaults.standard.stringArray(forKey: k) ?? d }
 }
 
-struct HistoryEntry: Codable, Identifiable, Hashable {
+struct HistoryEntry: Codable, Identifiable, Hashable, Sendable {
     var id: String { "\(art.id)@\(appliedAt.timeIntervalSince1970)" }
     var art: Artwork
     var appliedAt: Date
@@ -112,8 +112,13 @@ final class AppModel: ObservableObject {
     /// Painter → the name Chinese readers know, from the list's own data.
     private(set) var artistZh: [String: String] = [:]
     private var roomsCache: [Room]?
+    private var searchIndex: [String: String] = [:]
+    private var searchIndexTask: Task<Void, Never>?
+    private var searchIndexGeneration = 0
+    private var thumbnailPrefetch: Task<Void, Never>?
+    private var stateWriteChain: Task<Void, Never>?
     private var appearanceWatch: NSKeyValueObservation?
-    private var picks: [String: GalleryStyle] = [:]     // curator's wall per work id; ~0.06 ms each, thousands per render
+    private var picks: [String: GalleryStyle] = [:]     // curator's wall per work id; decisions themselves are cached in Curator
 
     // Wallpaper state
     /// The work on the target screen; with all screens as the target, the one set last.
@@ -122,7 +127,15 @@ final class AppModel: ObservableObject {
     @Published private(set) var hung: [String: Artwork] = [:]
     @Published var history: [HistoryEntry] = []
     @Published var busy = false
+    /// Latest wallpaper request made while another one is in flight. Coalescing to the newest request gives rapid
+    /// next/next input a grace path instead of dropping every click after the first, while keeping hangs serialized.
+    private var pendingApply: Artwork?
+    /// Target of the wallpaper operation currently in flight. Keeping it separate from `selected` lets rapid next/next
+    /// input advance from the operation already underway without treating mere browsing selection as an apply request.
+    private var applyingArt: Artwork?
     @Published var toast: String?
+    @Published var positiveToast = false
+    @Published private(set) var toastID = 0
     @Published var translationConfig: Translator.Request?
     /// Whether the outstanding translation pass belongs to the wallpaper, and which artwork/generation requested it.
     private var translationRedrawsWallpaper = false
@@ -138,21 +151,28 @@ final class AppModel: ObservableObject {
 
     private func refilter() {
         let q = query.trimmingCharacters(in: .whitespaces)
+        let needle = Self.normalizedForSearch(q)
         visible = items.filter {
             (genreFilter == nil || $0.genre == genreFilter) && (movementFilter == nil || $0.movement == movementFilter)
                 && (eraFilter == nil || $0.year.map(Era.bucket) == eraFilter) && (artistFilter == nil || $0.artist == artistFilter)
                 && (countryFilter == nil || $0.countries.contains(countryFilter!))
                 && (!userOnly || userQIDs.contains(Self.qid(of: $0)))
-                && (q.isEmpty || Self.matches($0, q))
+                && (q.isEmpty || searchIndex[$0.id].map { $0.contains(needle) } ?? Self.matches($0, q))
         }
         roomsCache = nil
         // Searching "梵高" should open on a Van Gogh, not keep showing a work the filter has hidden.
         if let s = selected, !visible.isEmpty, !visible.contains(where: { $0.id == s.id }) { selected = visible.first }
     }
 
-    /// Case- and accent-insensitive, so "durer" finds Dürer and "梵高" finds Van Gogh.
+    nonisolated static func normalizedForSearch(_ s: String) -> String {
+        s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).lowercased()
+    }
+
+    /// Case- and accent-insensitive, so "durer" finds Dürer and "梵高" finds Van Gogh. Kept for small one-off checks;
+    /// the browse filter uses the per-list index below instead of repeating Unicode comparisons for every keystroke.
     static func matches(_ a: Artwork, _ q: String) -> Bool {
-        [a.title, a.titleZh, a.artist, a.artistZh ?? PainterNames.zh(a.artist)].contains { $0?.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        let needle = normalizedForSearch(q)
+        return [a.title, a.titleZh, a.artist, a.artistZh ?? PainterNames.zh(a.artist)].contains { $0.map { normalizedForSearch($0).contains(needle) } == true }
     }
 
     /// The Wikidata QID inside a masterpieces artwork id ("wd:Q829270"); commons-file entries keep their "File:" id.
@@ -162,6 +182,8 @@ final class AppModel: ObservableObject {
         var zh: [String: String] = [:]
         for a in items { if let n = a.artist, let z = a.artistZh, zh[n] == nil { zh[n] = z } }
         artistZh = zh
+        buildSearchIndexInBackground(items)
+        prefetchLeadingThumbnails()
         // Only where most of the list has a known painter (the masterpiece catalogue); in a museum's list a country
         // filter would quietly hide every work by a painter not in the table.
         let placed = items.filter { !$0.countries.isEmpty }
@@ -169,6 +191,50 @@ final class AppModel: ObservableObject {
             .compactMap { k, v in Countries.country(k).map { ($0, v.count) } }
             .sorted { $0.1 > $1.1 }
         if countries.isEmpty { showMap = false; countryFilter = nil }
+    }
+
+    nonisolated static func makeSearchIndex(_ items: [Artwork]) -> [String: String] {
+        var search: [String: String] = [:]
+        search.reserveCapacity(items.count)
+        for a in items {
+            search[a.id] = [a.title, a.titleZh, a.artist, a.artistZh ?? PainterNames.zh(a.artist)]
+                .compactMap { $0 }.map { normalizedForSearch($0) }.joined(separator: "\n")
+        }
+        return search
+    }
+
+    /// Unicode normalization is a once-per-list cost, but even ten milliseconds is long enough to drop a frame when
+    /// a large catalogue arrives. Build it in the background; searches made in the meantime use the exact slow path.
+    private func buildSearchIndexInBackground(_ snapshot: [Artwork]) {
+        searchIndexTask?.cancel()
+        searchIndexGeneration += 1
+        let generation = searchIndexGeneration
+        searchIndex = [:]
+        struct WeakModel: @unchecked Sendable { weak var value: AppModel? }
+        let weak = WeakModel(value: self)
+        searchIndexTask = Task.detached(priority: .userInitiated) {
+            let index = Self.makeSearchIndex(snapshot)
+            await MainActor.run {
+                guard let self = weak.value, self.searchIndexGeneration == generation else { return }
+                self.searchIndex = index
+                self.refilter()
+            }
+        }
+    }
+
+    /// Warm the first screenful of thumbnails one request at a time. Visible views still win because their own
+    /// image task shares the same underlying download; a 429 stops this speculative work rather than competing with it.
+    private func prefetchLeadingThumbnails() {
+        thumbnailPrefetch?.cancel()
+        let urls = items.prefix(8).compactMap(\.thumbURL)   // never pull full-size originals speculatively
+        thumbnailPrefetch = Task.detached(priority: .utility) {
+            for url in urls {
+                guard !Task.isCancelled else { return }
+                let result = await ThumbLoader.prefetch(url)
+                if case .rateLimited = result { return }
+                if case .saved = result { try? await Task.sleep(for: .milliseconds(150)) }
+            }
+        }
     }
 
     /// A painter as shown in menus: "梵高" in Chinese, the original name otherwise.
@@ -231,6 +297,7 @@ final class AppModel: ObservableObject {
         }
         Task { await reload() }
         OfflinePack.shared.resumeIfWanted()
+        UpdateManager.shared.start()
         // The app follows the Mac's appearance, so its effective appearance changes when the system switches.
         appearanceWatch = NSApplication.shared.observe(\.effectiveAppearance) { [weak self] _, _ in
             Task { @MainActor in self?.appearanceChanged() }
@@ -306,22 +373,30 @@ final class AppModel: ObservableObject {
         let opts = currentOptions()
         let requested = source
         let key = ListCache.key(requested, opts)
+        // Cached catalogues can be several MB; decode them off the UI actor too. Awaiting the task suspends rather
+        // than blocking, so the interface stays responsive while still showing the cache long before the network answers.
+        let cached = await Task.detached(priority: .userInitiated) { ListCache.load(key) }.value
+        guard requested == source, key == ListCache.key(source, currentOptions()) else { return }   // switched meanwhile
         if items.first?.source != requested {
             // Another source: drop the old list and its filters, and show what we fetched last time while the network catches up.
             clearFilters()
-            items = ListCache.load(key) ?? []
+            items = cached ?? []
             selected = items.first
-        } else if let cached = ListCache.load(key), items.first.map({ a in !cached.contains { $0.id == a.id } }) ?? true {
+        } else if let cached, items.first.map({ a in !cached.contains { $0.id == a.id } }) ?? true {
             items = cached      // same source, other region or month
             selected = items.first
         }
         do {
-            let merged = try await SourceCatalog.loadWithUserQIDs(requested, options: opts)
+            // Catalogue decoding/filtering can take tens of milliseconds even before the network; keep it off the UI actor.
+            let merged = try await Task.detached(priority: .userInitiated) {
+                let merged = try await SourceCatalog.loadWithUserQIDs(requested, options: opts)
+                ListCache.save(merged.0, key)
+                return merged
+            }.value
             let list = merged.0
             userQIDs = requested == .masterpieces ? merged.1 : []
             guard requested == source, key == ListCache.key(source, currentOptions()) else { return }   // switched meanwhile
-            if list != items { items = list }
-            ListCache.save(list, key)
+            if list != items { items = list } else { refilter() }   // identical cache + network data still needs the refreshed user-QID filter
             if let sel = selected, let fresh = list.first(where: { $0.id == sel.id }) { selected = fresh }
             if let cur = current, let fresh = list.first(where: { $0.id == cur.id }) { current = fresh }
             if selected.map({ s in !list.contains { $0.id == s.id } }) ?? true { selected = list.first }
@@ -409,11 +484,21 @@ final class AppModel: ObservableObject {
     func abandonTranslationClaim() { translationPassInFlight = false }
 
     func apply(_ art: Artwork) async {
-        guard !busy else { return }
+        if busy {
+            pendingApply = art      // coyote-time input: accept rapid clicks, but coalesce them to the newest target
+            selected = art
+            return
+        }
         let to = targets
         guard !to.isEmpty else { show(displayName(targetDisplay)); return }
         busy = true
-        defer { busy = false }
+        applyingArt = art
+        selected = art              // optimistic UI: the choice is visible immediately; failure explains itself in the toast
+        defer {
+            applyingArt = nil
+            busy = false
+            startPendingApplyIfNeeded()
+        }
         do {
             let r = try await hang(art, on: to)
             if targets == to { current = art }
@@ -421,7 +506,7 @@ final class AppModel: ObservableObject {
             history.removeAll { $0.art.id == art.id }
             history.insert(HistoryEntry(art: art, appliedAt: Date()), at: 0)
             if history.count > 2000 { history.removeLast(history.count - 2000) }   // searchable, so keep plenty
-            saveHistory()
+            await saveHistory()
             noteTranslation(r.translationNote, affectsWallpaper: true, wallpaperArtworkID: art.id, wallpaperScreens: to)
             showApplied(to)
         } catch {
@@ -431,7 +516,7 @@ final class AppModel: ObservableObject {
 
     private func showApplied(_ screens: Set<String>) {
         let names = displays.filter { screens.contains($0.id) }.map(\.name)
-        show(names.count < displays.count ? "\(L.t("applied")) · \(names.joined(separator: ", "))" : L.t("applied"))
+        show(names.count < displays.count ? "\(L.t("applied")) · \(names.joined(separator: ", "))" : L.t("applied"), positive: true)
     }
 
     /// Renders and hangs one work on a set of screens. Redraws share this path but deliberately do not touch
@@ -442,7 +527,7 @@ final class AppModel: ObservableObject {
         (o.style, o.lighting) = hanging(for: art)
         let r = try await Wallpaper.apply(art, options: o, to: screens)
         for s in screens { hung[s] = art }
-        saveHung()
+        await saveHung()
         return r
     }
 
@@ -452,11 +537,11 @@ final class AppModel: ObservableObject {
         await reload()
         guard let fresh = items.first(where: { $0.id == art.id }) else { return }
         selected = fresh
-        if let i = history.firstIndex(where: { $0.art.id == art.id }) { history[i].art = fresh; saveHistory() }
+        if let i = history.firstIndex(where: { $0.art.id == art.id }) { history[i].art = fresh; await saveHistory() }
         if current?.id == art.id { current = fresh }
         let showing = hung.filter { $0.value.id == art.id }.map(\.key)
         for s in showing { hung[s] = fresh }
-        saveHung()
+        await saveHung()
         await reapply(on: Set(showing).intersection(displays.map(\.id)))
     }
 
@@ -525,7 +610,10 @@ final class AppModel: ObservableObject {
         let works = screens.compactMap { s in (hung[s] ?? (targetDisplay == nil ? current : nil)).map { (s, $0) } }
         guard !works.isEmpty else { return }
         busy = true
-        defer { busy = false }
+        defer {
+            busy = false
+            startPendingApplyIfNeeded()
+        }
         do {
             for (art, group) in Dictionary(grouping: works, by: \.1) {
                 let r = try await hang(art, on: Set(group.map(\.0)))
@@ -535,6 +623,16 @@ final class AppModel: ObservableObject {
         } catch {
             show(error.localizedDescription)
         }
+    }
+
+    private func startPendingApplyIfNeeded() {
+        guard let next = pendingApply else { return }
+        pendingApply = nil
+        // A double click on the same card is input noise, not a request to render the identical wallpaper twice. If the
+        // first operation failed before updating the screens, this condition is false and the queued click still retries.
+        let to = targets
+        if !to.isEmpty, to.allSatisfy({ hung[$0]?.id == next.id }) { return }
+        Task { await apply(next) }
     }
 
     /// Display settings change from the settings page and the menu-bar panel alike; either way the desktop shows it at once.
@@ -578,15 +676,18 @@ final class AppModel: ObservableObject {
     func step(_ delta: Int) async {
         let list = visible
         guard !list.isEmpty else { return }
-        let base = current.flatMap { c in list.firstIndex { $0.id == c.id } } ?? (delta > 0 ? -1 : 0)
+        // While a change is in flight or queued, the next click starts from that newer position rather than the older
+        // wallpaper, so next-next really means two steps even though the wallpaper operations remain serialized.
+        let anchor = pendingApply ?? applyingArt ?? current
+        let base = anchor.flatMap { c in list.firstIndex { $0.id == c.id } } ?? (delta > 0 ? -1 : 0)
         let i = (base + delta + list.count) % list.count
         selected = list[i]
         await apply(list[i])
     }
 
-    func removeHistory(_ entry: HistoryEntry) {
+    func removeHistory(_ entry: HistoryEntry) async {
         history.removeAll { $0.id == entry.id }
-        saveHistory()
+        await saveHistory()
     }
 
     func save(_ art: Artwork) async {
@@ -645,9 +746,12 @@ final class AppModel: ObservableObject {
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 
-    func show(_ message: String) {
+    func show(_ message: String, positive: Bool = false) {
+        toastID += 1
+        let id = toastID
+        positiveToast = positive
         toast = message
-        Task { try? await Task.sleep(for: .seconds(3)); if toast == message { toast = nil } }
+        Task { try? await Task.sleep(for: .seconds(3)); if toastID == id { toast = nil; positiveToast = false } }
     }
 
     // MARK: history persistence
@@ -675,12 +779,24 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func saveHung() {
-        if let data = try? JSONEncoder().encode(hung) { try? data.write(to: hungFile, options: .atomic) }
+    private func saveHung() async {
+        let snapshot = hung, file = hungFile, previous = stateWriteChain
+        let task = Task.detached(priority: .utility) {
+            await previous?.value   // serial chain: an older save can never overwrite a newer one
+            if let data = try? JSONEncoder().encode(snapshot) { try? data.write(to: file, options: .atomic) }
+        }
+        stateWriteChain = task
+        await task.value          // do not report or quit after a change while its state write is still in flight
     }
 
-    private func saveHistory() {
-        if let data = try? JSONEncoder().encode(history) { try? data.write(to: historyFile, options: .atomic) }
+    private func saveHistory() async {
+        let snapshot = history, file = historyFile, previous = stateWriteChain
+        let task = Task.detached(priority: .utility) {
+            await previous?.value
+            if let data = try? JSONEncoder().encode(snapshot) { try? data.write(to: file, options: .atomic) }
+        }
+        stateWriteChain = task
+        await task.value
     }
 }
 
