@@ -142,6 +142,32 @@ public class PerformanceSafetyTests : IDisposable
 
 
 
+
+    [Fact]
+    public void OriginalCachePruneKeepsNewestTenWithinByteBudget()
+    {
+        Environment.SetEnvironmentVariable("ENWALLPAPER_CACHE_DIR", Path.Combine(_root, "cache-prune"));
+        try
+        {
+            Directory.CreateDirectory(AppPaths.Originals);
+            var files = new List<string>();
+            for (var i = 0; i < 12; i++)
+            {
+                var file = Path.Combine(AppPaths.Originals, $"o{i}.img");
+                using (var stream = new FileStream(file, FileMode.Create, FileAccess.Write)) stream.SetLength(100L << 20);
+                File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(i));
+                files.Add(file);
+            }
+            ImageStore.PruneOriginals();
+            Assert.Equal(10, Directory.GetFiles(AppPaths.Originals, "*.img").Length);
+            Assert.True(File.Exists(files[^1]));
+            Assert.True(File.Exists(files[^2]));
+            Assert.False(File.Exists(files[0]));
+            Assert.False(File.Exists(files[1]));
+        }
+        finally { Environment.SetEnvironmentVariable("ENWALLPAPER_CACHE_DIR", null); }
+    }
+
     [Fact]
     public async Task LegacyThumbnailIsConvertedToBoundedJpegAndRemoved()
     {
