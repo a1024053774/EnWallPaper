@@ -132,6 +132,76 @@ static void CompareSheet(string windowsDir, string referenceDir, string outFile,
 }
 
 
+
+static string SyntheticLargeJpeg(string directory, int width = 6000, int height = 4000)
+{
+    Directory.CreateDirectory(directory);
+    var path = Path.Combine(directory, $"synthetic-{width}x{height}.jpg");
+    if (File.Exists(path)) return path;
+    using var bitmap = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Opaque);
+    using var canvas = new SKCanvas(bitmap);
+    canvas.Clear(new SKColor(42, 58, 76));
+    var random = new Random(123);
+    for (var i = 0; i < 180; i++)
+    {
+        using var paint = new SKPaint { Color = new SKColor((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256), 220), IsAntialias = true };
+        canvas.DrawOval((float)random.NextDouble() * width, (float)random.NextDouble() * height, (float)(30 + random.NextDouble() * 180), (float)(20 + random.NextDouble() * 120), paint);
+    }
+    using var image = SKImage.FromBitmap(bitmap);
+    using var data = image.Encode(SKEncodedImageFormat.Jpeg, 88);
+    using var stream = File.Create(path);
+    data.SaveTo(stream);
+    return path;
+}
+
+static double TimeMs(Action action, int iterations = 1)
+{
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    for (var i = 0; i < iterations; i++) action();
+    sw.Stop();
+    return sw.Elapsed.TotalMilliseconds / iterations;
+}
+
+async Task<int> Bench(string outDir)
+{
+    Directory.CreateDirectory(outDir);
+    Console.WriteLine("benchmark: repeatable synthetic/offline measurements; milliseconds per operation");
+
+    var firstSw = System.Diagnostics.Stopwatch.StartNew();
+    var catalogue = Masterpieces.Load();
+    firstSw.Stop();
+    Console.WriteLine($"catalogue decode cold: {firstSw.Elapsed.TotalMilliseconds:F1} ms ({catalogue.Count} works)");
+    Console.WriteLine($"catalogue decode warm: {TimeMs(() => Masterpieces.Load(), 5):F1} ms");
+
+    Console.WriteLine($"curator recommend x{catalogue.Count}: {TimeMs(() => { foreach (var art in catalogue) _ = Curator.Recommend(art); }, 5):F1} ms per pass");
+
+    var normalizedQuery = PainterNames.RemoveDiacritics("van gogh").ToLowerInvariant();
+    Console.WriteLine($"browse search scan x{catalogue.Count}: {TimeMs(() =>
+    {
+        var count = catalogue.Count(a => PainterNames.RemoveDiacritics(string.Join(' ', a.Title, a.TitleZh, a.Artist, a.ArtistZh, a.Movement, a.Date)).ToLowerInvariant().Contains(normalizedQuery));
+        if (count < 0) throw new Exception("unreachable");
+    }, 10):F1} ms per keystroke scan");
+
+    var largePath = SyntheticLargeJpeg(outDir);
+    var largeArt = Sample("bench-large", SourceID.Local, "Synthetic large", "Benchmark", "2026", "", "", new Uri(largePath).AbsoluteUri);
+    Console.WriteLine($"synthetic image: {widthHeight(largePath)}, {new FileInfo(largePath).Length / 1024.0 / 1024.0:F1} MiB");
+    static string widthHeight(string path) { using var b = SKBitmap.Decode(path); return $"{b.Width}x{b.Height}"; }
+
+    Console.WriteLine($"original cache hit bytes: {TimeMs(() => ImageStore.BytesAsync(largeArt).GetAwaiter().GetResult(), 3):F1} ms");
+    Console.WriteLine($"original full decode: {TimeMs(() => { using var bitmap = ImageStore.BitmapAsync(largeArt).GetAwaiter().GetResult(); }, 3):F1} ms");
+
+    using var full = await ImageStore.BitmapAsync(largeArt);
+    var canvas1080 = new CanvasSpec(new SizeD(1920, 1080), 1, 0, 0);
+    var apply = new ApplyOptions { Fit = FitMode.Fill };
+    Console.WriteLine($"wallpaper render fill 1920x1080: {TimeMs(() => { using var rendered = Composer.Render(full, canvas1080, apply); }, 3):F1} ms");
+    Console.WriteLine($"wallpaper encode jpeg 1920x1080: {TimeMs(() => { using var rendered = Composer.Render(full, canvas1080, apply); using var image = SKImage.FromBitmap(rendered); using var data = image.Encode(SKEncodedImageFormat.Jpeg, 92); }, 3):F1} ms including render");
+
+    var thumbPath = ThumbStore.PathFor(starry.ThumbUrl ?? starry.ImageUrl);
+    if (File.Exists(thumbPath)) Console.WriteLine($"cached thumbnail decode: {TimeMs(() => { using var thumb = SKBitmap.Decode(thumbPath); }, 10):F1} ms");
+    else Console.WriteLine("cached thumbnail decode: skipped (no cached thumbnail)");
+    return 0;
+}
+
 static bool ContainsRect(RectD outer, RectD inner) =>
     inner.MinX >= outer.MinX - .5 && inner.MaxX <= outer.MaxX + .5 && inner.MinY >= outer.MinY - .5 && inner.MaxY <= outer.MaxY + .5;
 
@@ -423,6 +493,8 @@ switch (command)
         }
         break;
     }
+    case "bench":
+        return await Bench(outDir);
     case "layout":
     {
         var failures = LayoutCheck() + CuratorCheck();
@@ -462,7 +534,7 @@ switch (command)
         break;
     }
     default:
-        Console.Error.WriteLine("usage: EnWallPaper.Check [once|walls|lights|compare|layout|countries|sources|archive] [outDir] [artwork id/title]");
+        Console.Error.WriteLine("usage: EnWallPaper.Check [once|walls|lights|compare|bench|layout|countries|sources|archive] [outDir] [artwork id/title]");
         return 2;
 }
 return 0;
