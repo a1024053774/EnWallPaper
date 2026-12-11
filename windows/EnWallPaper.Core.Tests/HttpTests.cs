@@ -21,8 +21,9 @@ public class HttpTests
         var handler = new StubHandler(_ => new HttpResponseMessage((HttpStatusCode)429) { Headers = { RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromMilliseconds(1)) } });
         using var client = new HttpClient(handler);
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://example.invalid/");
-        var ex = await Assert.ThrowsAsync<SourceException>(() => Http.SendAsync(client, request));
+        var ex = await Assert.ThrowsAsync<HttpRateLimitedException>(() => Http.SendAsync(client, request));
         Assert.Contains("429", ex.Message);
+        Assert.Equal(1, ex.RetryAfterSeconds);
         Assert.Equal(6, handler.Calls);
     }
 

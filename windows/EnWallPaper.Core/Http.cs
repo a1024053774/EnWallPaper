@@ -5,10 +5,19 @@ using System.Text.Json.Nodes;
 
 namespace EnWallPaper.Core;
 
-public sealed class SourceException : Exception
+public class SourceException : Exception
 {
     public SourceException(string message) : base(message) { }
     public SourceException(string message, Exception inner) : base(message, inner) { }
+}
+
+/// A server asked us to stop for a longer period. Offline downloads surface this as a pause instead of treating it
+/// as an ordinary permanent failure.
+public sealed class HttpRateLimitedException(string host, int retryAfterSeconds)
+    : SourceException($"HTTP 429 from {host}; retry after {retryAfterSeconds}s")
+{
+    public string Host { get; } = host;
+    public int RetryAfterSeconds { get; } = retryAfterSeconds;
 }
 
 /// Shared keyless HTTP access. Every request identifies the app honestly and honours Retry-After on HTTP 429.
@@ -38,9 +47,11 @@ public static class Http
             var response = await client.SendAsync(clone, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             if ((int)response.StatusCode != 429) return response;
 
-            var wait = RetryAfter(response.Headers.RetryAfter) ?? TimeSpan.FromSeconds(5);
+            var retryAfter = response.Headers.RetryAfter;
+            var wait = RetryAfter(retryAfter) ?? TimeSpan.FromSeconds(5);
+            var reportedSeconds = ReportedRetryAfterSeconds(retryAfter) ?? Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds));
             response.Dispose();
-            if (attempt == maxAttempts) throw new SourceException("HTTP 429 persisted after 6 attempts");
+            if (attempt == maxAttempts) throw new HttpRateLimitedException(request.RequestUri?.Host ?? "server", reportedSeconds);
             await Task.Delay(wait, cancellationToken);
         }
     }
@@ -51,7 +62,17 @@ public static class Http
         if (value?.Date is { } date) return Cap(date - DateTimeOffset.UtcNow);
         return null;
 
-        static TimeSpan Cap(TimeSpan value) => value < TimeSpan.Zero ? TimeSpan.Zero : value > TimeSpan.FromMinutes(1) ? TimeSpan.FromMinutes(1) : value;
+        static TimeSpan Cap(TimeSpan value) => value < TimeSpan.Zero ? TimeSpan.Zero : value > TimeSpan.FromSeconds(10) ? TimeSpan.FromSeconds(10) : value;
+    }
+
+
+    private static int? ReportedRetryAfterSeconds(RetryConditionHeaderValue? value)
+    {
+        if (value?.Delta is { } delta) return Bounded(delta);
+        if (value?.Date is { } date) return Bounded(date - DateTimeOffset.UtcNow);
+        return null;
+
+        static int Bounded(TimeSpan value) => Math.Clamp((int)Math.Ceiling(value.TotalSeconds), 1, 3600);
     }
 
     private static async Task<HttpRequestMessage> CloneAsync(HttpRequestMessage request)

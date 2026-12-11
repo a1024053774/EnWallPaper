@@ -151,7 +151,7 @@ public sealed partial class SettingsPage : Page
     private void UpdateOfflineStatus()
     {
         var pack = OfflinePack.Shared;
-        OfflineStatus.Text = L10n.F("offlinePackStatus", pack.Done, pack.Total, pack.Failed) + (pack.Running ? L10n.T("downloadingSuffix") : "");
+        OfflineStatus.Text = L10n.F("offlinePackStatus", pack.Done, pack.Total, pack.Failed) + (pack.Running ? L10n.T("downloadingSuffix") : "") + (pack.PausedUntil is { } paused && paused > DateTimeOffset.Now ? L10n.F("offlinePausedSuffix", paused.LocalDateTime) : "");
         StartOfflineButton.IsEnabled = !pack.Running;
         StopOfflineButton.IsEnabled = pack.Running;
     }

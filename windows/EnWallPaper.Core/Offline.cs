@@ -108,6 +108,7 @@ public static class ThumbStore
             return path;
         }
         catch (OperationCanceledException) { throw; }
+        catch (HttpRateLimitedException) { throw; }
         catch (Exception ex) { throw new SourceException("Thumbnail unavailable: " + ex.Message, ex); }
         finally
         {
@@ -136,6 +137,7 @@ public sealed class OfflinePack
     public int Done { get; private set; }
     public int Failed { get; private set; }
     public int Total { get; private set; }
+    public DateTimeOffset? PausedUntil { get; private set; }
     public event Action? Changed;
 
     private static Uri[] Urls()
@@ -181,6 +183,7 @@ public sealed class OfflinePack
         {
             _cancel?.Cancel();
             Running = false;
+            PausedUntil = null;
         }
         try { SettingsStore.Save(SettingsStore.Load() with { OfflinePackWanted = false }); } catch { }
         Changed?.Invoke();
@@ -207,17 +210,37 @@ public sealed class OfflinePack
                     index = next++;
                 }
                 var url = urls[index];
+                var failed = false;
                 try
                 {
                     if (!ThumbStore.HasCached(url))
                     {
-                        await ThumbStore.PrefetchAsync(url, cancellationToken);
-                        lock (_gate) Done++;
+                        while (true)
+                        {
+                            try
+                            {
+                                await ThumbStore.PrefetchAsync(url, cancellationToken);
+                                break;
+                            }
+                            catch (HttpRateLimitedException limited)
+                            {
+                                var until = DateTimeOffset.Now.AddSeconds(limited.RetryAfterSeconds);
+                                lock (_gate) PausedUntil = PausedUntil is { } old && old > until ? old : until;
+                                Changed?.Invoke();
+                                await Task.Delay(TimeSpan.FromSeconds(limited.RetryAfterSeconds), cancellationToken);
+                            }
+                        }
+                        lock (_gate)
+                        {
+                            Done++;
+                            PausedUntil = null;
+                        }
                         await Task.Delay(250, cancellationToken);
                     }
                 }
                 catch (OperationCanceledException) { }
-                catch { lock (_gate) Failed++; }
+                catch { failed = true; }
+                if (failed) lock (_gate) Failed++;
                 Changed?.Invoke();
             }
         }
