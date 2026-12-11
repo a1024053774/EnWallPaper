@@ -3,26 +3,145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>EnWallPaper · 把美术馆的一面墙挂在 Mac 桌面上</title>
-<meta name="description" content="原生 macOS 壁纸 App：每天从名画和摄影里挑一幅，按真实美术馆的做法挂上墙、打好光、配一张展签。免费开源。">
+<title>EnWallPaper · 把美术馆挂上桌面 · macOS 与 Windows</title>
+<meta name="description" content="macOS 与 Windows 艺术壁纸应用。每天从名画和摄影里挑一幅，按真实美术馆的做法挂上墙、打好光、配一张展签。免费开源。">
 <meta name="color-scheme" content="light dark">
 <meta property="og:title" content="EnWallPaper · 墙上画报">
-<meta property="og:description" content="把美术馆的一面墙挂在 Mac 桌面上。">
+<meta property="og:description" content="把美术馆挂上桌面 · macOS 与 Windows。">
 <meta property="og:image" content="assets/desk/dark-midnight-starry.jpg">
 <link rel="icon" href="assets/icon.png">
-<link rel="preload" as="image" href="assets/desk/light-stone-starry.jpg" media="(prefers-color-scheme: light)">
-<link rel="preload" as="image" href="assets/desk/dark-midnight-starry.jpg" media="(prefers-color-scheme: dark)">
+<link rel="preload" as="image" href="assets/readme/hero-dark.jpg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="gallery.css">
 </head>
 <body>
 
-<!-- First screen: a Mac desktop with EnWallPaper running. The menu bar is the page's navigation; the widgets and
+<section class="gallery" id="gallery" aria-roledescription="轮播" aria-label="精选桌面画作">
+  <header class="mast">
+    <a class="brand" href="#gallery">EnWallPaper</a>
+    <nav aria-label="产品导航">
+      <a href="#desktop">桌面预览</a><a href="#walls">展墙</a><a href="#lights">打光</a><a href="#rooms">展厅</a>
+    </nav>
+    <a class="repo" href="https://github.com/a1024053774/EnWallPaper">GitHub ↗</a>
+  </header>
+  <h1 class="sr">EnWallPaper · 把美术馆挂上桌面</h1>
+  <svg width="0" height="0" class="symbols" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 32 32">
+      <path d="M4 16h23M17 6l10 10-10 10" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="paint" viewBox="0 0 600 520">
+      <g fill="var(--paint)">
+        <path d="M42 211Q28 170 116 210C93 185 38 172 46 152S93 187 119 174C154 157 92 74 120 70S162 161 220 156L425 312C458 309 557 258 562 285S498 293 489 315Q475 336 533 351T552 381C536 397 465 341 462 368S511 440 490 449C463 458 452 372 407 384L134 306C98 291 76 368 54 350S110 290 89 265C73 245 17 272 12 248S76 255 87 234Q95 217 42 211"/>
+        <circle cx="31" cy="134" r="7"/><circle cx="110" cy="42" r="5"/><circle cx="570" cy="264" r="6"/>
+        <circle cx="570" cy="398" r="9"/><circle cx="43" cy="372" r="5"/><circle cx="533" cy="423" r="4"/>
+      </g>
+      <path d="M51 301Q-9 204 284 98T543 224M462 63Q526 37 552 77M104 401Q307 562 540 351" stroke="currentColor" stroke-width="3" stroke-dasharray="11 9" fill="none"/>
+    </symbol>
+    <symbol id="streak" viewBox="0 0 600 520">
+      <g fill="var(--accent)">
+        <path d="M99 384C-54 498 388 393 540 148L523 182L575 112Q556 223 427 300Q489 264 539 219C447 340 65 508 42 433Q32 404 99 384"/>
+        <path d="M168 446Q379 396 495 286Q381 407 168 446M488 180Q425 287 200 375Q405 289 488 180"/>
+        <path d="M461 46Q472 113 532 110Q476 123 480 181Q462 121 409 123Q467 108 461 46M90 269Q95 307 127 310Q92 314 86 357Q84 312 49 311Q85 306 90 269"/>
+        <circle cx="550" cy="208" r="7"/><circle cx="565" cy="193" r="4"/><circle cx="83" cy="461" r="6"/>
+      </g>
+      <path fill="white" d="M515 55Q517 78 542 79Q516 83 515 106Q513 82 491 79Q514 76 515 55M122 250Q125 266 141 269Q125 271 122 288Q120 270 104 269Q120 266 122 250"/>
+    </symbol>
+  </svg>
+  <div class="arrows" hidden>
+    <button type="button" aria-label="上一幅" data-move="-1"><svg><use href="#arrow"/></svg></button>
+    <button type="button" aria-label="下一幅" data-move="1"><svg><use href="#arrow"/></svg></button>
+  </div>
+  <div class="track" role="group" aria-label="左右滑动切换作品" tabindex="0">
+    <article class="slide starry" role="group" aria-roledescription="幻灯片" aria-label="第 1 幅，共 5 幅，星夜">
+      <div class="copy">
+        <div class="edition"><span aria-hidden="true">✳</span> 桌面美术馆 <i></i> 01 / 05</div>
+        <h2><svg viewBox="0 0 510 268" aria-hidden="true"><text x="0" y="129" textLength="474" lengthAdjust="spacingAndGlyphs">STARRY</text><text x="0" y="260" textLength="392" lengthAdjust="spacingAndGlyphs">NIGHT</text></svg><span class="sr">星夜</span></h2>
+        <p>把梵高的《星夜》挂上桌面。EnWallPaper 为每幅画挑一面墙，配好灯光和展签。</p>
+      </div>
+      <figure class="art">
+        <svg aria-hidden="true"><use href="#paint"/></svg>
+        <div class="frame" role="img" aria-label="梵高《星夜》"></div>
+        <svg aria-hidden="true"><use href="#streak"/></svg>
+        <figcaption>梵高 · 1889</figcaption>
+      </figure>
+    </article>
+    <article class="slide wave" role="group" aria-roledescription="幻灯片" aria-label="第 2 幅，共 5 幅，神奈川冲浪里">
+      <div class="copy">
+        <div class="edition"><span aria-hidden="true">✳</span> 桌面美术馆 <i></i> 02 / 05</div>
+        <h2><svg viewBox="0 0 510 268" aria-hidden="true"><text x="0" y="129" textLength="432" lengthAdjust="spacingAndGlyphs">GREAT</text><text x="0" y="260" textLength="365" lengthAdjust="spacingAndGlyphs">WAVE</text></svg><span class="sr">神奈川冲浪里</span></h2>
+        <p>从浪尖到富士山，一寸也不裁。和纸展墙配上细木框，留一圈空白给海风。</p>
+      </div>
+      <figure class="art">
+        <svg aria-hidden="true"><use href="#paint"/></svg>
+        <div class="frame" role="img" aria-label="葛饰北斋《神奈川冲浪里》"></div>
+        <svg aria-hidden="true"><use href="#streak"/></svg>
+        <figcaption>葛饰北斋 · 约 1831</figcaption>
+      </figure>
+    </article>
+    <article class="slide monet" role="group" aria-roledescription="幻灯片" aria-label="第 3 幅，共 5 幅，日出·印象">
+      <div class="copy">
+        <div class="edition"><span aria-hidden="true">✳</span> 桌面美术馆 <i></i> 03 / 05</div>
+        <h2><svg viewBox="0 0 510 268" aria-hidden="true"><text x="0" y="129" textLength="488" lengthAdjust="spacingAndGlyphs">MONET’S</text><text x="0" y="260" textLength="482" lengthAdjust="spacingAndGlyphs">SUNRISE</text></svg><span class="sr">日出·印象</span></h2>
+        <p>从《日出·印象》开始，每天自动换一幅。灰绿色的墙衬着一轮红日，柔光从画框上方铺开。</p>
+      </div>
+      <figure class="art">
+        <svg aria-hidden="true"><use href="#paint"/></svg>
+        <div class="frame" role="img" aria-label="莫奈《日出·印象》"></div>
+        <svg aria-hidden="true"><use href="#streak"/></svg>
+        <figcaption>莫奈 · 1872</figcaption>
+      </figure>
+    </article>
+    <article class="slide paris" role="group" aria-roledescription="幻灯片" aria-label="第 4 幅，共 5 幅，帕里斯的评判">
+      <div class="copy">
+        <div class="edition"><span aria-hidden="true">✳</span> 桌面美术馆 <i></i> 04 / 05</div>
+        <h2><svg viewBox="0 0 510 268" aria-hidden="true"><text x="0" y="129" textLength="367" lengthAdjust="spacingAndGlyphs">PARIS</text><text x="0" y="260" textLength="400" lengthAdjust="spacingAndGlyphs">IN RED</text></svg><span class="sr">帕里斯的评判</span></h2>
+        <p>竖幅画也能住进横屏。酒红展墙配一束射灯，画旁的展签写着作者和年代。</p>
+      </div>
+      <figure class="art">
+        <svg aria-hidden="true"><use href="#paint"/></svg>
+        <div class="frame" role="img" aria-label="克拉纳赫《帕里斯的评判》"></div>
+        <svg aria-hidden="true"><use href="#streak"/></svg>
+        <figcaption>克拉纳赫 · 约 1528</figcaption>
+      </figure>
+    </article>
+    <article class="slide watch" role="group" aria-roledescription="幻灯片" aria-label="第 5 幅，共 5 幅，夜巡">
+      <div class="copy">
+        <div class="edition"><span aria-hidden="true">✳</span> 桌面美术馆 <i></i> 05 / 05</div>
+        <h2><svg viewBox="0 0 510 268" aria-hidden="true"><text x="0" y="129" textLength="397" lengthAdjust="spacingAndGlyphs">NIGHT</text><text x="0" y="260" textLength="465" lengthAdjust="spacingAndGlyphs">WATCH</text></svg><span class="sr">夜巡</span></h2>
+        <p>在展厅里沿着画墙走，遇见一束光。在应用里双击《夜巡》，把它挂上桌面。</p>
+      </div>
+      <figure class="art">
+        <svg aria-hidden="true"><use href="#paint"/></svg>
+        <div class="frame" role="img" aria-label="伦勃朗《夜巡》"></div>
+        <svg aria-hidden="true"><use href="#streak"/></svg>
+        <figcaption>伦勃朗 · 1642</figcaption>
+      </figure>
+    </article>
+  </div>
+  <div class="choices">
+    <a href="https://github.com/a1024053774/EnWallPaper/releases/download/v0.1.0/EnWallPaper-0.1.0.zip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.8 1c.1 2.6-2 5.1-4.6 5 .1-2.5 2.1-4.7 4.6-5M20 8.5c-3.7 2.2-3.4 7 1 8.6-1 2.6-2.8 5.9-5 5.8-1.5-.1-2.3-.9-4-.9s-2.8 1-4.1.9C5.2 22.7 2 16.8 2 12.8c0-4.4 3.2-6.7 5.9-6.7 1.7 0 3 1 4.1 1s2.6-1 4.3-1A5 5 0 0 1 20 8.5"/></svg>下载 macOS 版</a>
+    <a href="https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.1.4/EnWallPaper-windows-x64.zip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 4l9-1.3V11H1zm10.5-1.5L23 1v10H11.5zM1 12.5h9v8.3L1 19.5zm10.5 0H23V23l-11.5-1.9z"/></svg>下载 Windows 版</a>
+    <a class="instructions" href="#get">版本与安装说明 ↘</a>
+  </div>
+  <div class="selectors" hidden>
+    <button type="button" aria-label="向前切换" data-move="-1"><svg><use href="#arrow"/></svg></button>
+    <div class="miniatures"></div>
+    <button type="button" aria-label="向后切换" data-move="1"><svg><use href="#arrow"/></svg></button>
+  </div>
+  <button class="playback" type="button" hidden aria-label="暂停轮播">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path class="pause" d="M5 3h3.5v14H5zM12 3h3.5v14H12z"/><path class="play" d="M5 2l12 8-12 8z"/></svg>
+  </button>
+  <p class="sr" role="status"></p>
+</section>
+<script type="module" src="gallery.js"></script>
+
+<!-- Desktop demo: a Mac desktop with EnWallPaper running. The menu bar is the page's navigation; the widgets and
      the menu-bar panel work: ← → or the panel's arrows change the wallpaper, like the app. -->
-<section class="desk" aria-label="EnWallPaper 在 Mac 桌面上的样子">
+<section id="desktop" class="desk" aria-label="EnWallPaper 在 Mac 桌面上的样子">
   <div class="screen" id="screen">
     <picture class="wall is-on">
       <source srcset="assets/desk/dark-midnight-starry.jpg" media="(prefers-color-scheme: dark)">
-      <img src="assets/desk/light-stone-starry.jpg" width="2880" height="1870" alt="桌面壁纸：一幅名画挂在展墙上，金色画框，旁边一张展签" fetchpriority="high">
+      <img src="assets/desk/light-stone-starry.jpg" width="2880" height="1870" alt="桌面壁纸：一幅名画挂在展墙上，金色画框，旁边一张展签" loading="lazy">
     </picture>
     <picture class="wall"><img alt="" width="2880" height="1870"></picture>
 
@@ -84,8 +203,8 @@
     </div>
 
     <div class="desk-title">
-      <h1>把美术馆的一面墙，<wbr>挂在你的桌面上</h1>
-      <p><a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/latest">下载 EnWallPaper 0.1.0</a><span>macOS 14+ · 免费开源</span></p>
+      <h2>把美术馆的一面墙，<wbr>挂在你的桌面上</h2>
+      <p><a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/v0.1.0/EnWallPaper-0.1.0.zip">下载 macOS 版 0.1.0</a><span>macOS 14+ · 免费开源</span></p>
     </div>
     <p class="desk-hint" aria-hidden="true">按 ← → 换一幅</p>
   </div>
@@ -154,7 +273,7 @@
 <section id="rooms" class="chapter rooms">
   <div class="wrap head">
     <h2>走进展厅</h2>
-    <p>117 位画家的 2,738 幅名画，加上四座博物馆的馆藏和每日摄影。按世纪分厅，横着走过去；或者打开地图，按国家看。</p>
+    <p>117 位画家的 2,738 幅名画，加上四座博物馆的馆藏和每日摄影。按世纪分厅，横着走过去；在 Mac 上还可以打开地图，按国家看。</p>
   </div>
   <div class="wrap shots">
     <figure><img src="assets/shots/exhibition.jpg" width="1372" height="891" loading="lazy" alt="App 的展厅视图：墨绿墙上一排画作，每幅在一盏射灯下"><figcaption>展厅</figcaption></figure>
@@ -166,10 +285,12 @@
   <div class="wrap">
     <h2>挂上第一幅</h2>
     <p class="get-actions">
-      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/latest">下载 EnWallPaper 0.1.0</a>
-      <a class="quiet" href="https://github.com/a1024053774/EnWallPaper">源码</a>
+      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/v0.1.0/EnWallPaper-0.1.0.zip">下载 macOS 版 0.1.0</a>
+      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.1.4/EnWallPaper-windows-x64.zip">下载 Windows 版 0.1.4</a>
     </p>
-    <p class="fine">macOS 14 Sonoma 或更新，2.2 MB，MIT 开源。App 没有经过 Apple 公证：第一次打开时在 Finder 里右键 → 打开。</p>
+    <p class="fine">macOS 14 或更新版本 · Intel 与 Apple 芯片通用。解压后移入“应用程序”。未经 Apple 公证，首次打开可能需要在“隐私与安全性”中确认。</p>
+    <p class="fine">Windows 10 1809 或更新版本 · x64 便携 ZIP，未签名。请解压到独立的可写空目录，运行 EnWallPaper.App.exe。更新会替换整个目录，请勿混放个人文件。</p>
+    <p class="fine"><a href="https://github.com/a1024053774/EnWallPaper/releases">版本记录</a>　<a href="https://github.com/a1024053774/EnWallPaper/tree/main/windows">Windows 功能差异</a></p>
   </div>
 </section>
 

@@ -113,11 +113,11 @@ panel.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click',
 }));
 
 // ← → change the wallpaper while the desktop is on screen, as they do in the app.
-let deskVisible = true;
-new IntersectionObserver(([e]) => { deskVisible = e.isIntersecting; }, { threshold: 0.4 }).observe($('screen'));
+let deskVisible = false;
+new IntersectionObserver(([e]) => { deskVisible = e.intersectionRatio > 0.5; }, { threshold: 0.5 }).observe($('screen'));
 document.addEventListener('keydown', (e) => {
   if (!deskVisible || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.target.closest('input, textarea, [contenteditable]')) return;
+  if (e.target.closest('.gallery, input, textarea, [contenteditable]')) return;
   if (e.key === 'ArrowRight') { step(1); e.preventDefault(); }
   if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); }
 });

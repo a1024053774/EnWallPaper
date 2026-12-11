@@ -1,0 +1,125 @@
+const gallery = document.querySelector('.gallery');
+const track = gallery.querySelector('.track');
+const slides = [...track.children];
+const markers = gallery.querySelector('.miniatures');
+const status = gallery.querySelector('[role=status]');
+let pending, previous, current;
+
+const buttons = slides.map((slide) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = slide.classList[1];
+  button.setAttribute('aria-label', '查看' + slide.querySelector('h2').textContent);
+  button.addEventListener('click', () => go(slide));
+  markers.append(button);
+  return button;
+});
+
+function highlight(slide) {
+  if (slide === current) return;
+  current = slide;
+  gallery.style.setProperty('--sky', getComputedStyle(slide).getPropertyValue('--sky'));
+  buttons.forEach((button, i) => {
+    if (slide === slides[i]) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  });
+}
+
+function nearest() {
+  return slides.reduce((best, slide) =>
+    Math.abs(slide.offsetLeft - track.scrollLeft) < Math.abs(best.offsetLeft - track.scrollLeft) ? slide : best);
+}
+
+function settle() {
+  const slide = nearest();
+  if (pending && pending !== slide) return;
+  pending = null;
+  highlight(slide);
+  if (previous && previous !== slide) status.textContent = slide.getAttribute('aria-label');
+  previous = slide;
+}
+
+function go(slide) {
+  pending = slide;
+  highlight(slide);
+  const distance = Math.abs(track.scrollLeft - slide.offsetLeft);
+  // Skip intervening works on a wrap or a direct jump.
+  track.scrollTo({ left: slide.offsetLeft, behavior: distance > track.clientWidth + 1 ? 'instant' : 'auto' });
+  if (distance < 1) settle();
+}
+
+function step(direction) {
+  const index = slides.indexOf(pending || nearest());
+  go(slides[(index + direction + slides.length) % slides.length]);
+}
+
+gallery.querySelectorAll('[data-move]').forEach(button => {
+  button.addEventListener('click', () => step(Number(button.dataset.move)));
+});
+for (const type of ['pointerdown', 'wheel', 'touchstart']) {
+  track.addEventListener(type, () => { pending = null; }, { passive: true });
+}
+let frame, timeout;
+track.addEventListener('scroll', () => {
+  if (!pending && !frame) frame = requestAnimationFrame(() => {
+    frame = null;
+    if (!pending) highlight(nearest());
+  });
+  if (!('onscrollend' in track)) {
+    clearTimeout(timeout);
+    timeout = setTimeout(settle, 150);
+  }
+});
+if ('onscrollend' in track) track.addEventListener('scrollend', settle);
+
+document.addEventListener('keydown', event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.target !== document.body && event.target !== track) return;
+  if (gallery.getBoundingClientRect().bottom < innerHeight / 2) return;
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+  pause();
+  event.preventDefault();
+  step(event.key === 'ArrowRight' ? 1 : -1);
+});
+settle();
+gallery.querySelectorAll('.arrows, .selectors').forEach(group => { group.hidden = false; });
+
+// Give each description time to be read. Stop advancing after interaction, and
+// never start a timer off screen, in a background tab or with reduced motion.
+const playback = gallery.querySelector('.playback');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+let playing = !reduce.matches;
+let visible = false;
+let timer;
+function schedule() {
+  clearTimeout(timer);
+  playback.hidden = reduce.matches;
+  playback.setAttribute('aria-label', playing ? '暂停轮播' : '播放轮播');
+  playback.dataset.playing = String(playing);
+  status.setAttribute('aria-live', playing ? 'off' : 'polite');
+  if (playing && visible && !document.hidden) {
+    timer = setTimeout(() => {
+      step(1);
+      schedule();
+    }, 4800);
+  }
+}
+function pause(event) {
+  if (event?.target instanceof Node && playback.contains(event.target)) return;
+  playing = false;
+  schedule();
+}
+playback.addEventListener('click', () => {
+  playing = !playing;
+  schedule();
+});
+gallery.addEventListener('focusin', pause);
+gallery.addEventListener('pointerdown', pause);
+track.addEventListener('wheel', pause, { passive: true });
+reduce.addEventListener('change', pause);
+document.addEventListener('visibilitychange', schedule);
+new IntersectionObserver(([entry]) => {
+  visible = entry.intersectionRatio > .6;
+  schedule();
+}, { threshold: .6 }).observe(gallery);
+schedule();

@@ -130,7 +130,7 @@ button { font: inherit; color: inherit; }
   position: absolute; left: 50%; bottom: 6.5%; transform: translateX(-50%);
   width: min(94%, 1000px); text-align: center; color: var(--desk-ink);
 }
-.desk-title h1 {
+.desk-title h2 {
   margin: 0 0 18px; font-size: clamp(28px, min(3.3vw, 5.4svh), 52px); line-height: 1.2; font-weight: 700; letter-spacing: 0.02em;
   text-shadow: 0 1px 24px var(--desk-glow); word-break: keep-all;  /* break only at the <wbr> after the comma */
 }
@@ -150,7 +150,7 @@ button { font: inherit; color: inherit; }
 
 .chapter { padding-top: clamp(110px, 15vw, 210px); }
 .head { display: grid; grid-template-columns: 1fr minmax(260px, 420px); align-items: end; gap: 24px 60px; margin-bottom: clamp(36px, 5vw, 64px); }
-h2 { margin: 0; font-size: clamp(54px, 9.5vw, 136px); line-height: 0.98; font-weight: 700; letter-spacing: 0.01em; }
+.chapter h2 { margin: 0; font-size: clamp(54px, 9.5vw, 136px); line-height: 0.98; font-weight: 700; letter-spacing: 0.01em; }
 .head p { margin: 0; font-size: 17px; color: var(--muted); }
 
 .rail {
@@ -179,9 +179,9 @@ h2 { margin: 0; font-size: clamp(54px, 9.5vw, 136px); line-height: 0.98; font-we
 
 .get { text-align: center; padding-bottom: 40px; }
 .get h2 { font-size: clamp(60px, 12vw, 176px); }
-.get-actions { margin: 44px 0 18px; display: flex; justify-content: center; align-items: center; gap: 28px; }
+.get-actions { flex-wrap: wrap; margin: 44px 0 18px; display: flex; justify-content: center; align-items: center; gap: 28px; }
 .get .button { background: var(--ink); color: var(--paper); padding: 15px 30px; font-size: 16px; }
-.quiet { font: 15px var(--system); color: var(--muted); }
+.fine + .fine { margin-top: 12px; }
 .fine { margin: 0 auto; max-width: 560px; font-size: 14px; color: var(--muted); }
 
 .footer { margin-top: clamp(100px, 12vw, 160px); padding: 22px 0 40px; border-top: 1px solid var(--hairline); font-size: 13px; color: var(--muted); }
@@ -202,7 +202,7 @@ h2 { margin: 0; font-size: clamp(54px, 9.5vw, 136px); line-height: 0.98; font-we
   .widgets, .desk-hint { display: none; }
   .panel { right: 10px; left: 10px; width: auto; }
   .desk-title { position: static; transform: none; width: auto; padding: 34px 18px 0; color: var(--ink); }
-  .desk-title h1 { text-shadow: none; }
+  .desk-title h2 { text-shadow: none; }
   .desk-title .button { background: var(--ink); color: var(--paper); }
   .desk-title p span { text-shadow: none; }
   .head { grid-template-columns: 1fr; }
