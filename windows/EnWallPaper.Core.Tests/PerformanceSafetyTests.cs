@@ -130,6 +130,38 @@ public class PerformanceSafetyTests : IDisposable
     }
 
 
+
+    [Fact]
+    public async Task LegacyThumbnailIsConvertedToBoundedJpegAndRemoved()
+    {
+        Environment.SetEnvironmentVariable("ENWALLPAPER_CACHE_DIR", Path.Combine(_root, "cache-legacy"));
+        try
+        {
+            var url = new Uri("https://example.invalid/legacy.jpg");
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(url.ToString())))[..16];
+            var legacy = Path.Combine(AppPaths.Thumbs, hash + ".img");
+            Directory.CreateDirectory(AppPaths.Thumbs);
+            using (var bitmap = new SKBitmap(2000, 1000, SKColorType.Rgba8888, SKAlphaType.Opaque))
+            {
+                using var canvas = new SKCanvas(bitmap);
+                canvas.Clear(SKColors.DarkGreen);
+                using var image = SKImage.FromBitmap(bitmap);
+                using var data = image.Encode(SKEncodedImageFormat.Jpeg, 90);
+                File.WriteAllBytes(legacy, data.ToArray());
+            }
+            Assert.False(ThumbStore.HasCached(url));
+            Assert.Equal(new Uri(legacy), ThumbStore.Cached(url));
+            var converted = await ThumbStore.EnsureAsync(url);
+            Assert.NotNull(converted);
+            Assert.EndsWith(".jpg", converted);
+            Assert.False(File.Exists(legacy));
+            using var thumb = SKBitmap.Decode(converted!);
+            Assert.True(Math.Max(thumb.Width, thumb.Height) <= ThumbStore.DiskPixel);
+            Assert.True(ThumbStore.HasCached(url));
+        }
+        finally { Environment.SetEnvironmentVariable("ENWALLPAPER_CACHE_DIR", null); }
+    }
+
     [Fact]
     public void SyntheticWindowsUpdateBundleIsAcceptedAndIncompleteBundleRejected()
     {

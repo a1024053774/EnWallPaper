@@ -26,7 +26,9 @@ public static class ThumbStore
     public static bool HasCached(Uri url)
     {
         if (url.IsFile) return true;
-        return File.Exists(PathFor(url)) || File.Exists(LegacyPathFor(url));
+        // Legacy .img entries are usable immediately but are not counted as a finished offline download. The first
+        // ensure converts them to the bounded JPEG form and then removes the unbounded original copy.
+        return File.Exists(PathFor(url));
     }
 
     public static Uri? Cached(Uri? url)
@@ -47,9 +49,10 @@ public static class ThumbStore
         var path = PathFor(url);
         if (File.Exists(path)) return Task.FromResult<string?>(path);
         var legacy = LegacyPathFor(url);
-        if (File.Exists(legacy)) return Task.FromResult<string?>(legacy);
         var key = url.ToString();
-        var lazy = Inflight.GetOrAdd(key, _ => new Lazy<Task<string?>>(() => DownloadAndStoreAsync(url, path, cancellationToken), LazyThreadSafetyMode.ExecutionAndPublication));
+        var lazy = File.Exists(legacy)
+            ? Inflight.GetOrAdd(key, _ => new Lazy<Task<string?>>(() => MigrateLegacyThenDownloadAsync(url, legacy, path, cancellationToken), LazyThreadSafetyMode.ExecutionAndPublication))
+            : Inflight.GetOrAdd(key, _ => new Lazy<Task<string?>>(() => DownloadAndStoreAsync(url, path, cancellationToken), LazyThreadSafetyMode.ExecutionAndPublication));
         return AwaitAndRemove(key, lazy);
     }
 
@@ -87,6 +90,39 @@ public static class ThumbStore
     {
         try { return await lazy.Value; }
         finally { Inflight.TryRemove(new KeyValuePair<string, Lazy<Task<string?>>>(key, lazy)); }
+    }
+
+
+    private static async Task<string?> MigrateLegacyThenDownloadAsync(Uri url, string legacy, string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!File.Exists(path) && File.Exists(legacy))
+            {
+                using var bitmap = ColorManagement.DecodeSrgb(legacy, DiskPixel);
+                using var image = SKImage.FromBitmap(bitmap);
+                using var data = image.Encode(SKEncodedImageFormat.Jpeg, 80);
+                var jpegTemp = AtomicFiles.TempPathFor(path);
+                try
+                {
+                    await using (var output = new FileStream(jpegTemp, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true))
+                        data.SaveTo(output);
+                    AtomicFiles.MoveIntoPlace(jpegTemp, path);
+                    try { File.Delete(legacy); } catch { }
+                    PruneIfDue();
+                    return path;
+                }
+                finally
+                {
+                    try { if (File.Exists(jpegTemp)) File.Delete(jpegTemp); } catch { }
+                }
+            }
+        }
+        catch
+        {
+            try { if (File.Exists(legacy)) File.Delete(legacy); } catch { }
+        }
+        return await DownloadAndStoreAsync(url, path, cancellationToken);
     }
 
     private static async Task<string?> DownloadAndStoreAsync(Uri url, string path, CancellationToken cancellationToken)
