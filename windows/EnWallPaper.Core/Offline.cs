@@ -131,6 +131,7 @@ public static class ThumbStore
                 }
             }
         }
+        catch (OperationCanceledException) { throw; }
         catch
         {
             try { if (File.Exists(legacy)) File.Delete(legacy); } catch { }

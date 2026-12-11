@@ -118,7 +118,7 @@ public static class ImageStore
         {
             return await Task.Run(() => ColorManagement.DecodeSrgb(path, maxPixel), cancellationToken);
         }
-        catch when (!art.ImageUrl.IsFile)
+        catch when (!art.ImageUrl.IsFile && !cancellationToken.IsCancellationRequested)
         {
             // A cache entry can pass the cheap header probe yet still be truncated deeper in the JPEG. Treat the first
             // decode failure as cache corruption, refetch once, and let the second failure surface to the caller.
