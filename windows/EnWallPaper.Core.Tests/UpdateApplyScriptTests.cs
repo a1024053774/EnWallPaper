@@ -1,0 +1,72 @@
+using System.Diagnostics;
+using EnWallPaper.Core;
+
+namespace EnWallPaper.Core.Tests;
+
+public class UpdateApplyScriptTests
+{
+    [Fact]
+    public void ProductionApplyScriptInstallsValidPortableTree()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var root = NewRoot(nameof(ProductionApplyScriptInstallsValidPortableTree));
+        var (install, stage, updates) = MakeTree(root, validExecutable: true);
+        var script = UpdateApplyScript.Write(stage, install, updates, int.MaxValue);
+        RunPowerShell(script);
+        Assert.True(File.ReadAllBytes(Path.Combine(install, "EnWallPaper.App.exe")).SequenceEqual(File.ReadAllBytes(WhoamiPath())));
+        Assert.Contains("update applied", File.ReadAllText(Path.Combine(updates, "apply.log")));
+        Assert.False(Directory.Exists(stage));
+        Assert.Empty(Directory.GetDirectories(Path.GetDirectoryName(install)!, Path.GetFileName(install) + ".backup-*"));
+    }
+
+    [Fact]
+    public void ProductionApplyScriptRestoresOldTreeWhenNewExecutableCannotStart()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var root = NewRoot(nameof(ProductionApplyScriptRestoresOldTreeWhenNewExecutableCannotStart));
+        var (install, stage, updates) = MakeTree(root, validExecutable: false);
+        File.WriteAllText(Path.Combine(install, "marker.txt"), "old-installation");
+        var script = UpdateApplyScript.Write(stage, install, updates, int.MaxValue);
+        RunPowerShell(script);
+        Assert.Equal("old-installation", File.ReadAllText(Path.Combine(install, "marker.txt")));
+        Assert.Equal("old exe", File.ReadAllText(Path.Combine(install, "EnWallPaper.App.exe")));
+        Assert.False(File.ReadAllText(Path.Combine(updates, "apply.log")).Contains("update applied"));
+        Assert.True(Directory.Exists(stage));
+    }
+
+    private static string NewRoot(string name)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "enwallpaper-apply-test-" + name + "-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        return root;
+    }
+
+    private static (string Install, string Stage, string Updates) MakeTree(string root, bool validExecutable)
+    {
+        var install = Path.Combine(root, "install");
+        var stage = Path.Combine(root, "stage-9.9.9");
+        var updates = Path.Combine(root, "updates");
+        Directory.CreateDirectory(install);
+        Directory.CreateDirectory(stage);
+        Directory.CreateDirectory(updates);
+        File.WriteAllText(Path.Combine(install, "EnWallPaper.App.exe"), "old exe");
+        if (validExecutable) File.Copy(WhoamiPath(), Path.Combine(stage, "EnWallPaper.App.exe"));
+        else File.WriteAllText(Path.Combine(stage, "EnWallPaper.App.exe"), "not a PE executable");
+        File.WriteAllText(Path.Combine(stage, "wallart.exe"), "payload");
+        return (install, stage, updates);
+    }
+
+    private static string WhoamiPath() => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "whoami.exe");
+
+    private static void RunPowerShell(string script)
+    {
+        using var process = Process.Start(new ProcessStartInfo
+        {
+            FileName = "powershell.exe",
+            Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\"",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        }) ?? throw new InvalidOperationException("PowerShell did not start");
+        Assert.True(process.WaitForExit(20000), "update helper timed out");
+    }
+}

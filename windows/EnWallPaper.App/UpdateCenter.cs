@@ -1,7 +1,6 @@
 using EnWallPaper.Core;
 using Microsoft.UI.Xaml;
 using System.Diagnostics;
-using System.IO.Compression;
 using System.Reflection;
 
 namespace EnWallPaper.App;
@@ -193,7 +192,7 @@ public sealed class UpdateCenter
             var exe = Path.Combine(installDirectory, "EnWallPaper.App.exe");
             if (!File.Exists(exe)) throw new InvalidOperationException(L10n.T("updateInstallFolderInvalid"));
             EnsureInstallLocationWritable(installDirectory);
-            var script = WriteApplyScript(staged.DirectoryPath, installDirectory);
+            var script = UpdateApplyScript.Write(staged.DirectoryPath, installDirectory, UpdateDirectory, Environment.ProcessId);
             Process.Start(new ProcessStartInfo
             {
                 FileName = "powershell.exe",
@@ -305,44 +304,4 @@ public sealed class UpdateCenter
         }
     }
 
-    private static string WriteApplyScript(string stagePath, string installDirectory)
-    {
-        Directory.CreateDirectory(UpdateDirectory);
-        static string Q(string value) => "'" + value.Replace("'", "''") + "'";
-        var script = $$"""
-$processId = {{Environment.ProcessId}}
-$source = {{Q(Path.GetFullPath(stagePath))}}
-$destination = {{Q(installDirectory)}}
-$backup = {{Q(installDirectory + ".backup-" + Guid.NewGuid().ToString("N"))}}
-$log = {{Q(Path.Combine(UpdateDirectory, "apply.log"))}}
-try {
-    $deadline = (Get-Date).AddMinutes(2)
-    while (Get-Process -Id $processId -ErrorAction SilentlyContinue) {
-        if ((Get-Date) -gt $deadline) { throw "Timed out waiting for EnWallPaper to exit" }
-        Start-Sleep -Milliseconds 500
-    }
-    Rename-Item -LiteralPath $destination -NewName (Split-Path $backup -Leaf) -ErrorAction Stop
-    try {
-        New-Item -ItemType Directory -Path $destination -Force -ErrorAction Stop | Out-Null
-        Copy-Item -Path (Join-Path $source '*') -Destination $destination -Recurse -Force -ErrorAction Stop
-        $exe = Join-Path $destination 'EnWallPaper.App.exe'
-        if (!(Test-Path -LiteralPath $exe)) { throw "Updated executable is missing" }
-        Start-Process -FilePath $exe -WorkingDirectory $destination -ErrorAction Stop
-        Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
-        Remove-Item -LiteralPath $source -Recurse -Force -ErrorAction SilentlyContinue
-        "$(Get-Date -Format o) update applied" | Set-Content -LiteralPath $log
-    } catch {
-        if (Test-Path -LiteralPath $destination) { Remove-Item -LiteralPath $destination -Recurse -Force -ErrorAction SilentlyContinue }
-        if (Test-Path -LiteralPath $backup) { Rename-Item -LiteralPath $backup -NewName (Split-Path $destination -Leaf) -ErrorAction SilentlyContinue }
-        throw
-    }
-} catch {
-    $_ | Out-String | Set-Content -LiteralPath $log
-}
-Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
-""";
-        var path = Path.Combine(UpdateDirectory, "apply-update.ps1");
-        File.WriteAllText(path, script, new System.Text.UTF8Encoding(true));
-        return path;
-    }
 }
