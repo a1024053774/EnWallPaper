@@ -42,7 +42,7 @@
 .edition span { font-size: 1.9em; line-height: 1; }
 .edition i { width: 3.2em; height: 2px; background: currentColor; }
 .copy h2 { margin: 1.8vw 0 1.1vw -.3vw; transform: rotate(-2.6deg); }
-.copy h2 svg { display: block; width: 100%; overflow: visible; fill: currentColor; font: 151px/1 Impact, "Arial Black", sans-serif; letter-spacing: -.008em; stroke: currentColor; stroke-width: 2; }
+.copy h2 svg { display: block; width: 100%; overflow: visible; fill: currentColor; font: 900 151px/1 Impact, "Arial Black", sans-serif; font-synthesis: none; letter-spacing: -.008em; stroke: currentColor; stroke-width: 2; }
 .copy p { max-width: 24em; margin: 0; font-size: clamp(14px, 1.21vw, 23px); line-height: 1.7; text-wrap: pretty; }
 .art {
   position: absolute; top: 47%; left: calc(50% + 19.2 * var(--unit));
@@ -124,7 +124,7 @@
   .copy p { font-size: clamp(13px,2svh,22px); }
   .miniatures button { width: clamp(36px,7svh,84px); }
 }
-@media (min-width: 761px) and (max-height: 680px) {
+@media (min-aspect-ratio: 3/2) and (max-height: 680px) {
   .choices { font-size: clamp(11px,1.45vw,13px); }
   .choices a:not(.instructions) { padding: .6em .78em; }
   .instructions { top: calc(100% + .4em); }
@@ -132,7 +132,7 @@
   .selectors { bottom: 2.8%; }
   .miniatures button { width: 6.6svh; }
 }
-@media (max-width: 760px) and (max-aspect-ratio: 3/2), (max-aspect-ratio: 11/10) {
+@media (max-width: 760px) and (aspect-ratio < 3/2), (max-aspect-ratio: 11/10) {
   .gallery { --unit: min(1.12vw, .65svh); min-height: 710px; }
   .mast { height: 8.5%; }
   .mast nav { font-size: 13px; }
@@ -158,8 +158,9 @@
 }
 
 @media (max-width: 760px) and (min-aspect-ratio: 3/2) {
-  .gallery { min-height: 410px; --unit: 1vw; }
+  .gallery { min-height: 390px; --unit: 1vw; }
   .copy { left: 8%; width: 38%; }
+  .copy h2 { width: 90%; }
   .choices { left: 8%; }
 }
 @media (max-width: 374px) {
@@ -171,6 +172,7 @@
   .copy { top: 45%; }
   .mast { height: 10%; }
   .gallery .edition { font-size: 10px; }
+  .gallery .choices a:not(.instructions) { padding-inline: .6em; }
   .choices .instructions { font-size: 11px; }
 }
 @media (forced-colors: active) {
@@ -182,8 +184,8 @@
 }
 .gallery .playback[hidden], .playback[data-playing="true"] .play, .playback[data-playing="false"] .pause { display: none; }
 .playback svg { width: 54%; fill: currentColor; }
-@media (max-width: 760px), (max-aspect-ratio: 11/10) {
-  .gallery .playback { left: 3%; bottom: 14%; width: 30px; }
+@media (max-width: 760px) and (aspect-ratio < 3/2), (max-aspect-ratio: 11/10) {
+  .gallery .playback { left: 4%; bottom: 12%; width: 30px; }
 }
 @media (max-height: 710px) and (max-aspect-ratio: 11/10) {
   .gallery { min-height: 610px; }
