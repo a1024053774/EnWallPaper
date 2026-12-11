@@ -117,8 +117,8 @@ final class UpdateManager: ObservableObject {
             try UpdateInstaller.installableTarget(Bundle.main.bundleURL)
             phase = .downloading(update)
             let (zip, response) = try await HTTP.download(from: asset)
+            defer { try? FileManager.default.removeItem(at: zip) }
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-                try? FileManager.default.removeItem(at: zip)
                 throw SourceError.badResponse("Update HTTP \((response as? HTTPURLResponse)?.statusCode ?? -1)")
             }
             let expectedVersion = update.version, expectedBundle = bundleID
@@ -126,9 +126,11 @@ final class UpdateManager: ObservableObject {
                 try UpdateInstaller.validateAsset(zip: zip)
                 let dir = FileManager.default.temporaryDirectory.appendingPathComponent("EnWallPaper-unpack-\(UUID().uuidString)", isDirectory: true)
                 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                defer { try? FileManager.default.removeItem(at: zip) }
+                var validated = false
+                defer { if !validated { try? FileManager.default.removeItem(at: dir) } }
                 let app = try UpdateInstaller.unpack(zip: zip, into: dir)
                 try UpdateInstaller.validate(app: app, expectedVersion: expectedVersion, bundleID: expectedBundle)
+                validated = true
                 return (app, dir)
             }.value
             let unpacked = unpackedResult.app

@@ -139,6 +139,21 @@ func checkUpdate() -> Int {
           "release HTML parser chooses the asset matching the tag version")
     check(UpdateCatalog.assetURL(inHTML: html, version: "0.3.0") == nil, "release HTML parser never substitutes an older asset for the requested version")
 
+    let releases = """
+    <section id="release-windows-v1.0.0"></section>
+    <section id="release-v0.11.0"><span>Pre-release</span></section>
+    <section id="release-v0.9.0"><a href="/releases/tag/v9.9.9">see also</a></section>
+    <section id="release-v0.10.0"></section>
+    <section id="release-v1.0.0-beta"></section>
+    """
+    check(UpdateCatalog.macVersions(inHTML: releases) == ["0.10.0", "0.9.0"],
+          "rank stable macOS tags numerically, ignoring Windows, prereleases and release notes")
+    for link in ["https://example.invalid/releases/download/v0.2.0/EnWallPaper-0.2.0.zip",
+                 "/a1024053774/EnWallPaper/releases/download/windows-v0.2.0/EnWallPaper-0.2.0.zip"] {
+        check(UpdateCatalog.assetURL(inHTML: #"<a href="\#(link)">"#, version: "0.2.0") == nil,
+              "reject mismatched origin or tag: \(link)")
+    }
+
     // Build a minimal signed app bundle, zip it, unpack it, and run the same validation the updater uses. This catches
     // lost plist keys, broken unzip handling and strict-signature checks without needing a release to exist.
     let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wallcheck-update-\(UUID().uuidString)")

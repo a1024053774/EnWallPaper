@@ -80,7 +80,7 @@
 - 唯一随 App 打包的数据是名画全集的目录（`Sources/WallCore/Resources/masterpieces.json`）：作品名、画家、年份等 Wikidata 元数据（CC0），加上维基共享资源的图片链接，不含图片本身。
 - 每张壁纸的展签都写明作者、出处或版权行；浏览页的「打开来源」链接到该作品的原始页面（Wikidata、维基共享资源文件页或博物馆页面）。
 - 展签翻译用 Apple 的系统翻译框架在本机完成，不把文字发往第三方。
-- 每个请求都带 `User-Agent: EnWallPaper/0.2 (personal macOS wallpaper app)`，不伪装浏览器。收集国家地理往期每秒最多 1 页；下载离线包时遇到 HTTP 429，按服务器给的 `Retry-After` 暂停。
+- 每个请求都带 `User-Agent: EnWallPaper/0.1 (personal macOS wallpaper app)`，不伪装浏览器。收集国家地理往期每秒最多 1 页；下载离线包时遇到 HTTP 429，按服务器给的 `Retry-After` 暂停。
 
 | 来源 | 用到什么 | 许可 / 条件 |
 | --- | --- | --- |

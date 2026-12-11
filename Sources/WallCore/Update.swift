@@ -38,7 +38,7 @@ public enum UpdateCatalog {
     public static let assetPrefix = "EnWallPaper-"
     public static let maximumAssetBytes: Int64 = 512 << 20
 
-    public static var latestReleaseURL: URL { URL(string: "https://github.com/\(repository)/releases/latest")! }
+    private static let releases = "https://github.com/\(repository)/releases"
 
     /// Numeric dotted versions, with a leading "v" tolerated. Prerelease/build suffixes are ignored for comparison;
     /// releases for this app are expected to be plain versions such as 0.2.0.
@@ -76,31 +76,48 @@ public enum UpdateCatalog {
     /// Finds the release asset named `EnWallPaper-<version>.zip` in the HTML of the release page. GitHub emits
     /// relative links, but absolute links are accepted as well so the parser is not tied to one markup shape.
     public static func assetURL(inHTML html: String, version: String) -> URL? {
-        let pattern = #"href=\"([^\"]*?/releases/download/[^\"]*?EnWallPaper-([0-9]+(?:\.[0-9]+)*)\.zip)\""#
-        guard let re = try? NSRegularExpression(pattern: pattern) else { return nil }
-        for m in re.matches(in: html, range: NSRange(html.startIndex..., in: html)) {
-            guard let linkRange = Range(m.range(at: 1), in: html), let versionRange = Range(m.range(at: 2), in: html) else { continue }
-            var link = String(html[linkRange]).replacingOccurrences(of: "&amp;", with: "&")
-            if link.hasPrefix("/") { link = "https://github.com" + link }
-            guard let url = URL(string: link), String(html[versionRange]) == version else { continue }
-            return url
-        }
-        return nil
+        let path = "/\(repository)/releases/download/v\(version)/\(assetPrefix)\(version).zip"
+        let url = "https://github.com" + path
+        guard html.contains("href=\"\(path)\"") || html.contains("href=\"\(url)\"") else { return nil }
+        return URL(string: url)
     }
 
-    /// Reads the latest release page. A 404 means the project has no release yet, which is not an update failure.
+    // The repository-wide /latest redirect often points to a Windows release. Only inspect
+    // GitHub's release sections, never links embedded in the release notes.
+    package static func macVersions(inHTML html: String) -> [String] {
+        let sections = html.components(separatedBy: #"<section id="release-"#).dropFirst()
+        return sections.compactMap { section -> String? in
+            guard let end = section.firstIndex(of: "\""), let close = section.range(of: "</section>"),
+                  !section[..<close.lowerBound].contains(">Pre-release<") else { return nil }
+            let tag = String(section[..<end])
+            guard let version = version(fromTag: tag), tag == "v\(version)", version.contains(".") else { return nil }
+            return version
+        }.sorted { compareVersions($0, $1) == .orderedDescending }
+    }
+
     public static func fetchLatest() async throws -> AppUpdate? {
-        let (data, response) = try await HTTP.data(for: URLRequest(url: latestReleaseURL))
-        guard let http = response as? HTTPURLResponse else { throw UpdateError.badReleasePage }
-        if http.statusCode == 404 { return nil }
-        guard (200..<300).contains(http.statusCode), let final = http.url, let tag = tag(fromReleasePageURL: final),
-              let version = version(fromTag: tag), let html = String(data: data, encoding: .utf8) else {
-            throw UpdateError.badReleasePage
+        func page(_ url: URL) async throws -> String {
+            let (data, response) = try await HTTP.data(for: URLRequest(url: url))
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+                  let html = String(data: data, encoding: .utf8) else { throw UpdateError.badReleasePage }
+            return html
         }
-        let parsed = assetURL(inHTML: html, version: version)
-        let escapedTag = tag.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? tag
-        let conventional = URL(string: "https://github.com/\(repository)/releases/download/\(escapedTag)/\(assetPrefix)\(version).zip")
-        return AppUpdate(version: version, tag: tag, pageURL: final, assetURL: parsed ?? conventional)
+        // GitHub loads the actual file links separately from the release list.
+        for number in 1...2 {
+            let html = try await page(URL(string: "\(releases)?page=\(number)")!)
+            guard html.contains("data-release-anchor=") else {
+                if number > 1 || html.contains("There aren’t any releases here") { return nil }
+                throw UpdateError.badReleasePage
+            }
+            for version in macVersions(inHTML: html) {
+                let tag = "v\(version)"
+                let assets = try await page(URL(string: "\(releases)/expanded_assets/\(tag)")!)
+                guard let asset = assetURL(inHTML: assets, version: version) else { continue }
+                return AppUpdate(version: version, tag: tag, pageURL: URL(string: "\(releases)/tag/\(tag)")!, assetURL: asset)
+            }
+            if !html.contains("?page=\(number + 1)\"") { break }
+        }
+        return nil
     }
 }
 
@@ -182,10 +199,10 @@ public enum UpdateInstaller {
         #!/bin/zsh
         set -u
         pid="$1"; target="$2"; source="$3"; backup="$4"; reopen="$5"
+        trap 'rm -rf -- "$source"; rm -f -- "$0"; rmdir -- "${source:h}"' EXIT
         while kill -0 "$pid" 2>/dev/null; do sleep 0.2; done
-        mv "$target" "$backup" || { rm -rf "$source"; exit 1; }
+        mv "$target" "$backup" || exit 1
         if ditto "$source" "$target"; then
-            rm -rf "$source"
             if [ "$reopen" = "0" ]; then
                 rm -rf "$backup"
                 exit 0
@@ -205,6 +222,11 @@ public enum UpdateInstaller {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
         p.arguments = [script.path, String(ProcessInfo.processInfo.processIdentifier), target.path, staged.path, backup.path, openAfterInstall ? "1" : "0"]
+        // Inheriting a pipe keeps its reader waiting for EOF, which can prevent it
+        // from reaping our process while the helper waits for that PID to disappear.
+        p.standardInput = FileHandle.nullDevice
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
         try p.run()
         started = true
     }

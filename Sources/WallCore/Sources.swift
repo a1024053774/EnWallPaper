@@ -84,7 +84,7 @@ public enum HTTP {
     public static let session: URLSession = {
         let c = URLSessionConfiguration.default
         c.timeoutIntervalForRequest = 30
-        c.httpAdditionalHeaders = ["User-Agent": "EnWallPaper/0.2 (personal macOS wallpaper app)"]
+        c.httpAdditionalHeaders = ["User-Agent": "EnWallPaper/0.1 (personal macOS wallpaper app)"]
         c.urlCache = URLCache(memoryCapacity: 32 << 20, diskCapacity: 512 << 20)
         return URLSession(configuration: c)
     }()
