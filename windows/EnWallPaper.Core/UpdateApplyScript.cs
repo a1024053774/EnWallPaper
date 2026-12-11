@@ -26,8 +26,15 @@ try {
         Copy-Item -Path (Join-Path $source '*') -Destination $destination -Recurse -Force -ErrorAction Stop
         $exe = Join-Path $destination 'EnWallPaper.App.exe'
         if (!(Test-Path -LiteralPath $exe)) { throw "Updated executable is missing" }
+        # A portable folder may also contain personal files. Keep the backup if the
+        # new package does not account for every old path, including hidden entries.
+        $extra = Get-ChildItem -LiteralPath $backup -Recurse -Force -ErrorAction Stop | Where-Object {
+            $relative = $_.FullName.Substring($backup.Length + 1)
+            $kind = if ($_.PSIsContainer) { 'Container' } else { 'Leaf' }
+            !(Test-Path -LiteralPath (Join-Path $destination $relative) -PathType $kind)
+        } | Select-Object -First 1
         Start-Process -FilePath $exe -WorkingDirectory $destination -ErrorAction Stop
-        Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue
+        if (!$extra) { Remove-Item -LiteralPath $backup -Recurse -Force -ErrorAction SilentlyContinue }
         Remove-Item -LiteralPath $source -Recurse -Force -ErrorAction SilentlyContinue
         "$(Get-Date -Format o) update applied" | Set-Content -LiteralPath $log
     } catch {

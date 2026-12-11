@@ -148,22 +148,26 @@ public sealed class UpdateCenter
             });
             await UpdateChecker.DownloadAssetAsync(release, zipPath, progress);
 
+            // Startup discovers stage-* directories. A killed extraction must never be
+            // published just because both executables happened to be early in the zip.
             var stagePath = Path.Combine(UpdateDirectory, "stage-" + versionName);
-            if (Directory.Exists(stagePath)) Directory.Delete(stagePath, true);
-            Directory.CreateDirectory(stagePath);
+            var unpackPath = Path.Combine(UpdateDirectory, "unpacking");
+            if (Directory.Exists(unpackPath)) Directory.Delete(unpackPath, true);
+            Directory.CreateDirectory(unpackPath);
             try
             {
-                try { UpdatePackage.ExtractWindowsPortable(zipPath, stagePath, release.Version); }
+                try { UpdatePackage.ExtractWindowsPortable(zipPath, unpackPath, release.Version); }
                 catch (IncompleteUpdateArchiveException ex) { throw new InvalidOperationException(L10n.T("updateArchiveIncomplete"), ex); }
                 catch (WrongUpdateVersionException ex) { throw new InvalidOperationException(L10n.T("updateArchiveWrongVersion"), ex); }
                 catch (UnsafeArchiveException ex) { throw new InvalidOperationException(L10n.T("updateArchiveUnsafe"), ex); }
+                if (Directory.Exists(stagePath)) Directory.Delete(stagePath, true);
+                Directory.Move(unpackPath, stagePath);
             }
-            catch
+            finally
             {
-                try { if (Directory.Exists(stagePath)) Directory.Delete(stagePath, true); } catch { }
-                throw;
+                try { if (Directory.Exists(unpackPath)) Directory.Delete(unpackPath, true); } catch { }
+                try { File.Delete(zipPath); } catch { }
             }
-            try { File.Delete(zipPath); } catch { }
             CleanupOldDownloads(stagePath);
             StagedVersion = release.Version;
             SetPhase(UpdatePhase.ReadyToInstall);

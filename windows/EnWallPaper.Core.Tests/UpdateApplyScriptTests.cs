@@ -6,6 +6,24 @@ namespace EnWallPaper.Core.Tests;
 public class UpdateApplyScriptTests
 {
     [Fact]
+    public void ProductionApplyScriptKeepsUnpackagedFilesInBackup()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var root = NewRoot(nameof(ProductionApplyScriptKeepsUnpackagedFilesInBackup));
+        try
+        {
+            var (install, stage, updates) = MakeTree(root, validExecutable: true);
+            Directory.CreateDirectory(Path.Combine(install, "personal"));
+            File.WriteAllText(Path.Combine(install, "personal", "notes.txt"), "keep this");
+            RunPowerShell(UpdateApplyScript.Write(stage, install, updates, int.MaxValue));
+            Assert.Contains("update applied", File.ReadAllText(Path.Combine(updates, "apply.log")));
+            var backup = Assert.Single(Directory.GetDirectories(root, "install.backup-*"));
+            Assert.Equal("keep this", File.ReadAllText(Path.Combine(backup, "personal", "notes.txt")));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public void ProductionApplyScriptInstallsValidPortableTree()
     {
         if (!OperatingSystem.IsWindows()) return;
