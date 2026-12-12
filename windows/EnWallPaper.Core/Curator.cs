@@ -86,6 +86,9 @@ public static class Curator
         var day = tone == WallTone.Light;
         return art.Id switch
         {
+            "wd:Q1189907" => new Hanging(day ? GalleryStyle.Sage : GalleryStyle.Forest, day ? Lighting.Vault : Lighting.Cove, "lilies", day ? 0.69 : 0.50),
+            "wd:Q3231771" => new Hanging(day ? GalleryStyle.Linen : GalleryStyle.Walnut, day ? Lighting.SideWindow : Lighting.PictureLight, "poppies", day ? 0.68 : 0.40),
+            "wd:Q1025704" => new Hanging(day ? GalleryStyle.Floater : GalleryStyle.Midnight, day ? Lighting.PictureLight : Lighting.Candle, "cafe", day ? 0.54 : 0.77),
             "wd:Q45585" => new Hanging(day ? GalleryStyle.Floater : GalleryStyle.Midnight, Lighting.Spot, "starry", day ? 0.13 : 0.38),
             "wd:Q252485" => new Hanging(day ? GalleryStyle.Washi : GalleryStyle.Darkroom, day ? Lighting.SideWindow : Lighting.Vault, "wave", day ? 0.72 : 0.19),
             "wd:Q328523" => new Hanging(day ? GalleryStyle.Sage : GalleryStyle.Slate, day ? Lighting.Hybrid : Lighting.PictureLight, "sunrise", day ? 0.66 : 0.38),

@@ -153,7 +153,7 @@ public static class GalleryRenderer
     public static void Render(SKCanvas canvas, SKBitmap art, CanvasSpec canvasSpec, GalleryStyle style, Lighting lighting, Caption caption, CaptionPosition position, double scale)
         => Render(canvas, art, canvasSpec, style, lighting, caption, position, scale, null);
 
-    internal static void Render(SKCanvas canvas, SKBitmap art, CanvasSpec canvasSpec, GalleryStyle style, Lighting lighting, Caption caption, CaptionPosition position, double scale, Curator.Hanging? scene)
+    internal static void Render(SKCanvas canvas, SKBitmap art, CanvasSpec canvasSpec, GalleryStyle style, Lighting lighting, Caption caption, CaptionPosition position, double scale, Curator.Hanging? scene, WallFinish finish = WallFinish.Recommended)
     {
         var bounds = new RectD(0, 0, canvasSpec.Size.Width, canvasSpec.Size.Height);
         var palette = new Palette(art);
@@ -167,7 +167,8 @@ public static class GalleryRenderer
         var dark = recipe.Wall.Luminance < .18;
 
         var labelWidth = Math.Min(Math.Max(wallRect.Width * .16, 210), 290) * Math.Min(u, 1.15);
-        var material = scene != null && !dark ? LabelMaterial.IvoryCard : recipe.Label;
+        var textured = scene != null || finish is WallFinish.Bleed or WallFinish.Damask or WallFinish.Travertine;
+        var material = textured ? (dark ? LabelMaterial.Acrylic : LabelMaterial.IvoryCard) : recipe.Label;
         using var label = position == CaptionPosition.Off ? null : new WallLabelBox(caption, labelWidth, material, dark, u);
         var metrics = label == null ? null : new Hanger.LabelMetrics(label.Size.Width, label.Size.Height, label.CompactHeight);
         var aspect = (double)art.Width / art.Height;
@@ -188,16 +189,68 @@ public static class GalleryRenderer
         var shortSide = Math.Min(hanging.Picture.Width, hanging.Picture.Height);
 
         DrawWall(canvas, bounds, recipe, u);
-        if (scene != null) DrawMural(canvas, bounds, scene);
+        var picture = hanging.Picture.ToTop(bounds.Height);
+        var wall = bounds.ToTop(bounds.Height);
+        if (finish == WallFinish.Damask)
+        {
+            DrawMural(canvas, bounds, "damask", dark ? .76 : .46);
+            if (lighting == Lighting.PictureLight)
+            {
+                var amber = new SKColor(255, 195, 104);
+                foreach (var x in new[] { picture.Left, picture.Right })
+                    LightingRenderer.EllipseScreen(canvas, x, picture.Top, wall.Width * .25f, wall.Height * .75f,
+                        (0, amber.WithAlpha(107)), (1, amber.WithAlpha(0)));
+            }
+        }
+        else if (finish == WallFinish.Travertine)
+        {
+            DrawMural(canvas, bounds, "travertine", dark ? .34 : .85);
+            if (lighting == Lighting.Vault)
+            {
+                var silver = new SKColor(239, 247, 255);
+                foreach (var x in new[] { .16f, .5f, .84f })
+                    LightingRenderer.EllipseScreen(canvas, wall.Width * x, 0, wall.Width * .185f, wall.Height * .73f,
+                        (0, silver.WithAlpha(168)), (.48f, silver.WithAlpha(54)), (1, silver.WithAlpha(0)));
+            }
+        }
+        else if (scene != null) DrawMural(canvas, bounds, scene.Mural, scene.Opacity);
+        else if (finish == WallFinish.Bleed) DrawEdges(canvas, wall, picture, art, dark);
         DrawShadow(canvas, hanging.Outer, shortSide, bounds.Height);
         DrawFrameAndArt(canvas, art, hanging, recipe, u, bounds.Height);
         LightingRenderer.Draw(canvas, bounds, wallRect, hanging.Outer, lighting, u, IsDark(recipe.Wall));
         if (label != null && hanging.Label is { } lr) label.Draw(canvas, lr, bounds.Height, hanging.CompactLabel);
     }
 
-    private static void DrawMural(SKCanvas canvas, RectD bounds, Curator.Hanging scene)
+    // Keep the centre behind the frame. Only the outer 19% stretches onto the exposed wall.
+    private static void DrawEdges(SKCanvas canvas, SKRect wall, SKRect picture, SKBitmap art, bool dark)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Resources", "Atmospheres", scene.Mural + ".jpg");
+        var scale = 640f / Math.Max(wall.Width, wall.Height);
+        using var small = new SKBitmap(Math.Max(1, (int)(wall.Width * scale)), Math.Max(1, (int)(wall.Height * scale)));
+        using var layer = new SKCanvas(small);
+        using var image = SKImage.FromBitmap(art);
+        float[] xs = [0, picture.Left * scale, picture.Right * scale, small.Width];
+        float[] ys = [0, picture.Top * scale, picture.Bottom * scale, small.Height];
+        float[] band = [0, .19f, .81f, 1];
+        var sampling = new SKSamplingOptions(SKCubicResampler.Mitchell);
+        for (var i = 0; i < 3; ++i)
+        for (var j = 0; j < 3; ++j)
+        {
+            var src = new SKRect(band[i] * art.Width, band[j] * art.Height, band[i+1] * art.Width, band[j+1] * art.Height);
+            var dst = new SKRect(xs[i]-1, ys[j]-1, xs[i+1]+1, ys[j+1]+1);
+            layer.DrawImage(image, src, dst, sampling);
+        }
+        using var wash = new SKBitmap(small.Info);
+        using var blur = SKImageFilter.CreateBlur(3.2f, 3.2f, SKShaderTileMode.Clamp);
+        using var paint = new SKPaint { ImageFilter = blur };
+        using (var soft = new SKCanvas(wash)) soft.DrawBitmap(small, 0, 0, paint);
+        paint.ImageFilter = null;
+        paint.Color = SKColors.White.WithAlpha((byte)(dark ? 97 : 128));
+        canvas.DrawBitmap(wash, wall, sampling, paint);
+    }
+
+    private static void DrawMural(SKCanvas canvas, RectD bounds, string muralName, double opacity)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Resources", "Atmospheres", muralName + ".jpg");
         if (!File.Exists(path)) return;
         using var mural = SKBitmap.Decode(path);
         if (mural == null) return;
@@ -206,7 +259,7 @@ public static class GalleryRenderer
         var h = (float)(mural.Height * scale);
         var x = ((float)bounds.Width - w) / 2;
         var y = ((float)bounds.Height - h) / 2;
-        using var paint = new SKPaint { Color = SKColors.White.WithAlpha((byte)Math.Round(scene.Opacity * 255)) };
+        using var paint = new SKPaint { Color = SKColors.White.WithAlpha((byte)Math.Round(opacity * 255)) };
         canvas.DrawBitmap(mural, new SKRect(x, y, x + w, y + h), new SKSamplingOptions(SKCubicResampler.Mitchell), paint);
     }
 
@@ -1023,7 +1076,7 @@ internal static class LightingRenderer
     private static void EllipseScreen(SKCanvas canvas, float x, float y, float rx, float ry, SKColor inner, SKColor outer) =>
         EllipseScreen(canvas, x, y, rx, ry, (0, inner), (1, outer));
 
-    private static void EllipseScreen(SKCanvas canvas, float x, float y, float rx, float ry, params (float Position, SKColor Color)[] stops) =>
+    internal static void EllipseScreen(SKCanvas canvas, float x, float y, float rx, float ry, params (float Position, SKColor Color)[] stops) =>
         EllipseGradient(canvas, x, y, rx, ry, SKBlendMode.Screen, stops);
 
     private static void EllipseGradient(SKCanvas canvas, float x, float y, float rx, float ry, SKBlendMode blend, params (float Position, SKColor Color)[] stops)

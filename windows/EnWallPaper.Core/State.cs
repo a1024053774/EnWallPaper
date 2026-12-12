@@ -47,12 +47,16 @@ public static class AtomicFiles
 
 public enum ChangeInterval { Off, Minutes15, Hour1, Hours3, Hours6, Daily }
 
+internal enum WallFinish { Recommended, Bleed, Damask, Travertine, Original }
+
 public sealed record AppSettings
 {
     public SourceID Source { get; init; } = SourceID.Masterpieces;
     public FitMode Fit { get; init; } = FitMode.Matte;
     public GalleryStyle? LightWall { get; init; }
     public GalleryStyle? DarkWall { get; init; }
+    [System.Text.Json.Serialization.JsonInclude]
+    internal WallFinish Finish { get; init; } = WallFinish.Recommended;
     public Lighting Lighting { get; init; } = Lighting.Auto;
     public CaptionPosition CaptionPosition { get; init; } = CaptionPosition.BottomRight;
     public CaptionLanguage CaptionLanguage { get; init; } = CaptionLanguage.ZhHans;
