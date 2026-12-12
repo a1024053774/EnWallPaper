@@ -360,7 +360,7 @@ struct Detail: View {
             .textSelection(.enabled)
         } else if let album = SwiftAlbum.album(of: art) {
             let category = art.imageURL.isFileURL ? "albumLocal" : art.id.hasSuffix(":cover") ? "albumCover"
-                : art.source == .wikimedia ? "albumPhoto" : "albumArchive"
+                : "albumPhoto"
             Text(L.t(category) + (art.title == album.title ? "" : " · " + album.title))
                 .font(Theme.serif(12.5, italic: true))
         } else {
