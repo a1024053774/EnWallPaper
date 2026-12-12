@@ -1,6 +1,3 @@
-/* EnWallPaper product page. Paper, ink and type follow the app (Sources/EnWallPaper/Theme.swift); the first screen
-   imitates a Mac desktop, so its menu bar and widgets use the system face and macOS's frosted materials. */
-
 :root {
   --paper: #f2eee3;
   --raised: #e9e4d6;
@@ -9,16 +6,6 @@
   --hairline: rgb(17 17 16 / 0.18);
   --gilt: #9a7a2e;                       /* darkened frame gold: 3.5:1 on paper, for focus rings and underlines */
 
-  /* Desktop materials, light: like macOS widgets and menu bar over a light wallpaper. */
-  --glass: rgb(248 246 240 / 0.58);
-  --glass-strong: rgb(248 246 240 / 0.8);
-  --glass-ink: #1d1d1f;
-  --glass-muted: rgb(29 29 31 / 0.6);
-  --bar: rgb(248 246 240 / 0.45);
-  --desk-ink: #151412;
-  --desk-paper: #f4f1e8;
-  --desk-glow: rgb(255 255 255 / 0.45);
-
   --serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "Noto Serif CJK SC", serif;
   --system: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -26,18 +13,10 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-tone="light"]) {
+  :root {
     --paper: #121110; --raised: #1c1b19; --ink: #ece8de; --muted: rgb(236 232 222 / 0.62); --hairline: rgb(236 232 222 / 0.16); --gilt: #c9a24a;
-    --glass: rgb(30 29 27 / 0.5); --glass-strong: rgb(30 29 27 / 0.78); --glass-ink: #f3f0e9; --glass-muted: rgb(243 240 233 / 0.62);
-    --bar: rgb(18 17 16 / 0.32); --desk-ink: #f3f0e9; --desk-paper: #161514; --desk-glow: rgb(0 0 0 / 0.45);
     color-scheme: dark;
   }
-}
-:root[data-tone="dark"] {
-  --paper: #121110; --raised: #1c1b19; --ink: #ece8de; --muted: rgb(236 232 222 / 0.62); --hairline: rgb(236 232 222 / 0.16); --gilt: #c9a24a;
-  --glass: rgb(30 29 27 / 0.5); --glass-strong: rgb(30 29 27 / 0.78); --glass-ink: #f3f0e9; --glass-muted: rgb(243 240 233 / 0.62);
-  --bar: rgb(18 17 16 / 0.32); --desk-ink: #f3f0e9; --desk-paper: #161514; --desk-glow: rgb(0 0 0 / 0.45);
-  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -49,99 +28,9 @@ button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--gilt); outline-offset: 3px; border-radius: 3px; }
 .wrap { width: min(1240px, 100% - 64px); margin-inline: auto; }
 
-/* ───────── The desktop ───────── */
-
-.desk { height: 100svh; min-height: 600px; }
-.screen { position: relative; height: 100%; overflow: hidden; background: #2a2622; isolation: isolate; }
-
-.wall { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms var(--ease-out); z-index: -1; }
-.wall.is-on { opacity: 1; }
-.wall img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
-/* On screens wider than the 1.54 renders, cover crops top and bottom; crop from the top so the frame rises and the headline keeps clear wall below it. */
-@media (min-aspect-ratio: 16 / 10) { .wall img { object-position: 50% 100%; } }
-
-.menubar {
-  position: absolute; inset: 0 0 auto; height: 30px; padding: 0 10px;
-  display: flex; align-items: center; justify-content: space-between;
-  font: 13px/30px var(--system); color: var(--glass-ink);
-  background: var(--bar); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8);
-}
-.menubar-left, .menubar-right { display: flex; align-items: center; height: 100%; }
-.menubar a, .menubar b, .mb-extra, .mb-clock { padding: 0 9px; border-radius: 5px; text-decoration: none; line-height: 22px; }
-.menubar a:hover, .mb-extra:hover, .mb-extra[aria-expanded="true"] { background: rgb(127 127 127 / 0.22); }
-.menubar b { font-weight: 700; }
-.mb-mark { width: 15px; height: 15px; margin: 0 2px 0 6px; }
-.mb-extra { display: grid; place-items: center; height: 22px; border: 0; background: none; cursor: pointer; }
-.mb-extra svg { width: 17px; height: 15px; }
-.mb-clock { font-variant-numeric: tabular-nums; }
-
-/* Widgets: three small squares down the left edge, clear of the frame on every wallpaper. */
-.widgets {
-  position: absolute; top: 50px; left: 22px;
-  display: grid; grid-template-columns: 150px; gap: 14px;
-  font-family: var(--system); color: var(--glass-ink);
-}
-.widget {
-  height: 150px; padding: 14px 15px; border-radius: 22px;
-  display: flex; flex-direction: column;
-  background: var(--glass); -webkit-backdrop-filter: blur(32px) saturate(1.7); backdrop-filter: blur(32px) saturate(1.7);
-  box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.35), inset 0 0 0 0.5px rgb(255 255 255 / 0.22);
-}
-.w-clock { justify-content: flex-end; }
-.w-time { font-size: 42px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
-.w-date { font-size: 13px; color: var(--glass-muted); margin-top: 8px; }
-.w-label { font-size: 12px; font-weight: 600; color: var(--glass-muted); }
-.w-wall .w-name { margin-top: auto; font: 700 24px/1.2 var(--serif); }
-.w-meta { font-size: 12.5px; color: var(--glass-muted); margin-top: 6px; line-height: 1.35; }
-.w-thumbs { margin-top: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.w-thumbs button { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 9px; overflow: hidden; transition: transform 160ms ease-out; }
-.w-thumbs button:active { transform: scale(0.97); }
-.w-thumbs img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
-
-/* The app's menu-bar panel, hanging from its icon. */
-.panel {
-  position: absolute; top: 36px; right: 118px; width: 300px; padding: 12px;
-  border-radius: 14px; font: 13px/1.45 var(--system); color: var(--glass-ink);
-  background: var(--glass-strong); -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8);
-  box-shadow: 0 18px 50px -14px rgb(0 0 0 / 0.45), inset 0 0 0 0.5px rgb(255 255 255 / 0.25);
-  transform-origin: top right; animation: panel-in 180ms var(--ease-out);
-}
-.panel[hidden] { display: none; }
-@keyframes panel-in { from { opacity: 0; transform: scale(0.97) translateY(-4px); } }
-.p-thumb { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; }
-.p-caption { display: flex; flex-direction: column; margin: 10px 2px 8px; }
-.p-caption b { font-weight: 600; }
-.p-caption i { font: italic 16px/1.4 var(--serif); }
-.p-caption span { font-size: 12px; color: var(--glass-muted); }
-.p-controls { display: flex; gap: 6px; padding-bottom: 10px; border-bottom: 0.5px solid rgb(127 127 127 / 0.35); }
-.p-controls button { width: 32px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; cursor: pointer; transition: transform 160ms ease-out; }
-.p-controls button:hover { background: rgb(127 127 127 / 0.2); }
-.p-controls button:active { transform: scale(0.97); }
-.p-controls svg { width: 16px; height: 16px; }
-.p-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 2px; font-size: 12px; color: var(--glass-muted); }
-.seg { display: flex; background: rgb(127 127 127 / 0.18); border-radius: 7px; padding: 2px; }
-.seg button { border: 0; background: none; padding: 2px 8px; border-radius: 5px; font-size: 12px; color: var(--glass-ink); cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--glass-strong); box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); font-weight: 600; }
-.p-link { display: block; padding: 6px 2px 0; border-top: 0.5px solid rgb(127 127 127 / 0.35); text-decoration: none; }
-.p-link:hover { text-decoration: underline; }
-
-/* Title in the empty wall under the frame, where the Dock would be. */
-.desk-title {
-  position: absolute; left: 50%; bottom: 6.5%; transform: translateX(-50%);
-  width: min(94%, 1000px); text-align: center; color: var(--desk-ink);
-}
-.desk-title h2 {
-  margin: 0 0 18px; font-size: clamp(28px, min(3.3vw, 5.4svh), 52px); line-height: 1.2; font-weight: 700; letter-spacing: 0.02em;
-  text-shadow: 0 1px 24px var(--desk-glow); word-break: keep-all;  /* break only at the <wbr> after the comma */
-}
-.desk-title p { margin: 0; display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; font: 13.5px var(--system); }
-.desk-title p span { opacity: 0.78; text-shadow: 0 1px 12px var(--desk-glow); }
-@media (min-aspect-ratio: 16 / 10) { .desk-title { bottom: 4.5%; } }
-.desk-hint { position: absolute; right: 22px; bottom: 16px; margin: 0; font: 12px var(--system); color: var(--desk-ink); opacity: 0.6; }
-
 .button {
   display: inline-block; padding: 12px 24px; border-radius: 999px; text-decoration: none;
-  font: 600 15px/1.2 var(--system); background: var(--desk-ink); color: var(--desk-paper);
+  font: 600 15px/1.2 var(--system); background: var(--ink); color: var(--paper);
   transition: transform 160ms ease-out;
 }
 .button:active { transform: scale(0.97); }
@@ -187,24 +76,8 @@ button { font: inherit; color: inherit; }
 .footer { margin-top: clamp(100px, 12vw, 160px); padding: 22px 0 40px; border-top: 1px solid var(--hairline); font-size: 13px; color: var(--muted); }
 .footer p { margin: 0; }
 
-/* ───────── Narrower screens ───────── */
-
-@media (max-width: 960px), (max-height: 640px) { .w-next, .w-wall { display: none; } }
-@media (pointer: coarse) { .desk-hint { display: none; } }
-
 @media (max-width: 760px) {
   .wrap { width: calc(100% - 36px); }
-  .desk { height: auto; min-height: 0; }
-  /* The title is inside .screen; on phones it sits on the page below a 4:5 crop of the wall. */
-  .screen { height: auto; padding-top: 125%; background: transparent; }
-  .wall { bottom: auto; aspect-ratio: 4 / 5; }
-  .menubar-left a:not([href="#get"]), .menubar-right > a { display: none; }
-  .widgets, .desk-hint { display: none; }
-  .panel { right: 10px; left: 10px; width: auto; }
-  .desk-title { position: static; transform: none; width: auto; padding: 34px 18px 0; color: var(--ink); }
-  .desk-title h2 { text-shadow: none; }
-  .desk-title .button { background: var(--ink); color: var(--paper); }
-  .desk-title p span { text-shadow: none; }
   .head { grid-template-columns: 1fr; }
   .rail { padding-inline: 18px; scroll-padding-inline: 18px; }
   .rail li { flex-basis: 78vw; }
@@ -213,6 +86,4 @@ button { font: inherit; color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .wall { transition: none; }
-  .panel { animation: none; }
 }
