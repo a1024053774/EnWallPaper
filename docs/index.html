@@ -194,12 +194,22 @@ try {
   </header>
   <div class="feature">
     <figure>
-      <video width="1920" height="1080" controls muted playsinline preload="none" loading="lazy"
+      <div class="reel">
+        <video width="1920" height="1080" controls muted playsinline preload="none" loading="lazy"
              poster="assets/newsreel.webp" aria-label="墙上画报，EnWallPaper 产品短片" aria-details="transcript">
-        <source src="assets/EnWallPaper.mp4" type="video/mp4">
-        <track kind="captions" src="assets/newsreel.vtt" srclang="zh" label="中文">
-        <a href="assets/EnWallPaper.mp4">观看产品短片</a>
-      </video>
+          <source src="assets/EnWallPaper.mp4" type="video/mp4">
+          <track kind="captions" src="assets/newsreel.vtt" srclang="zh" label="中文">
+          <a href="assets/EnWallPaper.mp4">观看产品短片</a>
+        </video>
+        <div class="transport" role="group" aria-label="短片控制" hidden>
+          <input type="range" aria-label="播放进度" min="0" max="40" step="0.1" value="0">
+          <button class="playback"><svg aria-hidden="true"><use href="#play"/></svg><span>播放</span></button>
+          <button class="sound">打开声音</button>
+          <span class="timing">00:00 / 00:40</span>
+          <button class="captions" aria-pressed="false">字幕</button>
+          <button class="fullscreen" aria-label="全屏" hidden><svg aria-hidden="true"><use href="#expand"/></svg></button>
+        </div>
+      </div>
       <figcaption>
         <details id="transcript">
           <summary>短片文字版</summary>
