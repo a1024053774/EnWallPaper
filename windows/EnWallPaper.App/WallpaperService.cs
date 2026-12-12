@@ -196,12 +196,14 @@ public sealed class WallpaperController
         var pick = Curator.Recommend(art);
         var tone = WindowsIntegration.IsLightTheme() ? WallTone.Light : WallTone.Dark;
         var fixedWall = tone == WallTone.Light ? Settings.LightWall : Settings.DarkWall;
-        var style = fixedWall ?? pick.Style.AdaptedTo(tone);
-        var light = Settings.Lighting == Lighting.Auto ? pick.Lighting : Settings.Lighting;
+        var scene = fixedWall is null ? Curator.Edition(art, tone) : null;
+        var style = fixedWall ?? scene?.Style ?? pick.Style.AdaptedTo(tone);
+        var light = Settings.Lighting == Lighting.Auto ? (scene?.Lighting ?? pick.Lighting) : Settings.Lighting;
         var options = new ApplyOptions
         {
             Fit = Settings.Fit,
             Style = style,
+            Hanging = scene,
             Lighting = light,
             Position = Settings.CaptionPosition,
             Language = Settings.CaptionLanguage,
