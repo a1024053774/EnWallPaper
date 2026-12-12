@@ -14,7 +14,7 @@ public sealed class ArtworkItem : INotifyPropertyChanged
     public Artwork Art { get; }
     public string Title => L10n.Chinese && !string.IsNullOrWhiteSpace(Art.TitleZh) ? Art.TitleZh! : Art.Title;
     public string Artist => (L10n.Chinese ? Art.ArtistZh ?? Art.Artist : Art.Artist) ?? Art.Source.ToString();
-    public string Meta => string.Join(" · ", new[] { Artist, Art.Date, Art.Source.ToString() }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    public string Meta => string.Join(" · ", new[] { Artist, Art.Date, SwiftAlbum.For(Art) == null ? Art.Source.ToString() : Art.Credit }.Where(x => !string.IsNullOrWhiteSpace(x)));
     public string? Summary => Art.Summary;
     public BitmapImage? Thumb
     {

@@ -79,11 +79,17 @@ public static class Curator
 
     internal sealed record Hanging(GalleryStyle Style, Lighting Lighting, string Mural, double Opacity);
 
-    // Keep the seven catalogue editions in sync with WallCore/Themes.swift.
+    // Keep the catalogue editions in sync with WallCore/Themes.swift.
     internal static Hanging? Edition(Artwork art, WallTone tone)
     {
-        if (art.Source != SourceID.Masterpieces) return null;
         var day = tone == WallTone.Light;
+        if (SwiftAlbum.For(art) is { } album)
+        {
+            var coast = album.Id == "1989tv";
+            return new Hanging(day ? album.Day : album.Night, day ? album.DayLight : album.NightLight,
+                "ts-" + album.Id + (coast && !day ? "-night" : ""), coast ? 0.88 : day ? 0.62 : 0.48);
+        }
+        if (art.Source != SourceID.Masterpieces) return null;
         return art.Id switch
         {
             "wd:Q1189907" => new Hanging(day ? GalleryStyle.Sage : GalleryStyle.Forest, day ? Lighting.Vault : Lighting.Cove, "lilies", day ? 0.69 : 0.50),

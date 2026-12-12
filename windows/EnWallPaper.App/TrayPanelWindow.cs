@@ -83,7 +83,11 @@ public sealed class TrayPanelWindow : Window
 
         _loading = true;
         if (_controller.GetDisplays().Count > 1 || _controller.Settings.TargetMonitorId != null) stack.Children.Add(MakeTargetCombo());
-        stack.Children.Add(MakeEnumCombo(L10n.T("sources"), Enum.GetValues<SourceID>(), _controller.Settings.Source, v => Change(s => s with { Source = (SourceID)v }, true)));
+        var sources = Enum.GetValues<SourceID>().Cast<object>().Append(L10n.T("swiftGallery")).ToArray();
+        stack.Children.Add(MakeEnumCombo(L10n.T("sources"), sources,
+            _controller.Settings.Album == null ? _controller.Settings.Source : L10n.T("swiftGallery"),
+            v => Change(s => v is SourceID source ? s with { Source = source, Album = null }
+                : s with { Source = SourceID.Local, Album = SwiftAlbum.All[0].Id }, true)));
         stack.Children.Add(MakeEnumCombo(L10n.T("display"), Enum.GetValues<FitMode>(), _controller.Settings.Fit, v => Change(s => s with { Fit = (FitMode)v })));
         stack.Children.Add(MakeWallCombo(L10n.T("wall.light"), true));
         stack.Children.Add(MakeWallCombo(L10n.T("wall.dark"), false));
@@ -145,8 +149,9 @@ public sealed class TrayPanelWindow : Window
     {
         var run = ++_upNextRun;
         var source = _controller.Settings.Source;
+        var album = _controller.Settings.Album;
         try { await _controller.EnsureArtworksAsync(); } catch { return; }
-        if (run != _upNextRun || source != _controller.Settings.Source) return;
+        if (run != _upNextRun || source != _controller.Settings.Source || album != _controller.Settings.Album) return;
         panel.Children.Clear();
         foreach (var art in _controller.UpNext(4))
         {
@@ -183,7 +188,7 @@ public sealed class TrayPanelWindow : Window
     private ComboBox MakeEnumCombo(string label, Array values, object selected, Func<object, Task> changed)
     {
         var box = new ComboBox { Header = label, HorizontalAlignment = HorizontalAlignment.Stretch };
-        foreach (var value in values) box.Items.Add(new ComboBoxItem { Content = value.ToString(), Tag = value });
+        foreach (var value in values) box.Items.Add(new ComboBoxItem { Content = value is SourceID id ? L10n.Source(id) : value.ToString(), Tag = value });
         box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, selected));
         box.SelectionChanged += async (_, _) =>
         {

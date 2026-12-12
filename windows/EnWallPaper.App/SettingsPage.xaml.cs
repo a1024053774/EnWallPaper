@@ -44,7 +44,8 @@ public sealed partial class SettingsPage : Page
         var s = _controller.Settings;
         SelectTag(UiLanguageCombo, s.ChineseInterface);
         SelectTag(CaptionLanguageCombo, s.CaptionLanguage);
-        SelectTag(SourceCombo, s.Source);
+        SelectTag(SourceCombo, s.Album == null ? s.Source : "swiftGallery");
+        SelectTag(AlbumCombo, s.Album);
         SelectTag(BingMarketCombo, s.BingMarket);
         FillBingMonths(s.BingMarket, s.BingMonth);
         SelectTag(FitCombo, s.Fit);
@@ -64,7 +65,7 @@ public sealed partial class SettingsPage : Page
         HookPreview(LightWallCombo);
         HookPreview(DarkWallCombo);
         HookPreview(LightingCombo);
-        UpdateBingVisibility();
+        UpdateSourceControls();
         UpdateLocalFoldersText();
         FillCachePanel();
         OfflinePack.Shared.Changed += OfflineChanged;
@@ -98,6 +99,9 @@ public sealed partial class SettingsPage : Page
         TitleText.Text = L10n.T("settings");
         TargetCombo.Header = L10n.T("applyTo");
         TargetNote.Text = L10n.T("newWallpapersAutomaticChanges");
+        AlbumCombo.Header = L10n.T("album");
+        AlbumAdd.Content = L10n.T("albumAdd");
+        AlbumRemove.Content = L10n.T("albumRemove");
         SourceCombo.Header = L10n.T("sources");
         UiLanguageCombo.Header = L10n.T("uiLanguage");
         CaptionLanguageCombo.Header = L10n.T("labelLanguage");
@@ -178,12 +182,17 @@ public sealed partial class SettingsPage : Page
 
     private void FillSources()
     {
+        AlbumCombo.Items.Clear();
+        foreach (var album in SwiftAlbum.All)
+            AlbumCombo.Items.Add(new ComboBoxItem { Content = album.Title, Tag = album.Id });
         SourceCombo.Items.Clear();
         foreach (var group in Enum.GetValues<SourceGroup>())
         {
             var header = group switch { SourceGroup.Art => L10n.T("art"), SourceGroup.Photo => L10n.T("photo"), _ => L10n.T("local") };
             SourceCombo.Items.Add(new ComboBoxItem { Content = header, IsEnabled = false, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
             foreach (var source in SourceIds.All.Where(s => s.Group() == group)) SourceCombo.Items.Add(new ComboBoxItem { Content = "  " + L10n.Source(source), Tag = source });
+            if (group == SourceGroup.Photo)
+                SourceCombo.Items.Add(new ComboBoxItem { Content = "  " + L10n.T("swiftGallery"), Tag = "swiftGallery" });
         }
     }
 
@@ -202,11 +211,18 @@ public sealed partial class SettingsPage : Page
         SelectTag(BingMonthCombo, selected);
     }
 
-    private void UpdateBingVisibility()
+    private void UpdateSourceControls()
     {
         var visible = _controller?.Settings.Source == SourceID.Bing ? Visibility.Visible : Visibility.Collapsed;
         BingMarketCombo.Visibility = visible;
         BingMonthCombo.Visibility = visible;
+        AlbumPanel.Visibility = _controller?.Settings.Album == null ? Visibility.Collapsed : Visibility.Visible;
+        if (_controller?.Settings.Album is { } album)
+        {
+            var path = _controller.Settings.AlbumFolders.GetValueOrDefault(album);
+            AlbumPath.Text = path ?? "";
+            AlbumPath.Visibility = AlbumRemove.Visibility = path == null ? Visibility.Collapsed : Visibility.Visible;
+        }
     }
 
     private void HookPreview(ComboBox box)
@@ -259,7 +275,12 @@ public sealed partial class SettingsPage : Page
         if (box == UiLanguageCombo) next = old with { ChineseInterface = UiLanguageCombo.SelectedItem is ComboBoxItem { Tag: true } };
         else if (box == CaptionLanguageCombo) next = old with { CaptionLanguage = EnumValue(CaptionLanguageCombo, old.CaptionLanguage) };
         else if (box == TargetCombo) next = old with { TargetMonitorId = TargetCombo.SelectedItem is ComboBoxItem { Tag: string id } && id.Length > 0 ? id : null };
-        else if (box == SourceCombo) next = old with { Source = EnumValue(SourceCombo, old.Source) };
+        else if (box == SourceCombo)
+            next = SourceCombo.SelectedItem is ComboBoxItem { Tag: "swiftGallery" }
+                ? old with { Source = SourceID.Local, Album = (string)((ComboBoxItem)AlbumCombo.SelectedItem).Tag }
+                : old with { Source = EnumValue(SourceCombo, old.Source), Album = null };
+        else if (box == AlbumCombo && old.Album != null && box.SelectedItem is ComboBoxItem { Tag: string album })
+            next = old with { Album = album };
         else if (box == FitCombo) next = old with { Fit = EnumValue(FitCombo, old.Fit) };
         else if (box == LightWallCombo) next = old with { LightWall = WallValue(LightWallCombo) };
         else if (box == DarkWallCombo) next = old with { DarkWall = WallValue(DarkWallCombo) };
@@ -271,18 +292,18 @@ public sealed partial class SettingsPage : Page
         else if (box == BingMonthCombo) next = old with { BingMonth = BingMonthCombo.SelectedItem is ComboBoxItem { Tag: string month } ? month : null };
         else return;
         var sourceOptionsChanged = next.BingMarket != old.BingMarket || next.BingMonth != old.BingMonth;
-        await _controller.ChangeSettingsAsync(next, reloadSource: next.Source != old.Source || (next.Source == SourceID.Bing && sourceOptionsChanged));
+        await _controller.ChangeSettingsAsync(next, reloadSource: next.Album != old.Album || next.Source != old.Source || (next.Source == SourceID.Bing && sourceOptionsChanged));
         if (box == LightWallCombo || box == DarkWallCombo || box == LightingCombo) PreviewPointerEntered(box.SelectedItem!, null!);
         if (box == BingMarketCombo) FillBingMonths(next.BingMarket, next.BingMonth);
         if (box == UiLanguageCombo && next.ChineseInterface != old.ChineseInterface && Application.Current is App app) app.Main?.ApplyLanguage();
         HookPreview(LightWallCombo);
         HookPreview(DarkWallCombo);
         HookPreview(LightingCombo);
-        UpdateBingVisibility();
+        UpdateSourceControls();
         if ((Application.Current as App)?.Main is { } main)
         {
             main.SettingsChanged();
-            if (box != SourceCombo && box != IntervalCombo && box != TargetCombo) main.RequestRedraw();
+            if (box != SourceCombo && box != AlbumCombo && box != IntervalCombo && box != TargetCombo) main.RequestRedraw();
         }
     }
 
@@ -381,19 +402,40 @@ public sealed partial class SettingsPage : Page
     private async void AddLocalFolderClicked(object sender, RoutedEventArgs e)
     {
         if (_controller == null || (Application.Current as App)?.Main is not { } main) return;
+        var album = _controller.Settings.Album;
         var picker = new FolderPicker();
         picker.FileTypeFilter.Add("*");
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(main));
         var folder = await picker.PickSingleFolderAsync();
         if (folder == null) return;
+        if (ReferenceEquals(sender, AlbumAdd))
+        {
+            if (album != null && album == _controller.Settings.Album) await SetAlbumFolder(album, folder.Path);
+            return;
+        }
         var folders = _controller.Settings.LocalFolders.Concat([folder.Path]).Distinct().ToArray();
         await _controller.ChangeSettingsAsync(_controller.Settings with { LocalFolders = folders }, reloadSource: true);
         HookPreview(LightWallCombo);
         HookPreview(DarkWallCombo);
         HookPreview(LightingCombo);
-        UpdateBingVisibility();
+        UpdateSourceControls();
         UpdateLocalFoldersText();
         FillCachePanel();
+    }
+
+    private async void UnlinkAlbumFolder(object sender, RoutedEventArgs e)
+    {
+        if (_controller?.Settings.Album is { } album) await SetAlbumFolder(album, null);
+    }
+
+    private async Task SetAlbumFolder(string album, string? path)
+    {
+        if (_controller == null) return;
+        var folders = new Dictionary<string, string>(_controller.Settings.AlbumFolders);
+        if (path == null) folders.Remove(album);
+        else folders[album] = path;
+        await _controller.ChangeSettingsAsync(_controller.Settings with { AlbumFolders = folders }, reloadSource: true);
+        UpdateSourceControls();
     }
 
     private void UpdateLocalFoldersText()

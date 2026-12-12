@@ -125,12 +125,16 @@ public sealed class WallpaperController
         UserQids = Settings.Source == SourceID.Masterpieces ? Masterpieces.LoadWithUserQIDs().UserQids : [];
     }
 
+    private int _sourceVersion;
+
     public async Task<IReadOnlyList<Artwork>> EnsureArtworksAsync(bool refresh = false)
     {
+        var version = _sourceVersion;
         var dailyExpired = Settings.Source.IsDaily() && _artworksLoadedDate.Date != DateTime.Today;
         var key = ListCache.Key(Settings.Source, SourceRuntime.Options(Settings));
         if (!refresh && Artworks.Count == 0 && key != null && await Task.Run(() => ListCache.Load(key)) is { Count: > 0 } cached)
         {
+            if (version != _sourceVersion) return Artworks;
             Artworks = cached;
             _artworksLoadedDate = DateTime.Now;
             _ = RefreshArtworksInBackgroundAsync();
@@ -138,7 +142,9 @@ public sealed class WallpaperController
         }
         if (Artworks.Count == 0 || refresh || dailyExpired)
         {
-            Artworks = await SourceRuntime.LoadCachedThenRefreshAsync(Settings);
+            var loaded = await SourceRuntime.LoadCachedThenRefreshAsync(Settings);
+            if (version != _sourceVersion) return Artworks;
+            Artworks = loaded;
             RefreshUserQids();
             _artworksLoadedDate = DateTime.Now;
             ArtworksChanged?.Invoke();
@@ -150,11 +156,12 @@ public sealed class WallpaperController
     {
         if (_refreshingArtworks) return;
         _refreshingArtworks = true;
+        var version = _sourceVersion;
         var settings = Settings;
         try
         {
             var fresh = await SourceRuntime.LoadCachedThenRefreshAsync(settings);
-            if (Settings.Source == settings.Source)
+            if (version == _sourceVersion)
             {
                 Artworks = fresh;
                 RefreshUserQids();
@@ -394,7 +401,11 @@ public sealed class WallpaperController
         settings = settings with { LastUpdateCheckAt = persisted.LastUpdateCheckAt };
         Settings = settings;
         SettingsStore.Save(settings);
-        if (reloadSource) Artworks = [];
+        if (reloadSource)
+        {
+            _sourceVersion++;
+            Artworks = [];
+        }
         if (targetChanged)
         {
             TargetChanged?.Invoke();

@@ -8,6 +8,14 @@
             <ComboBox x:Name="TargetCombo" Header="应用到" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <TextBlock x:Name="TargetNote" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             <ComboBox x:Name="SourceCombo" Header="来源" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
+            <StackPanel x:Name="AlbumPanel" Visibility="Collapsed" Spacing="8">
+                <ComboBox x:Name="AlbumCombo" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
+                <TextBlock x:Name="AlbumPath" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button x:Name="AlbumAdd" Click="AddLocalFolderClicked" />
+                    <Button x:Name="AlbumRemove" Click="UnlinkAlbumFolder" />
+                </StackPanel>
+            </StackPanel>
             <ComboBox x:Name="BingMarketCombo" Header="Bing 地区" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="BingMonthCombo" Header="Bing 月份" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="UiLanguageCombo" Header="界面语言" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />

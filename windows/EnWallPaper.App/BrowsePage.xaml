@@ -20,6 +20,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBox x:Name="SearchBox" Grid.Column="0" PlaceholderText="搜索画家、作品" TextChanged="FiltersChanged" />
+            <ComboBox x:Name="AlbumBox" Grid.Column="1" Grid.ColumnSpan="5" HorizontalAlignment="Stretch"
+                      Visibility="Collapsed" SelectionChanged="AlbumChanged" />
             <ComboBox x:Name="GenreBox" Grid.Column="1" Header="题材" SelectionChanged="FiltersChanged" />
             <ComboBox x:Name="MovementBox" Grid.Column="2" Header="流派" SelectionChanged="FiltersChanged" />
             <ComboBox x:Name="ArtistBox" Grid.Column="3" Header="画家" SelectionChanged="FiltersChanged" />

@@ -26,7 +26,7 @@ public sealed partial class HistoryPage : Page
         SourceBox.Header = L10n.T("sources");
         ApplyButton.Content = L10n.T("setWallpaper");
         SourceBox.Items.Add(L10n.T("all"));
-        foreach (var s in _controller.History.Select(h => h.Art.Source).Distinct().OrderBy(s => s.ToString())) SourceBox.Items.Add(L10n.Source(s));
+        foreach (var s in _controller.History.Select(h => Section(h.Art)).Distinct().Order()) SourceBox.Items.Add(s);
         SourceBox.SelectedIndex = 0;
         ApplyFilters();
     }
@@ -54,15 +54,17 @@ public sealed partial class HistoryPage : Page
 
     private void FiltersChanged(object sender, object e) => ApplyFilters();
 
+    private static string Section(Artwork art) =>
+        SwiftAlbum.For(art) == null ? L10n.Source(art.Source) : L10n.T("swiftGallery");
+
     private void ApplyFilters()
     {
         if (_controller == null) return;
         var query = PainterNames.RemoveDiacritics(SearchBox.Text.Trim()).ToLowerInvariant();
         var sourceName = SourceBox.SelectedIndex > 0 ? SourceBox.SelectedItem as string : null;
-        var source = sourceName == null ? (SourceID?)null : Enum.GetValues<SourceID>().FirstOrDefault(s => L10n.Source(s) == sourceName);
         var normalized = query;
         var rows = _controller.History
-            .Where(h => (source == null || h.Art.Source == source) &&
+            .Where(h => (sourceName == null || Section(h.Art) == sourceName) &&
                 (query.Length == 0 || PainterNames.RemoveDiacritics(h.Art.Title + " " + h.Art.TitleZh + " " + h.Art.Artist + " " + h.Art.ArtistZh).ToLowerInvariant().Contains(normalized)))
             .OrderByDescending(h => h.AppliedAt)
             .Select(h => new Row(h))
