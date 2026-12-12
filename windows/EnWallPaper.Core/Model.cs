@@ -151,6 +151,7 @@ public sealed record CanvasSpec(SizeD Size, double Scale, double TopInset = 32, 
 
 public sealed record ApplyOptions
 {
+    internal WallFinish Finish { get; init; }
     internal Curator.Hanging? Hanging { get; init; }
     public FitMode Fit { get; init; } = FitMode.Fill;
     public GalleryStyle Style { get; init; } = GalleryStyle.Floater;

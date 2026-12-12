@@ -35,6 +35,7 @@ public sealed partial class SettingsPage : Page
         FillBingMarkets();
         FillLanguageCombos();
         FillEnums(FitCombo, Enum.GetValues<FitMode>());
+        FillEnums(FinishCombo, Enum.GetValues<WallFinish>());
         FillEnums(LightingCombo, Enum.GetValues<Lighting>());
         FillEnums(CaptionCombo, Enum.GetValues<CaptionPosition>());
         FillEnums(IntervalCombo, Enum.GetValues<ChangeInterval>());
@@ -49,6 +50,7 @@ public sealed partial class SettingsPage : Page
         SelectTag(FitCombo, s.Fit);
         SelectTag(LightWallCombo, s.LightWall);
         SelectTag(DarkWallCombo, s.DarkWall);
+        SelectTag(FinishCombo, s.Finish);
         SelectTag(LightingCombo, s.Lighting);
         SelectTag(CaptionCombo, s.CaptionPosition);
         ScaleSlider.Value = Math.Clamp(s.Scale, .6, 1.25);
@@ -102,6 +104,7 @@ public sealed partial class SettingsPage : Page
         FitCombo.Header = L10n.T("fit");
         LightWallCombo.Header = L10n.T("wall.light");
         DarkWallCombo.Header = L10n.T("wall.dark");
+        FinishCombo.Header = L10n.T("finish");
         LightingCombo.Header = L10n.T("lighting");
         CaptionCombo.Header = L10n.T("labelPosition");
         ScaleText.Text = L10n.T("artScale");
@@ -229,6 +232,7 @@ public sealed partial class SettingsPage : Page
             var content = x switch
             {
                 FitMode fit => L10n.Fit(fit),
+                WallFinish finish => L10n.T("finish." + finish),
                 Lighting light => L10n.Lighting(light),
                 CaptionPosition position => L10n.Position(position),
                 ChangeInterval interval => L10n.Interval(interval),
@@ -259,6 +263,7 @@ public sealed partial class SettingsPage : Page
         else if (box == FitCombo) next = old with { Fit = EnumValue(FitCombo, old.Fit) };
         else if (box == LightWallCombo) next = old with { LightWall = WallValue(LightWallCombo) };
         else if (box == DarkWallCombo) next = old with { DarkWall = WallValue(DarkWallCombo) };
+        else if (box == FinishCombo) next = old with { Finish = EnumValue(FinishCombo, old.Finish) };
         else if (box == LightingCombo) next = old with { Lighting = EnumValue(LightingCombo, old.Lighting) };
         else if (box == CaptionCombo) next = old with { CaptionPosition = EnumValue(CaptionCombo, old.CaptionPosition) };
         else if (box == IntervalCombo) next = old with { Interval = EnumValue(IntervalCombo, old.Interval) };

@@ -215,7 +215,7 @@ public static class Composer
         else
         {
             skCanvas.Scale((float)canvas.Scale);
-            GalleryRenderer.Render(skCanvas, art, canvas, options.Style, options.Lighting, caption, options.Position, options.Scale, options.Hanging);
+            GalleryRenderer.Render(skCanvas, art, canvas, options.Style, options.Lighting, caption, options.Position, options.Scale, options.Hanging, options.Finish);
         }
         return bitmap;
     }

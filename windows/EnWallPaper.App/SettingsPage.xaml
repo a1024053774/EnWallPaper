@@ -15,6 +15,7 @@
             <ComboBox x:Name="FitCombo" Header="画面" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="LightWallCombo" Header="浅色展墙" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="DarkWallCombo" Header="深色展墙" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
+            <ComboBox x:Name="FinishCombo" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="LightingCombo" Header="打光" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="CaptionCombo" Header="介绍位置" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <Border Width="360" Height="232" HorizontalAlignment="Left" CornerRadius="6" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1">
