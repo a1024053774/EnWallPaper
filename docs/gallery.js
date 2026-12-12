@@ -30,7 +30,8 @@ const track = gallery.querySelector('.track');
 const slides = [...track.children];
 const markers = gallery.querySelector('.miniatures');
 const status = gallery.querySelector('[role=status]');
-const previewSlide = setupDesk(slides);
+const works = [...slides, ...document.querySelector('#studies').content.children];
+const previewSlide = setupDesk(works);
 let pending, previous, current;
 
 // Each cover is a complete WallCore render, including the cast shadow,
@@ -38,7 +39,7 @@ let pending, previous, current;
 function changeEdition() {
   const dark = theme.value === 'dark' || (theme.value === 'light dark' && system.matches);
   gallery.dataset.edition = dark ? 'dark' : 'light';
-  for (const slide of slides) {
+  for (const slide of works) {
     const [wall, light] = (dark ? slide.dataset.night : slide.dataset.day).split(' ');
     slide.dataset.wall = wall;
     slide.dataset.light = light;

@@ -239,10 +239,27 @@ try {
 <section id="desktop" class="desk" aria-label="互动桌面试挂" data-wall="midnight" data-tone="dark" data-light="spot">
   <header class="menubar">
     <h2><svg aria-hidden="true"><use href="#frame"/></svg>桌面试挂</h2>
-    <span>网页模拟预览</span>
+    <span>换画时自动搭配</span>
     <button type="button" id="preview" aria-pressed="false"><svg aria-hidden="true"><use href="#expand"/></svg><span>隐藏控件</span></button>
     <time id="clock"></time>
   </header>
+  <template id="studies">
+    <article data-art="lilies" data-day="sage vault" data-night="forest cove">
+      <h2>睡莲</h2>
+      <figure><img src="assets/gallery/lilies.webp" alt="克劳德·莫奈《睡莲》" draggable="false">
+        <figcaption><strong>克劳德·莫奈</strong> · 1914<span></span></figcaption></figure>
+    </article>
+    <article data-art="poppies" data-day="linen window" data-night="walnut picture">
+      <h2>罂粟花田</h2>
+      <figure><img src="assets/gallery/poppies.webp" alt="克劳德·莫奈《罂粟花田》" draggable="false">
+        <figcaption><strong>克劳德·莫奈</strong> · 1873<span></span></figcaption></figure>
+    </article>
+    <article data-art="cafe" data-day="floater picture" data-night="midnight candle">
+      <h2>夜晚露天咖啡座</h2>
+      <figure><img src="assets/gallery/cafe.webp" alt="文森特·梵高《夜晚露天咖啡座》" draggable="false">
+        <figcaption><strong>文森特·梵高</strong> · 1888<span></span></figcaption></figure>
+    </article>
+  </template>
   <div class="room">
     <div class="illumination" aria-hidden="true"></div>
     <figure class="hanging" data-light="spot">
@@ -257,10 +274,16 @@ try {
     <div class="bar">
       <p id="selection" role="status"></p>
       <button type="button" id="shuffle">随机换画</button>
-      <button type="button" id="restore"><svg aria-hidden="true"><use href="#reset"/></svg>按作品搭配</button>
+      <button type="button" id="restore"><svg aria-hidden="true"><use href="#reset"/></svg>恢复推荐</button>
     </div>
     <div class="settings">
-      <fieldset id="artworks"><legend>壁纸</legend></fieldset>
+      <fieldset id="artworks"><legend>选画</legend></fieldset>
+      <fieldset id="finishes"><legend>墙面效果</legend>
+        <input type="radio" name="finish" id="finish-bleed" value="bleed" class="sr"><label for="finish-bleed">晕染</label>
+        <input type="radio" name="finish" id="finish-damask" value="damask" class="sr"><label for="finish-damask" title="加德纳博物馆 · 拉斐尔厅">织锦花墙</label>
+        <input type="radio" name="finish" id="finish-travertine" value="travertine" class="sr"><label for="finish-travertine" title="金贝尔美术馆 · 石灰华与反射天光">拱廊石壁</label>
+        <input type="radio" name="finish" id="finish-original" value="original" class="sr"><label for="finish-original">原墙面</label>
+      </fieldset>
       <fieldset id="materials"><legend>展墙</legend>
         <input type="radio" name="wall" id="wall-midnight" value="midnight" class="sr"><label for="wall-midnight" title="夜蓝" data-wall="midnight"><span class="sr">夜蓝</span></label>
         <input type="radio" name="wall" id="wall-washi" value="washi" class="sr"><label for="wall-washi" title="和纸" data-wall="washi"><span class="sr">和纸</span></label>
@@ -286,7 +309,7 @@ try {
         <input type="radio" name="light" id="light-hybrid" value="hybrid" class="sr"><label for="light-hybrid">自然混光</label>
         <input type="radio" name="light" id="light-darkSpot" value="darkSpot" class="sr"><label for="light-darkSpot">暗房低照</label>
         <input type="radio" name="light" id="light-cove" value="cove" class="sr"><label for="light-cove">穹顶漫反</label>
-        <input type="radio" name="light" id="light-skylight" value="skylight" class="sr"><label for="light-skylight">天光</label>
+        <input type="radio" name="light" id="light-skylight" value="skylight" class="sr"><label for="light-skylight">斜射天窗</label>
         <input type="radio" name="light" id="light-candle" value="candle" class="sr"><label for="light-candle">烛光</label>
         <input type="radio" name="light" id="light-off" value="off" class="sr"><label for="light-off">关灯</label>
       </fieldset>
