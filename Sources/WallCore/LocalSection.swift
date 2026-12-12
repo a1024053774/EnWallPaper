@@ -122,6 +122,17 @@ package struct LocalSection: Identifiable, Sendable {
         }
     }
 
+    /// Notes are editable while the app runs. Keep the manifest as the reset value.
+    package func artworks() -> [Artwork] {
+        let notes = LocalNotes.all()
+        var list = works
+        for i in list.indices {
+            let note = notes[list[i].imageURL.path]
+            note?.apply(to: &list[i])
+        }
+        return list
+    }
+
     package static func section(of art: Artwork) -> Self? {
         guard art.id.hasPrefix("section:") else { return nil }
         return catalog.sections.first { art.id.hasPrefix($0.id + ":") }

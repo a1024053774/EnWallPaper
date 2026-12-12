@@ -51,7 +51,7 @@ enum GalleryCollection: Sendable {
     }
 
     func artworks(folder: URL?) -> [Artwork] {
-        switch self { case .album(let a): a.artworks(folder: folder); case .section(let s): s.works }
+        switch self { case .album(let a): a.artworks(folder: folder); case .section(let s): s.artworks() }
     }
 }
 
