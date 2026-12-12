@@ -45,7 +45,7 @@ final class UpdateManager: ObservableObject {
     }
 
     var currentVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.1"
     }
     var bundleID: String { Bundle.main.bundleIdentifier ?? "local.enwallpaper" }
 
