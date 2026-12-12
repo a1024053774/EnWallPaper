@@ -23,10 +23,10 @@ macOS    ~/Library/Application Support/EnWallPaper/Extensions/TaylorSwift/
 Windows  %APPDATA%/EnWallPaper/Extensions/TaylorSwift/
 
 素材来源于网络。来源和署名见 albums.json 中的 archive、page 和 credit。
-本包仅提供原创展墙和在线目录。照片与唱片封面归各自权利人所有，联网读取。
+本包仅提供原创展墙和在线目录。在「浏览」页选择专辑，原版与重录版分开展示。照片与唱片封面归各自权利人所有，联网读取。
 本项目为非官方粉丝作品，与艺人及唱片公司无关联，未获其背书。请遵守各来源的使用条款。
 This unofficial fan project is not affiliated with or endorsed by the artist or labels.
-The index links to The Taylor Swift Archive, Cover Art Archive and Wikimedia Commons.
+The index links to Taylor Swift Switzerland and Cover Art Archive.
 Photos and covers are not included. Rights remain with their owners. See each source for terms.
 """)
 print(archive, len(albums), "albums,", len(murals), "walls")

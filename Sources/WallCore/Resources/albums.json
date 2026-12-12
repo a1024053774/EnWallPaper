@@ -6,30 +6,96 @@
     "dayLight": "sideWindow",
     "night": "rijks",
     "nightLight": "framing",
-    "archive": "https://tserasarchive.taylorswift.com/ttpd",
-    "photos": [
-      "https://assets.glitch.ge/taylor-swift/eras/era/ttpd/static-gallery/1.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/ttpd/static-gallery/2.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/ttpd/static-gallery/3.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/ttpd/static-gallery/4.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/ttpd/static-gallery/5.jpg"
-    ],
+    "archive": "https://taylorswiftswitzerland.ch/index.php/albums/the-tortured-poets-department/",
+    "photos": [],
     "live": [
       {
-        "id": "148302164",
-        "title": "Fortnight · Paris I",
-        "credit": "Vixy13 · CC BY 4.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/0/01/Taylor_Swift_Eras_Tour_TTPD_Set_Fortnight.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Taylor_Swift_Eras_Tour_TTPD_Set_Fortnight.jpg/500px-Taylor_Swift_Eras_Tour_TTPD_Set_Fortnight.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_Eras_Tour_TTPD_Set_Fortnight.jpg"
+        "id": "print-fortnight-single",
+        "title": "Fortnight · Single",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/fortnight-taylor-swift-post-malone-2024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/fortnight-taylor-swift-post-malone-2024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-tortured-poets-department/the-tortured-poets-department-songs/fortnight/"
       },
       {
-        "id": "148302165",
-        "title": "Fortnight · Paris II",
-        "credit": "Vixy13 · CC BY 4.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Taylor_Swift_Eras_Tour_TTPD_Set_Fortnight_2.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Taylor_Swift_Eras_Tour_TTPD_Set_Fortnight_2.jpg/500px-Taylor_Swift_Eras_Tour_TTPD_Set_Fortnight_2.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_Eras_Tour_TTPD_Set_Fortnight_2.jpg"
+        "id": "print-fortnight-blond-ish-remix",
+        "title": "Fortnight · BLOND:ISH Remix",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/05/fortnight-blondish-remix-taylor-swift-post-malone-komp.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/05/fortnight-blondish-remix-taylor-swift-post-malone-komp.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-tortured-poets-department/the-tortured-poets-department-songs/fortnight/"
+      },
+      {
+        "id": "print-the-quiet-room",
+        "title": "The Quiet Room",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/02/taylor-swift-the-tortured-poets-department-2024-9.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/02/taylor-swift-the-tortured-poets-department-2024-9.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-tortured-poets-department/"
+      },
+      {
+        "id": "print-silk-ribbon",
+        "title": "Silk Ribbon",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-how-did-it-end.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-how-did-it-end.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-tortured-poets-department/"
+      },
+      {
+        "id": "print-dried-flower",
+        "title": "Dried Flower",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-but-daddy-i-love-him.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-but-daddy-i-love-him.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-tortured-poets-department/"
+      },
+      {
+        "id": "print-white-sheet",
+        "title": "White Sheet",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-my-boy-only-breaks-his-favorite-toys.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-my-boy-only-breaks-his-favorite-toys.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-tortured-poets-department/"
+      },
+      {
+        "id": "print-arms-raised",
+        "title": "Arms Raised",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-i-hate-it-here.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-i-hate-it-here.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-tortured-poets-department/"
+      },
+      {
+        "id": "print-half-light",
+        "title": "Half Light",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-the-smallest-man-who-ever-lived.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-the-smallest-man-who-ever-lived.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-tortured-poets-department/"
+      },
+      {
+        "id": "print-a-page-unwritten",
+        "title": "A Page Unwritten",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-down-bad.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-down-bad.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-tortured-poets-department/"
+      },
+      {
+        "id": "print-white-shirt",
+        "title": "White Shirt",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-robin.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-robin.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-tortured-poets-department/"
+      },
+      {
+        "id": "print-black-lace",
+        "title": "Black Lace",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-the-tortured-poets-department-song.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2024/04/taylor-swift-the-tortured-poets-department-song.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-tortured-poets-department/"
       }
     ],
     "cover": {
@@ -48,15 +114,50 @@
     "dayLight": "hybrid",
     "night": "salon",
     "nightLight": "pictureLight",
-    "archive": "https://tserasarchive.taylorswift.com/thelifeofashowgirl",
-    "photos": [
-      "https://assets.dmi.umgapps.com/assets/taylorswift/archives/lifeofashowgirl/photos/1759744699746-1.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift/archives/lifeofashowgirl/photos/1759744741148-2.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift/archives/lifeofashowgirl/photos/1759744746574-3.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift/archives/lifeofashowgirl/photos/1759744750990-4.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift/archives/lifeofashowgirl/photos/1759744755261-5.jpg"
+    "archive": "https://taylorswiftswitzerland.ch/index.php/albums/the-life-of-a-showgirl-album/",
+    "photos": [],
+    "live": [
+      {
+        "id": "print-dressing-room",
+        "title": "Dressing Room",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2025/08/the-life-of-a-showgirl-header-2.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2025/08/the-life-of-a-showgirl-header-2.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-life-of-a-showgirl-album/"
+      },
+      {
+        "id": "print-emerald-feathers",
+        "title": "Emerald Feathers",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2025/08/the-life-of-a-showgirl-header-9.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2025/08/the-life-of-a-showgirl-header-9.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-life-of-a-showgirl-album/"
+      },
+      {
+        "id": "print-the-fireplace",
+        "title": "The Fireplace",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2025/08/the-life-of-a-showgirl-header-4.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2025/08/the-life-of-a-showgirl-header-4.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-life-of-a-showgirl-album/"
+      },
+      {
+        "id": "print-bentwood",
+        "title": "Bentwood",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2025/08/the-life-of-a-showgirl-header-3.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2025/08/the-life-of-a-showgirl-header-3.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-life-of-a-showgirl-album/"
+      },
+      {
+        "id": "print-gold-mosaic",
+        "title": "Gold Mosaic",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2025/08/the-life-of-a-showgirl-header-11.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2025/08/the-life-of-a-showgirl-header-11.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/the-life-of-a-showgirl-album/"
+      }
     ],
-    "live": [],
     "cover": {
       "id": "cover",
       "title": "The Life of a Showgirl",
@@ -73,22 +174,64 @@
     "dayLight": "sideWindow",
     "night": "forest",
     "nightLight": "cove",
-    "archive": "https://tserasarchive.taylorswift.com/selftitled",
-    "photos": [
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/debut/1750768079670-1.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/debut/1750768081953-2.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/debut/1750768082343-3.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/debut/1750768082917-4.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/debut/1750768083301-5.jpg"
-    ],
+    "archive": "https://taylorswiftswitzerland.ch/index.php/albums/taylor-swift-album/",
+    "photos": [],
     "live": [
       {
-        "id": "173719366",
-        "title": "Yahoo! · 2007",
-        "credit": "Brian Cantoni · CC BY 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/f/fe/Taylor_Swift_at_Yahoo_2007.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Taylor_Swift_at_Yahoo_2007.jpg/500px-Taylor_Swift_at_Yahoo_2007.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_at_Yahoo_2007.jpg"
+        "id": "print-blue-creek",
+        "title": "Blue Creek",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-2006.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-2006.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/taylor-swift-album/"
+      },
+      {
+        "id": "print-vintage-chrome",
+        "title": "Vintage Chrome",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/Taylor-Swift-3-Kopie-e1695575479666-1024x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/Taylor-Swift-3-Kopie-e1695575479666-1024x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/taylor-swift-album/"
+      },
+      {
+        "id": "print-six-strings",
+        "title": "Six Strings",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/taylorweb01.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/taylorweb01.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/taylor-swift-album/"
+      },
+      {
+        "id": "print-riverbank",
+        "title": "Riverbank",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/f4b83ded5560bab7348c8ddda9c8f8f0-Kopie-1024x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/f4b83ded5560bab7348c8ddda9c8f8f0-Kopie-1024x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/taylor-swift-album/"
+      },
+      {
+        "id": "print-sunlit-guitar",
+        "title": "Sunlit Guitar",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/tumblr_pko3vycdaq1qc5z41_1280-e1695575883551-1024x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/tumblr_pko3vycdaq1qc5z41_1280-e1695575883551-1024x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/taylor-swift-album/"
+      },
+      {
+        "id": "print-acoustic-portrait",
+        "title": "Acoustic Portrait",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/tumblr_ppp63lePJx1x8sqvv_og_1280-1024x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/tumblr_ppp63lePJx1x8sqvv_og_1280-1024x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/taylor-swift-album/"
+      },
+      {
+        "id": "print-still-water",
+        "title": "Still Water",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/01/taylor-swift-2006-2-komp.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/01/taylor-swift-2006-2-komp.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/taylor-swift-album/"
       }
     ],
     "cover": {
@@ -107,30 +250,72 @@
     "dayLight": "hybrid",
     "night": "walnut",
     "nightLight": "pictureLight",
-    "archive": "https://tserasarchive.taylorswift.com/fearless",
-    "photos": [
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/fearless/1750768132702-1.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/fearless/1750768135415-2.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/fearless/1750768135988-3.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/fearless/1750768136670-4.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/fearless/1750768137257-5.jpg"
-    ],
+    "archive": "https://taylorswiftswitzerland.ch/index.php/albums/fearless-album/",
+    "photos": [],
     "live": [
       {
-        "id": "8892281",
-        "title": "Portland · 2009",
-        "credit": "calmdownlove · CC BY 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/d/db/Taylor_Swift_during_Fearless_Tour_concert_in_Portland.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Taylor_Swift_during_Fearless_Tour_concert_in_Portland.jpg/500px-Taylor_Swift_during_Fearless_Tour_concert_in_Portland.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_during_Fearless_Tour_concert_in_Portland.jpg"
+        "id": "print-garden-swing",
+        "title": "Garden Swing",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/TaylorSwift_2008-Fearless-Album-Photoshoot_Vettri.Net-05-Kopie-1024x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/TaylorSwift_2008-Fearless-Album-Photoshoot_Vettri.Net-05-Kopie-1024x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/fearless-album/"
       },
       {
-        "id": "135075500",
-        "title": "Minneapolis · 2023",
-        "credit": "Michael Hicks · CC BY 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/0/0c/Eras_Tour_-_Minneapolis%2C_MN_-_Fearless_act_-_2.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Eras_Tour_-_Minneapolis%2C_MN_-_Fearless_act_-_2.jpg/500px-Eras_Tour_-_Minneapolis%2C_MN_-_Fearless_act_-_2.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Eras_Tour_-_Minneapolis,_MN_-_Fearless_act_-_2.jpg"
+        "id": "print-ivy",
+        "title": "Ivy",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/taylorwebhq03-Kopie-1-e1695551599661-1024x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/taylorwebhq03-Kopie-1-e1695551599661-1024x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/fearless-album/"
+      },
+      {
+        "id": "print-blue-flowers",
+        "title": "Blue Flowers",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/TaylorSwift_2008-Fearless-Album-Photoshoot_Vettri.Net-03-Kopie-1022x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/TaylorSwift_2008-Fearless-Album-Photoshoot_Vettri.Net-03-Kopie-1022x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/fearless-album/"
+      },
+      {
+        "id": "print-picnic",
+        "title": "Picnic",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/taylorweb034-Kopie.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/taylorweb034-Kopie.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/fearless-album/"
+      },
+      {
+        "id": "print-notebook",
+        "title": "Notebook",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/9e8715d9e8211585f7f2ba4300369190_2-Kopie-1024x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/9e8715d9e8211585f7f2ba4300369190_2-Kopie-1024x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/fearless-album/"
+      },
+      {
+        "id": "print-laughter",
+        "title": "Laughter",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/taylorweb045-Kopie-1024x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/taylorweb045-Kopie-1024x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/fearless-album/"
+      },
+      {
+        "id": "print-stardust",
+        "title": "Stardust",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/e792bc1677578.5600f7c2e3ac2.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/e792bc1677578.5600f7c2e3ac2.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/fearless-album/"
+      },
+      {
+        "id": "print-underwater",
+        "title": "Underwater",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/K5NjbUT-Kopie.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/K5NjbUT-Kopie.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/fearless-album/"
       }
     ],
     "cover": {
@@ -149,15 +334,58 @@
     "dayLight": "sideWindow",
     "night": "salon",
     "nightLight": "candle",
-    "archive": "https://tserasarchive.taylorswift.com/fearlesstv",
-    "photos": [
-      "https://assets.glitch.ge/taylor-swift/eras/era/fearlesstv/staticgallery/1.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/fearlesstv/staticgallery/2.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/fearlesstv/staticgallery/3.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/fearlesstv/staticgallery/4.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/fearlesstv/staticgallery/5.jpg"
+    "archive": "https://taylorswiftswitzerland.ch/index.php/re-recordings/fearless-taylors-version/",
+    "photos": [],
+    "live": [
+      {
+        "id": "print-golden-light",
+        "title": "Golden Light",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/04/EyEI36RUcAYB_Nw.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/04/EyEI36RUcAYB_Nw.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/re-recording-era/"
+      },
+      {
+        "id": "print-back-cover-track-list",
+        "title": "Back Cover · Track List",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/04/EyD673hWQAc0DHi.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/04/EyD673hWQAc0DHi.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/re-recordings/fearless-taylors-version/"
+      },
+      {
+        "id": "print-heart-hands-disc-art",
+        "title": "Heart Hands · Disc Art",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/04/002.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/04/002.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/re-recordings/fearless-taylors-version/"
+      },
+      {
+        "id": "print-fearless-revisited-2008-columns",
+        "title": "Fearless Revisited · 2008 Columns",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/unnamed-e1695548863236.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/unnamed-e1695548863236.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/fearless-era/"
+      },
+      {
+        "id": "print-fearless-revisited-2008-heart-hands",
+        "title": "Fearless Revisited · 2008 Heart Hands",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/taylorweb030-e1695552422362.png",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/taylorweb030-e1695552422362.png",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/fearless-era/"
+      },
+      {
+        "id": "print-fearless-revisited-2008-orchard",
+        "title": "Fearless Revisited · 2008 Orchard",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/taylorweb027-e1695551853108.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/taylorweb027-e1695551853108.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/fearless-era/"
+      }
     ],
-    "live": [],
     "cover": {
       "id": "cover",
       "title": "Fearless (Taylor’s Version)",
@@ -174,30 +402,64 @@
     "dayLight": "spot",
     "night": "brinjal",
     "nightLight": "cove",
-    "archive": "https://tserasarchive.taylorswift.com/speaknow",
-    "photos": [
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/speak/1750768292008-1.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/speak/1750768295375-2.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/speak/1750768295930-3.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/speak/1750768296433-4.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/speak/1750768296833-5.jpg"
-    ],
+    "archive": "https://taylorswiftswitzerland.ch/index.php/albums/speak-now-album/",
+    "photos": [],
     "live": [
       {
-        "id": "50879516",
-        "title": "Haunted · Pittsburgh",
-        "credit": "Ronald Woan · CC BY-SA 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/9/99/Taylor_Swift_-_Haunted_-_Speak_Now_WORLD_Tour_in_Pittsburgh.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Taylor_Swift_-_Haunted_-_Speak_Now_WORLD_Tour_in_Pittsburgh.jpg/500px-Taylor_Swift_-_Haunted_-_Speak_Now_WORLD_Tour_in_Pittsburgh.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_-_Haunted_-_Speak_Now_WORLD_Tour_in_Pittsburgh.jpg"
+        "id": "print-golden-paint",
+        "title": "Golden Paint",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/Taylor-Swift-Photoshoot-110-Speak-Now-album-2010-anichu90-18045661-1103-829-e1695572355598.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/Taylor-Swift-Photoshoot-110-Speak-Now-album-2010-anichu90-18045661-1103-829-e1695572355598.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/speak-now-album/"
       },
       {
-        "id": "135088762",
-        "title": "Minneapolis · 2023",
-        "credit": "Michael Hicks · CC BY 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Eras_Tour_-_Minneapolis%2C_MN_-_Speak_Now_act_-_2.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Eras_Tour_-_Minneapolis%2C_MN_-_Speak_Now_act_-_2.jpg/500px-Eras_Tour_-_Minneapolis%2C_MN_-_Speak_Now_act_-_2.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Eras_Tour_-_Minneapolis,_MN_-_Speak_Now_act_-_2.jpg"
+        "id": "print-shoreline",
+        "title": "Shoreline",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/09/Taylor-Swift-Photoshoot-110-Speak-Now-album-2010-e1695584541899.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/09/Taylor-Swift-Photoshoot-110-Speak-Now-album-2010-e1695584541899.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/speak-now-album/"
+      },
+      {
+        "id": "print-wedding-party",
+        "title": "Wedding Party",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/large.te4gs2206m3r-e1695572478533.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/large.te4gs2206m3r-e1695572478533.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/speak-now-album/"
+      },
+      {
+        "id": "print-train-tracks",
+        "title": "Train Tracks",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/1-Kopie.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/1-Kopie.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/speak-now-album/"
+      },
+      {
+        "id": "print-crowded-room",
+        "title": "Crowded Room",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/large.55lc9mfa6g87-Kopie.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/large.55lc9mfa6g87-Kopie.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/speak-now-album/"
+      },
+      {
+        "id": "print-knit-sleeves",
+        "title": "Knit Sleeves",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/11/taylor-swift-speak-now-7-e1695573796297.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/11/taylor-swift-speak-now-7-e1695573796297.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/speak-now-album/"
+      },
+      {
+        "id": "print-blue-studio",
+        "title": "Blue Studio",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/016-e1695572286101.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/016-e1695572286101.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/speak-now-album/"
       }
     ],
     "cover": {
@@ -216,15 +478,50 @@
     "dayLight": "vault",
     "night": "brinjal",
     "nightLight": "framing",
-    "archive": "https://tserasarchive.taylorswift.com/speaknowtv",
-    "photos": [
-      "https://assets.glitch.ge/taylor-swift/eras/era/speaknowtv/staticgallery/1.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/speaknowtv/staticgallery/2.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/speaknowtv/staticgallery/3.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/speaknowtv/staticgallery/4.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/speaknowtv/staticgallery/5.jpg"
+    "archive": "https://taylorswiftswitzerland.ch/index.php/re-recordings/speak-now-taylors-version/",
+    "photos": [],
+    "live": [
+      {
+        "id": "print-lilac-silk",
+        "title": "Lilac Silk",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/07/taylor-swift-speak-now-taylors-version-header-2.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/07/taylor-swift-speak-now-taylors-version-header-2.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/re-recording-era/"
+      },
+      {
+        "id": "print-orchard-shadows",
+        "title": "Orchard Shadows",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/07/taylor-swift-speak-now-taylors-version-2023-1.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/07/taylor-swift-speak-now-taylors-version-2023-1.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/re-recording-era/"
+      },
+      {
+        "id": "print-through-the-veil",
+        "title": "Through the Veil",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/07/taylor-swift-speak-now-taylors-version-2023-3.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/07/taylor-swift-speak-now-taylors-version-2023-3.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/re-recording-era/"
+      },
+      {
+        "id": "print-turning-in-tulle",
+        "title": "Turning in Tulle",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/07/taylor-swift-speak-now-taylors-version-2023-4-1024x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/07/taylor-swift-speak-now-taylors-version-2023-4-1024x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/re-recordings/speak-now-taylors-version/"
+      },
+      {
+        "id": "print-blossom-bed",
+        "title": "Blossom Bed",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/07/taylor-swift-speak-now-taylors-version-2023-2-1024x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/07/taylor-swift-speak-now-taylors-version-2023-2-1024x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/re-recordings/speak-now-taylors-version/"
+      }
     ],
-    "live": [],
     "cover": {
       "id": "cover",
       "title": "Speak Now (Taylor’s Version)",
@@ -241,30 +538,64 @@
     "dayLight": "pictureLight",
     "night": "oxblood",
     "nightLight": "spot",
-    "archive": "https://tserasarchive.taylorswift.com/red",
-    "photos": [
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/red/1750768178311-1.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/red/1750768180772-2.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/red/1750768181308-3.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/red/1750768181574-4.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/red/1750768181924-5.jpg"
-    ],
+    "archive": "https://taylorswiftswitzerland.ch/index.php/albums/red-album/",
+    "photos": [],
     "live": [
       {
-        "id": "37013006",
-        "title": "Singapore · 2014",
-        "credit": "Weslam123 · CC BY-SA 4.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/9/91/Taylor_Swift_RED_Tour_2014%2C_Singapore.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Taylor_Swift_RED_Tour_2014%2C_Singapore.jpg/500px-Taylor_Swift_RED_Tour_2014%2C_Singapore.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_RED_Tour_2014,_Singapore.jpg"
+        "id": "print-black-hat",
+        "title": "Black Hat",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/HrXvj8-e1695510048732.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/HrXvj8-e1695510048732.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/red-album/"
       },
       {
-        "id": "135609734",
-        "title": "Minneapolis · 2023",
-        "credit": "Michael Hicks · CC BY 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/4/42/Eras_Tour_-_Minneapolis%2C_MN_-_Red_act_-_2.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Eras_Tour_-_Minneapolis%2C_MN_-_Red_act_-_2.jpg/500px-Eras_Tour_-_Minneapolis%2C_MN_-_Red_act_-_2.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Eras_Tour_-_Minneapolis,_MN_-_Red_act_-_2.jpg"
+        "id": "print-guitar-in-the-air",
+        "title": "Guitar in the Air",
+        "credit": "Sarah Barlow · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/1944bfb7caa9510b4f8478e50ac86c4d.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/1944bfb7caa9510b4f8478e50ac86c4d.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/red-album/"
+      },
+      {
+        "id": "print-sunglasses",
+        "title": "Sunglasses",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/001-e1695510592705.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/001-e1695510592705.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/red-album/"
+      },
+      {
+        "id": "print-wild-meadow",
+        "title": "Wild Meadow",
+        "credit": "Sarah Barlow · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/025-e1695511316725.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/025-e1695511316725.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/red-album/"
+      },
+      {
+        "id": "print-flower-crown",
+        "title": "Flower Crown",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/large.JIeZCbEamLTW8K9tvkXZJiMOLKXga-kMeHflXQPueCI-e1695510491523.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/large.JIeZCbEamLTW8K9tvkXZJiMOLKXga-kMeHflXQPueCI-e1695510491523.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/red-album/"
+      },
+      {
+        "id": "print-on-the-grass",
+        "title": "On the Grass",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/u-Kopie.png",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/u-Kopie.png",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/red-album/"
+      },
+      {
+        "id": "print-lace",
+        "title": "Lace",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/large.F1SNuoQ7Dq6iTcTD7XNSSIYdW2xypUKsjzdijMrqG-4-e1695510411280.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/large.F1SNuoQ7Dq6iTcTD7XNSSIYdW2xypUKsjzdijMrqG-4-e1695510411280.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/red-album/"
       }
     ],
     "cover": {
@@ -283,15 +614,58 @@
     "dayLight": "hybrid",
     "night": "oxblood",
     "nightLight": "pictureLight",
-    "archive": "https://tserasarchive.taylorswift.com/redtv",
-    "photos": [
-      "https://assets.glitch.ge/taylor-swift/eras/era/redtv/staticgallery/1.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/redtv/staticgallery/2.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/redtv/staticgallery/3.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/redtv/staticgallery/4.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/redtv/staticgallery/5.jpg"
+    "archive": "https://taylorswiftswitzerland.ch/index.php/re-recordings/red-taylors-version/",
+    "photos": [],
+    "live": [
+      {
+        "id": "print-autumn-drive",
+        "title": "Autumn Drive",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/11/taylor-swift-red-taylors-version-4-e1695512382166.png",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/11/taylor-swift-red-taylors-version-4-e1695512382166.png",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/re-recording-era/"
+      },
+      {
+        "id": "print-velvet-cap",
+        "title": "Velvet Cap",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/11/taylor-swift-red-taylors-version-2-e1695511708608.png",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/11/taylor-swift-red-taylors-version-2-e1695511708608.png",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/re-recording-era/"
+      },
+      {
+        "id": "print-back-seat",
+        "title": "Back Seat",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/11/red-taylors-version-taylor-swift-2021-2.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/11/red-taylors-version-taylor-swift-2021-2.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/re-recording-era/"
+      },
+      {
+        "id": "print-by-the-convertible",
+        "title": "By the Convertible",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/11/red-taylors-version-6.png",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/11/red-taylors-version-6.png",
+        "page": "https://taylorswiftswitzerland.ch/index.php/re-recordings/red-taylors-version/"
+      },
+      {
+        "id": "print-at-the-lake",
+        "title": "At the Lake",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/11/red-taylors-version-taylor-swift-2021-1024x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/11/red-taylors-version-taylor-swift-2021-1024x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/re-recordings/red-taylors-version/"
+      },
+      {
+        "id": "print-wind-in-the-pines",
+        "title": "Wind in the Pines",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/01/red-taylors-version-2021.png",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/01/red-taylors-version-2021.png",
+        "page": "https://taylorswiftswitzerland.ch/index.php/re-recordings/red-taylors-version/"
+      }
     ],
-    "live": [],
     "cover": {
       "id": "cover",
       "title": "Red (Taylor’s Version)",
@@ -308,30 +682,80 @@
     "dayLight": "luminous",
     "night": "slate",
     "nightLight": "vault",
-    "archive": "https://tserasarchive.taylorswift.com/1989",
-    "photos": [
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/1989/1750762410142-1.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/1989/1750762415141-2.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/1989/1750762415640-3.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/1989/1750762416190-4.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/1989/1750762416953-5.jpg"
-    ],
+    "archive": "https://taylorswiftswitzerland.ch/index.php/albums/1989-album/",
+    "photos": [],
     "live": [
       {
-        "id": "40631811",
-        "title": "Ford Field · 2015",
-        "credit": "GabboT · CC BY-SA 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Taylor_Swift_-_The_1989_World_Tour_-_Ford_Field_004_%2818117171700%29.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Taylor_Swift_-_The_1989_World_Tour_-_Ford_Field_004_%2818117171700%29.jpg/500px-Taylor_Swift_-_The_1989_World_Tour_-_Ford_Field_004_%2818117171700%29.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_-_The_1989_World_Tour_-_Ford_Field_004_(18117171700).jpg"
+        "id": "print-rooftop",
+        "title": "Rooftop",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/a2ptTik.png",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/a2ptTik.png",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/1989-album/"
       },
       {
-        "id": "135071340",
-        "title": "Minneapolis · 2023",
-        "credit": "Michael Hicks · CC BY 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/6/61/Eras_Tour_-_Minneapolis%2C_MN_-_1989_act.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Eras_Tour_-_Minneapolis%2C_MN_-_1989_act.jpg/500px-Eras_Tour_-_Minneapolis%2C_MN_-_1989_act.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Eras_Tour_-_Minneapolis,_MN_-_1989_act.jpg"
+        "id": "print-paper-wall",
+        "title": "Paper Wall",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/171651486417925.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/171651486417925.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/1989-album/"
+      },
+      {
+        "id": "print-window-frame",
+        "title": "Window Frame",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/IWishYouWere.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/IWishYouWere.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/1989-album/"
+      },
+      {
+        "id": "print-between-the-shelves",
+        "title": "Between the Shelves",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/019-Kopie.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/019-Kopie.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/1989-album/"
+      },
+      {
+        "id": "print-window-seat",
+        "title": "Window Seat",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/Taylor_Swift_-_Wildest_Dreams_Official_Single_Cover.png",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/Taylor_Swift_-_Wildest_Dreams_Official_Single_Cover.png",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/1989-album/"
+      },
+      {
+        "id": "print-checked-shirt",
+        "title": "Checked Shirt",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/jm.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/jm.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/1989-album/"
+      },
+      {
+        "id": "print-flash",
+        "title": "Flash",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/d94actq-10ef349e-c4a6-4bd0-8f08-bb6881629d74.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/d94actq-10ef349e-c4a6-4bd0-8f08-bb6881629d74.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/1989-album/"
+      },
+      {
+        "id": "print-behind-the-chair",
+        "title": "Behind the Chair",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/Blank-Space-Single.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/Blank-Space-Single.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/1989-album/"
+      },
+      {
+        "id": "print-mesh",
+        "title": "Mesh",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/d94ag2k-5a928a24-9d81-4997-9936-ef199c500c0d.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/d94ag2k-5a928a24-9d81-4997-9936-ef199c500c0d.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/1989-album/"
       }
     ],
     "cover": {
@@ -350,18 +774,82 @@
     "dayLight": "vault",
     "night": "midnight",
     "nightLight": "hybrid",
-    "archive": "https://tserasarchive.taylorswift.com/1989tv",
-    "photos": [
-      "https://assets.glitch.ge/taylor-swift/eras/era/1989tv/staticgallery/1.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/1989tv/staticgallery/2.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/1989tv/staticgallery/3.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/1989tv/staticgallery/4.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/1989tv/staticgallery/5.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/1989tv/staticgallery/6.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/1989tv/staticgallery/7.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/1989tv/staticgallery/8.jpg"
+    "archive": "https://taylorswiftswitzerland.ch/index.php/re-recordings/1989-taylors-version/",
+    "photos": [],
+    "live": [
+      {
+        "id": "print-salt-air",
+        "title": "Salt Air",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/09/taylor-swift-1989-taylors-version-photoshoot.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/09/taylor-swift-1989-taylors-version-photoshoot.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/re-recording-era/"
+      },
+      {
+        "id": "print-beyond-the-dunes",
+        "title": "Beyond the Dunes",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/11/taylor-swift-1989-taylors-version-3.jpeg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/11/taylor-swift-1989-taylors-version-3.jpeg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/re-recording-era/"
+      },
+      {
+        "id": "print-call-across-the-water",
+        "title": "Call Across the Water",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/09/taylor-swift-1989-taylors-version-photoshoot-4-beth-garrabrant.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/09/taylor-swift-1989-taylors-version-photoshoot-4-beth-garrabrant.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/re-recording-era/"
+      },
+      {
+        "id": "print-striped-sweater",
+        "title": "Striped Sweater",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/09/taylor-swift-1989-taylors-version-photoshoot-5-beth-garrabrant-1024x1022.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/09/taylor-swift-1989-taylors-version-photoshoot-5-beth-garrabrant-1024x1022.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/re-recordings/1989-taylors-version/"
+      },
+      {
+        "id": "print-ice-cream",
+        "title": "Ice Cream",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/09/taylor-swift-1989-taylors-version-photoshoot-3-beth-garrabrant-1024x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/09/taylor-swift-1989-taylors-version-photoshoot-3-beth-garrabrant-1024x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/re-recordings/1989-taylors-version/"
+      },
+      {
+        "id": "print-beach-grass",
+        "title": "Beach Grass",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/11/taylor-swift-1989-taylors-version-2-1024x1024.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/11/taylor-swift-1989-taylors-version-2-1024x1024.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/re-recordings/1989-taylors-version/"
+      },
+      {
+        "id": "print-sunrise-boulevard",
+        "title": "Sunrise Boulevard",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/08/1989-taylors-version-sunrise-boulevard-edition-2023-komp.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/08/1989-taylors-version-sunrise-boulevard-edition-2023-komp.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/re-recordings/1989-taylors-version/"
+      },
+      {
+        "id": "print-aquamarine-green",
+        "title": "Aquamarine Green",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/08/1989-taylors-version-aquamarine-green-edition-2023.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/08/1989-taylors-version-aquamarine-green-edition-2023.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/re-recordings/1989-taylors-version/"
+      },
+      {
+        "id": "print-rose-garden-pink",
+        "title": "Rose Garden Pink",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/09/1989-taylors-version-rose-garden-pink-edition-2023.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/09/1989-taylors-version-rose-garden-pink-edition-2023.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/re-recordings/1989-taylors-version/"
+      }
     ],
-    "live": [],
     "cover": {
       "id": "cover",
       "title": "1989 (Taylor’s Version)",
@@ -378,30 +866,64 @@
     "dayLight": "framing",
     "night": "darkroom",
     "nightLight": "darkSpot",
-    "archive": "https://tserasarchive.taylorswift.com/reputation",
-    "photos": [
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/rep/1750768211093-1.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/rep/1750768214274-2.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/rep/1750768214711-3.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/rep/1750768215203-4.jpg",
-      "https://assets.dmi.umgapps.com/assets/taylorswift25/static-galleries/rep/1750768215624-5.jpg"
-    ],
+    "archive": "https://taylorswiftswitzerland.ch/index.php/albums/reputation-album/",
+    "photos": [],
     "live": [
       {
-        "id": "73034675",
-        "title": "Delicate · Minneapolis",
-        "credit": "Michael Hicks · CC BY 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Taylor_Swift_performs_Delicate_during_Reputation_Stadium_Tour_in_Minneapolis_-_2018-3.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Taylor_Swift_performs_Delicate_during_Reputation_Stadium_Tour_in_Minneapolis_-_2018-3.jpg/500px-Taylor_Swift_performs_Delicate_during_Reputation_Stadium_Tour_in_Minneapolis_-_2018-3.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_performs_Delicate_during_Reputation_Stadium_Tour_in_Minneapolis_-_2018-3.jpg"
+        "id": "print-ink-profile",
+        "title": "Ink Profile",
+        "credit": "Mert and Marcus · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/584fc1afbae1270d03a2c843a31ff767-e1695570374790.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/584fc1afbae1270d03a2c843a31ff767-e1695570374790.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/reputation-album/"
       },
       {
-        "id": "131510987",
-        "title": "Look What You Made Me Do · Arlington",
-        "credit": "Ronald Woan · CC BY-SA 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/1/1d/Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_Look_What_You_Made_Me_Do.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_Look_What_You_Made_Me_Do.jpg/500px-Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_Look_What_You_Made_Me_Do.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_Look_What_You_Made_Me_Do.jpg"
+        "id": "print-silver-rings",
+        "title": "Silver Rings",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/003-e1695570043192.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/003-e1695570043192.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/reputation-album/"
+      },
+      {
+        "id": "print-fringe",
+        "title": "Fringe",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/tumblr_oz7iwq69Uy1tyvij7o2_r1_1280-Kopie.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/tumblr_oz7iwq69Uy1tyvij7o2_r1_1280-Kopie.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/reputation-album/"
+      },
+      {
+        "id": "print-white-studio",
+        "title": "White Studio",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/fall-preview-taylor-swift-8ba25842-75b4-4438-81e6-29b909a69143-e1695569688192.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/fall-preview-taylor-swift-8ba25842-75b4-4438-81e6-29b909a69143-e1695569688192.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/reputation-album/"
+      },
+      {
+        "id": "print-waves",
+        "title": "Waves",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/07/a63d96cde71ec2cc34e9c5bbdce47b5c-Kopie.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/07/a63d96cde71ec2cc34e9c5bbdce47b5c-Kopie.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/reputation-album/"
+      },
+      {
+        "id": "print-camouflage",
+        "title": "Camouflage",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/tumblr_oz7szpNhjj1tyvij7o2_1280-e1695569984706.png",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/tumblr_oz7szpNhjj1tyvij7o2_1280-e1695569984706.png",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/reputation-album/"
+      },
+      {
+        "id": "print-black-lipstick",
+        "title": "Black Lipstick",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/23157043_2080579801957726_3495270396623696576_o.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/23157043_2080579801957726_3495270396623696576_o.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/reputation-album/"
       }
     ],
     "cover": {
@@ -420,30 +942,64 @@
     "dayLight": "vault",
     "night": "brinjal",
     "nightLight": "hybrid",
-    "archive": "https://tserasarchive.taylorswift.com/lover",
-    "photos": [
-      "https://assets.glitch.ge/taylor-swift/eras/era/lover/staticgallery/1.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/lover/staticgallery/2.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/lover/staticgallery/3.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/lover/staticgallery/4.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/lover/staticgallery/5.jpg"
-    ],
+    "archive": "https://taylorswiftswitzerland.ch/index.php/albums/lover-album/",
+    "photos": [],
     "live": [
       {
-        "id": "131491663",
-        "title": "Arlington · 2023",
-        "credit": "Ronald Woan · CC BY-SA 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/4/49/Eras_Tour_-_Arlington%2C_TX_-_Lover_Act_2.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Eras_Tour_-_Arlington%2C_TX_-_Lover_Act_2.jpg/500px-Eras_Tour_-_Arlington%2C_TX_-_Lover_Act_2.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Eras_Tour_-_Arlington,_TX_-_Lover_Act_2.jpg"
+        "id": "print-pink-tulle",
+        "title": "Pink Tulle",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/02-taylor-swift-press-photo-2019-billboard-1548-e1695564922103.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/02-taylor-swift-press-photo-2019-billboard-1548-e1695564922103.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/lover-album/"
       },
       {
-        "id": "135071338",
-        "title": "Minneapolis · 2023",
-        "credit": "Michael Hicks · CC BY 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/b/ba/Eras_Tour_-_Minneapolis%2C_MN_-_Lover_act.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Eras_Tour_-_Minneapolis%2C_MN_-_Lover_act.jpg/500px-Eras_Tour_-_Minneapolis%2C_MN_-_Lover_act.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Eras_Tour_-_Minneapolis,_MN_-_Lover_act.jpg"
+        "id": "print-fringes",
+        "title": "Fringes",
+        "credit": "Valeria Rocha · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/taylor-swift-lover-taylor-swift-43016867-1515-1200-e1695565154242.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/taylor-swift-lover-taylor-swift-43016867-1515-1200-e1695565154242.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/lover-album/"
+      },
+      {
+        "id": "print-glitter-heart",
+        "title": "Glitter Heart",
+        "credit": "Valeria Rocha · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/69252032_10156743987940369_8199757995937103872_o-e1695565480607.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/69252032_10156743987940369_8199757995937103872_o-e1695565480607.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/lover-album/"
+      },
+      {
+        "id": "print-paint-the-sky",
+        "title": "Paint the Sky",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/EkDbCsiU0AEBHlN-e1695564657192.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/EkDbCsiU0AEBHlN-e1695564657192.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/lover-album/"
+      },
+      {
+        "id": "print-pastel-haze",
+        "title": "Pastel Haze",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/Photo-26.04.19-07-54-38.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/Photo-26.04.19-07-54-38.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/lover-album/"
+      },
+      {
+        "id": "print-rose-garden",
+        "title": "Rose Garden",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/03/taylor-swift-lover-2019-photoshoot.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2023/03/taylor-swift-lover-2019-photoshoot.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/lover-album/"
+      },
+      {
+        "id": "print-argyle",
+        "title": "Argyle",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-lover-2019.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-lover-2019.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/lover-album/"
       }
     ],
     "cover": {
@@ -462,30 +1018,112 @@
     "dayLight": "skylight",
     "night": "rijks",
     "nightLight": "vault",
-    "archive": "https://tserasarchive.taylorswift.com/folklore",
-    "photos": [
-      "https://assets.glitch.ge/taylor-swift/eras/era/folklore/static-gallery/1.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/folklore/static-gallery/2.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/folklore/static-gallery/3.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/folklore/static-gallery/4.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/folklore/static-gallery/5.jpg"
-    ],
+    "archive": "https://taylorswiftswitzerland.ch/index.php/albums/folklore-album/",
+    "photos": [],
     "live": [
       {
-        "id": "131510943",
-        "title": "My Tears Ricochet · Arlington",
-        "credit": "Ronald Woan · CC BY-SA 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/9/90/Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_My_Tears_Ricochet.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_My_Tears_Ricochet.jpg/500px-Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_My_Tears_Ricochet.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_My_Tears_Ricochet.jpg"
+        "id": "print-the-misty-road",
+        "title": "The Misty Road",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/20200726_235039.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/20200726_235039.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
       },
       {
-        "id": "135609830",
-        "title": "Minneapolis · 2023",
-        "credit": "Michael Hicks · CC BY 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/1/16/Eras_Tour_-_Minneapolis%2C_MN_-_Folklore_act_-_2.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Eras_Tour_-_Minneapolis%2C_MN_-_Folklore_act_-_2.jpg/500px-Eras_Tour_-_Minneapolis%2C_MN_-_Folklore_act_-_2.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Eras_Tour_-_Minneapolis,_MN_-_Folklore_act_-_2.jpg"
+        "id": "print-woodland-clearing",
+        "title": "Woodland Clearing",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/20200726_235042.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/20200726_235042.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-under-the-canopy",
+        "title": "Under the Canopy",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/20200726_235034-e1695513980518.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/20200726_235034-e1695513980518.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-plaid-coat",
+        "title": "Plaid Coat",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/EdoXopdXkAIdXhU.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/EdoXopdXkAIdXhU.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-tall-grass",
+        "title": "Tall Grass",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/EdoXop-XgAIU3YS.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/EdoXop-XgAIU3YS.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-braids",
+        "title": "Braids",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/430334dcca32efcbe77db205fe5d3d3c-e1695513552395.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/430334dcca32efcbe77db205fe5d3d3c-e1695513552395.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-under-the-oak",
+        "title": "Under the Oak",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/Taylor_Swift_folkore_hide-and-seek_edition.png",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/Taylor_Swift_folkore_hide-and-seek_edition.png",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-wildflower-wallpaper",
+        "title": "Wildflower Wallpaper",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/20200724_181659-e1695514232817.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/20200724_181659-e1695514232817.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-running-home",
+        "title": "Running Home",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/Edition_7_-_running_like_water.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/Edition_7_-_running_like_water.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-looking-back",
+        "title": "Looking Back",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/Taylor_Swift_folkore_meet_me_behind_the_mall_edition.png",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/Taylor_Swift_folkore_meet_me_behind_the_mall_edition.png",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/folklore-album/"
+      },
+      {
+        "id": "print-summer-field",
+        "title": "Summer Field",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/ad73e796f932293dc25c2f5f4c34a2e4-e1695513716996.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/08/ad73e796f932293dc25c2f5f4c34a2e4-e1695513716996.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/folklore-album/"
+      },
+      {
+        "id": "print-timber",
+        "title": "Timber",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/taylor-swift-folklore-disney-album-tgj.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/11/taylor-swift-folklore-disney-album-tgj.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/folklore-album/"
+      },
+      {
+        "id": "print-cardigan-back-cover",
+        "title": "Cardigan · Back Cover",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/04/20200724_055013.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/04/20200724_055013.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/folklore-album/"
       }
     ],
     "cover": {
@@ -504,30 +1142,88 @@
     "dayLight": "sideWindow",
     "night": "walnut",
     "nightLight": "candle",
-    "archive": "https://tserasarchive.taylorswift.com/evermore",
-    "photos": [
-      "https://assets.glitch.ge/taylor-swift/eras/era/evermore/static-gallery/1.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/evermore/static-gallery/2.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/evermore/static-gallery/3.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/evermore/static-gallery/4.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/evermore/static-gallery/5.jpg"
-    ],
+    "archive": "https://taylorswiftswitzerland.ch/index.php/albums/evermore/",
+    "photos": [],
     "live": [
       {
-        "id": "131685944",
-        "title": "Willow · Arlington",
-        "credit": "Ronald Woan · CC BY-SA 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/e/ed/Taylor_Swift_Eras_Tour_-_Arlington%2C_TX_-_Evermore_%28Willow%29.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Taylor_Swift_Eras_Tour_-_Arlington%2C_TX_-_Evermore_%28Willow%29.jpg/500px-Taylor_Swift_Eras_Tour_-_Arlington%2C_TX_-_Evermore_%28Willow%29.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_Eras_Tour_-_Arlington,_TX_-_Evermore_(Willow).jpg"
+        "id": "print-plaid-in-autumn",
+        "title": "Plaid in Autumn",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/wallpapersden.com_taylor-swift-evermore-album_1920x1920.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/wallpapersden.com_taylor-swift-evermore-album_1920x1920.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
       },
       {
-        "id": "155164418",
-        "title": "Tolerate It · Arlington",
-        "credit": "Ronald Woan · CC BY-SA 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/b/b8/Taylor_Swift_Eras_Tour_-_Arlington%2C_TX_-_Tolerate_It.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Taylor_Swift_Eras_Tour_-_Arlington%2C_TX_-_Tolerate_It.jpg/500px-Taylor_Swift_Eras_Tour_-_Arlington%2C_TX_-_Tolerate_It.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_Eras_Tour_-_Arlington,_TX_-_Tolerate_It.jpg"
+        "id": "print-the-clearing",
+        "title": "The Clearing",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/rs_1200x1200-201210100106-taylor-swift-evermore.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/rs_1200x1200-201210100106-taylor-swift-evermore.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-lamplight",
+        "title": "Lamplight",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/EpQVeZLXEAAeSp8.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/EpQVeZLXEAAeSp8.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-hedges",
+        "title": "Hedges",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/EpHpxfaW4AMTTzB.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/EpHpxfaW4AMTTzB.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-wooden-shutters",
+        "title": "Wooden Shutters",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/01/137345293_680013296023055_1901166301886363901_n-e1695506296888.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/01/137345293_680013296023055_1901166301886363901_n-e1695506296888.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-moon-at-the-window",
+        "title": "Moon at the Window",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/tumblr_f140c4b7a25264bd56b485f37e42ebe9_b23c9499_1280.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/tumblr_f140c4b7a25264bd56b485f37e42ebe9_b23c9499_1280.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-turning",
+        "title": "Turning",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/67a8e06ee2245e46e454f90ab5eac96c.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/67a8e06ee2245e46e454f90ab5eac96c.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-newsboy-cap",
+        "title": "Newsboy Cap",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/Eo7vayiUwAE9B3w-e1695505999354.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/Eo7vayiUwAE9B3w-e1695505999354.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-fallen-branches",
+        "title": "Fallen Branches",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/Eo7-He4XUAAg0jZ.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2020/12/Eo7-He4XUAAg0jZ.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
+      },
+      {
+        "id": "print-lake-pier",
+        "title": "Lake Pier",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/01/1_aH_43YvSVtahZTVTMIatQg-Kopie-2-e1695504835619.jpeg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2021/01/1_aH_43YvSVtahZTVTMIatQg-Kopie-2-e1695504835619.jpeg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/album-eras/folklore-evermore-era/"
       }
     ],
     "cover": {
@@ -546,38 +1242,80 @@
     "dayLight": "cove",
     "night": "midnight",
     "nightLight": "spot",
-    "archive": "https://tserasarchive.taylorswift.com/midnights",
-    "photos": [
-      "https://assets.glitch.ge/taylor-swift/eras/era/midnights/static-gallery/1.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/midnights/static-gallery/2.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/midnights/static-gallery/3.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/midnights/static-gallery/4.jpg",
-      "https://assets.glitch.ge/taylor-swift/eras/era/midnights/static-gallery/5.jpg"
-    ],
+    "archive": "https://taylorswiftswitzerland.ch/index.php/albums/midnights/",
+    "photos": [],
     "live": [
       {
-        "id": "135610727",
-        "title": "Lavender Haze · Minneapolis",
-        "credit": "Michael Hicks · CC BY 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Eras_Tour_-_Minneapolis%2C_Minnesota_-_Midnights_act_1.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Eras_Tour_-_Minneapolis%2C_Minnesota_-_Midnights_act_1.jpg/500px-Eras_Tour_-_Minneapolis%2C_Minnesota_-_Midnights_act_1.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Eras_Tour_-_Minneapolis,_Minnesota_-_Midnights_act_1.jpg"
+        "id": "print-midnight-call",
+        "title": "Midnight Call",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/09/midnights-taylor-swift-3.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/09/midnights-taylor-swift-3.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/midnights/"
       },
       {
-        "id": "131510961",
-        "title": "Midnight Rain · Arlington",
-        "credit": "Ronald Woan · CC BY-SA 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/1/19/Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_Midnight_Rain.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_Midnight_Rain.jpg/500px-Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_Midnight_Rain.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_Midnight_Rain.jpg"
+        "id": "print-at-the-organ",
+        "title": "At the Organ",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/09/midnights-taylor-swift-5.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/09/midnights-taylor-swift-5.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/midnights/"
       },
       {
-        "id": "131507376",
-        "title": "Karma · Arlington",
-        "credit": "Ronald Woan · CC BY-SA 2.0",
-        "image": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_Karma.jpg",
-        "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_Karma.jpg/500px-Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_Karma.jpg",
-        "page": "https://commons.wikimedia.org/wiki/File:Taylor_Swift_Eras_Tour_-_Arlington_TX_20230331_-_Karma.jpg"
+        "id": "print-the-kitchen-floor",
+        "title": "The Kitchen Floor",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/09/midnights-taylor-swift-mahogany-back-komp-e1714258105652.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/09/midnights-taylor-swift-mahogany-back-komp-e1714258105652.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/midnights/"
+      },
+      {
+        "id": "print-carpet",
+        "title": "Carpet",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/09/midnights-taylor-swift-jade-komp-e1695508119898.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/09/midnights-taylor-swift-jade-komp-e1695508119898.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/midnights/"
+      },
+      {
+        "id": "print-red-room",
+        "title": "Red Room",
+        "credit": "Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-midnights-2022-14-e1695507912879.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-midnights-2022-14-e1695507912879.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/midnights/"
+      },
+      {
+        "id": "print-striped-shirt",
+        "title": "Striped Shirt",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-midnights-3-2022.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-midnights-3-2022.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/midnights/"
+      },
+      {
+        "id": "print-corduroy",
+        "title": "Corduroy",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-midnights-14-2022.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-midnights-14-2022.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/midnights/"
+      },
+      {
+        "id": "print-wood-paneling",
+        "title": "Wood Paneling",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-midnights-6-2022.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-midnights-6-2022.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/midnights/"
+      },
+      {
+        "id": "print-last-light",
+        "title": "Last Light",
+        "credit": "Beth Garrabrant · Taylor Swift Switzerland",
+        "image": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-midnights-9-2022.jpg",
+        "thumb": "https://taylorswiftswitzerland.ch/wp-content/uploads/2022/10/taylor-swift-midnights-9-2022.jpg",
+        "page": "https://taylorswiftswitzerland.ch/index.php/albums/midnights/"
       }
     ],
     "cover": {
