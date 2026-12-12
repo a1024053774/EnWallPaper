@@ -44,7 +44,7 @@ public sealed partial class SettingsPage : Page
         var s = _controller.Settings;
         SelectTag(UiLanguageCombo, s.ChineseInterface);
         SelectTag(CaptionLanguageCombo, s.CaptionLanguage);
-        SelectTag(SourceCombo, s.Album == null ? s.Source : "swiftGallery");
+        SelectTag(SourceCombo, s.Album == null ? s.Source : LocalSection.Find(s.Album)?.Id ?? "swiftGallery");
         SelectTag(AlbumCombo, s.Album);
         SelectTag(BingMarketCombo, s.BingMarket);
         FillBingMonths(s.BingMarket, s.BingMonth);
@@ -190,6 +190,8 @@ public sealed partial class SettingsPage : Page
         {
             var header = group switch { SourceGroup.Art => L10n.T("art"), SourceGroup.Photo => L10n.T("photo"), _ => L10n.T("local") };
             SourceCombo.Items.Add(new ComboBoxItem { Content = header, IsEnabled = false, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+            foreach (var section in LocalSection.Catalog.Sections.Where(s => s.Group == group))
+                SourceCombo.Items.Add(new ComboBoxItem { Content = "  " + section.Title, Tag = section.Id });
             foreach (var source in SourceIds.All.Where(s => s.Group() == group)) SourceCombo.Items.Add(new ComboBoxItem { Content = "  " + L10n.Source(source), Tag = source });
             if (group == SourceGroup.Photo && SwiftAlbum.All.Count > 0)
                 SourceCombo.Items.Add(new ComboBoxItem { Content = "  " + L10n.T("swiftGallery"), Tag = "swiftGallery" });
@@ -216,7 +218,8 @@ public sealed partial class SettingsPage : Page
         var visible = _controller?.Settings.Source == SourceID.Bing ? Visibility.Visible : Visibility.Collapsed;
         BingMarketCombo.Visibility = visible;
         BingMonthCombo.Visibility = visible;
-        AlbumPanel.Visibility = _controller?.Settings.Album == null ? Visibility.Collapsed : Visibility.Visible;
+        AlbumPanel.Visibility = _controller?.Settings.Album is { } selected && SwiftAlbum.All.Any(a => a.Id == selected)
+            ? Visibility.Visible : Visibility.Collapsed;
         if (_controller?.Settings.Album is { } album)
         {
             var path = _controller.Settings.AlbumFolders.GetValueOrDefault(album);
@@ -276,9 +279,12 @@ public sealed partial class SettingsPage : Page
         else if (box == CaptionLanguageCombo) next = old with { CaptionLanguage = EnumValue(CaptionLanguageCombo, old.CaptionLanguage) };
         else if (box == TargetCombo) next = old with { TargetMonitorId = TargetCombo.SelectedItem is ComboBoxItem { Tag: string id } && id.Length > 0 ? id : null };
         else if (box == SourceCombo)
-            next = SourceCombo.SelectedItem is ComboBoxItem { Tag: "swiftGallery" }
-                ? old with { Source = SourceID.Local, Album = (string)((ComboBoxItem)AlbumCombo.SelectedItem).Tag }
-                : old with { Source = EnumValue(SourceCombo, old.Source), Album = null };
+            next = SourceCombo.SelectedItem switch
+            {
+                ComboBoxItem { Tag: "swiftGallery" } => old with { Source = SourceID.Local, Album = (string)((ComboBoxItem)AlbumCombo.SelectedItem).Tag },
+                ComboBoxItem { Tag: string sectionId } => old with { Source = SourceID.Local, Album = sectionId },
+                _ => old with { Source = EnumValue(SourceCombo, old.Source), Album = null }
+            };
         else if (box == AlbumCombo && old.Album != null && box.SelectedItem is ComboBoxItem { Tag: string album })
             next = old with { Album = album };
         else if (box == FitCombo) next = old with { Fit = EnumValue(FitCombo, old.Fit) };

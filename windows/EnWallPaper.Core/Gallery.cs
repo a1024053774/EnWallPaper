@@ -167,7 +167,9 @@ public static class GalleryRenderer
         var dark = recipe.Wall.Luminance < .18;
 
         var labelWidth = Math.Min(Math.Max(wallRect.Width * .16, 210), 290) * Math.Min(u, 1.15);
-        var textured = scene != null || finish is WallFinish.Bleed or WallFinish.Damask or WallFinish.Travertine;
+        var custom = scene?.Section;
+        if (custom != null) finish = custom.Finish;
+        var textured = scene?.Mural != null || custom?.Wallpaper != null || custom?.Beams.Length > 0 || finish is WallFinish.Bleed or WallFinish.Damask or WallFinish.Travertine;
         var material = textured ? (dark ? LabelMaterial.Acrylic : LabelMaterial.IvoryCard) : recipe.Label;
         using var label = position == CaptionPosition.Off ? null : new WallLabelBox(caption, labelWidth, material, dark, u);
         var metrics = label == null ? null : new Hanger.LabelMetrics(label.Size.Width, label.Size.Height, label.CompactHeight);
@@ -213,8 +215,20 @@ public static class GalleryRenderer
                         (0, silver.WithAlpha(168)), (.48f, silver.WithAlpha(54)), (1, silver.WithAlpha(0)));
             }
         }
-        else if (scene != null) DrawMural(canvas, bounds, scene.Mural, scene.Opacity);
+        else if (custom?.Wallpaper is { } path) DrawWallpaper(canvas, bounds, path, custom.Opacity);
+        else if (scene?.Mural is { } name) DrawMural(canvas, bounds, name, scene.Opacity);
         else if (finish == WallFinish.Bleed) DrawEdges(canvas, wall, picture, art, dark);
+        if (custom != null)
+        {
+            foreach (var beam in custom.Beams)
+            {
+                var rgb = Rgb.Hex(Convert.ToUInt32(beam.Color[1..], 16));
+                var stops = beam.Curve.Select((alpha, i) => ((float)i / (beam.Curve.Length - 1), rgb.Color(alpha))).ToArray();
+                LightingRenderer.EllipseGradient(canvas, wall.Width * (float)beam.X, wall.Height * (float)beam.Y,
+                    wall.Width * (float)beam.Rx, wall.Height * (float)beam.Ry,
+                    beam.Blend == "screen" ? SKBlendMode.Screen : SKBlendMode.Multiply, stops);
+            }
+        }
         DrawShadow(canvas, hanging.Outer, shortSide, bounds.Height);
         DrawFrameAndArt(canvas, art, hanging, recipe, u, bounds.Height);
         LightingRenderer.Draw(canvas, bounds, wallRect, hanging.Outer, lighting, u, IsDark(recipe.Wall));
@@ -251,7 +265,11 @@ public static class GalleryRenderer
     private static void DrawMural(SKCanvas canvas, RectD bounds, string muralName, double opacity)
     {
         var root = muralName.StartsWith("ts-", StringComparison.Ordinal) ? AlbumPack.Root : Path.Combine(AppContext.BaseDirectory, "Resources");
-        var path = Path.Combine(root, "Atmospheres", muralName + ".jpg");
+        DrawWallpaper(canvas, bounds, Path.Combine(root, "Atmospheres", muralName + ".jpg"), opacity);
+    }
+
+    private static void DrawWallpaper(SKCanvas canvas, RectD bounds, string path, double opacity)
+    {
         if (!File.Exists(path)) return;
         using var mural = SKBitmap.Decode(path);
         if (mural == null) return;
@@ -1080,7 +1098,7 @@ internal static class LightingRenderer
     internal static void EllipseScreen(SKCanvas canvas, float x, float y, float rx, float ry, params (float Position, SKColor Color)[] stops) =>
         EllipseGradient(canvas, x, y, rx, ry, SKBlendMode.Screen, stops);
 
-    private static void EllipseGradient(SKCanvas canvas, float x, float y, float rx, float ry, SKBlendMode blend, params (float Position, SKColor Color)[] stops)
+    internal static void EllipseGradient(SKCanvas canvas, float x, float y, float rx, float ry, SKBlendMode blend, params (float Position, SKColor Color)[] stops)
     {
         canvas.Save();
         canvas.Translate(x, y);

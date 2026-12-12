@@ -77,12 +77,17 @@ public static class Curator
         return new Pick(GalleryStyle.Floater, Lighting.Wash, "default");
     }
 
-    internal sealed record Hanging(GalleryStyle Style, Lighting Lighting, string Mural, double Opacity);
+    internal sealed record Hanging(GalleryStyle Style, Lighting Lighting, string? Mural, double Opacity, LocalSection.Scene? Section = null);
 
     // Keep the catalogue editions in sync with WallCore/Themes.swift.
     internal static Hanging? Edition(Artwork art, WallTone tone)
     {
         var day = tone == WallTone.Light;
+        if (LocalSection.For(art) is { } section)
+        {
+            var scene = day ? section.Day : section.Night;
+            return new Hanging(scene.Style, scene.Light, null, scene.Opacity, scene);
+        }
         if (SwiftAlbum.For(art) is { } album)
         {
             var coast = album.Id == "1989tv";

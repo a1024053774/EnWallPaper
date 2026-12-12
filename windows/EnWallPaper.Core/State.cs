@@ -208,6 +208,8 @@ public static class SourceRuntime
     {
         if (settings.Album is { } id)
         {
+            if (id.StartsWith("section:", StringComparison.Ordinal))
+                return LocalSection.Find(id)?.Works ?? [];
             // An album removed from a later catalogue must not expose the general local folders.
             var album = SwiftAlbum.All.FirstOrDefault(a => a.Id == id);
             if (album == null) return [];

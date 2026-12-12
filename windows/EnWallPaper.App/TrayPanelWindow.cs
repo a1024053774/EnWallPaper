@@ -84,11 +84,12 @@ public sealed class TrayPanelWindow : Window
         _loading = true;
         if (_controller.GetDisplays().Count > 1 || _controller.Settings.TargetMonitorId != null) stack.Children.Add(MakeTargetCombo());
         var sources = Enum.GetValues<SourceID>().Cast<object>().ToList();
+        sources.InsertRange(0, LocalSection.Catalog.Sections);
         if (SwiftAlbum.All.Count > 0) sources.Add(L10n.T("swiftGallery"));
         stack.Children.Add(MakeEnumCombo(L10n.T("sources"), sources.ToArray(),
-            _controller.Settings.Album == null ? _controller.Settings.Source : L10n.T("swiftGallery"),
+            _controller.Settings.Album == null ? _controller.Settings.Source : (object?)LocalSection.Find(_controller.Settings.Album) ?? L10n.T("swiftGallery"),
             v => Change(s => v is SourceID source ? s with { Source = source, Album = null }
-                : s with { Source = SourceID.Local, Album = SwiftAlbum.All[0].Id }, true)));
+                : s with { Source = SourceID.Local, Album = v is LocalSection section ? section.Id : SwiftAlbum.All[0].Id }, true)));
         stack.Children.Add(MakeEnumCombo(L10n.T("display"), Enum.GetValues<FitMode>(), _controller.Settings.Fit, v => Change(s => s with { Fit = (FitMode)v })));
         stack.Children.Add(MakeWallCombo(L10n.T("wall.light"), true));
         stack.Children.Add(MakeWallCombo(L10n.T("wall.dark"), false));

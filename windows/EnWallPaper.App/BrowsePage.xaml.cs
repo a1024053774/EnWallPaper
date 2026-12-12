@@ -101,7 +101,8 @@ public sealed partial class BrowsePage : Page
         Fill(CenturyBox, _all.Select(Century), L10n.T("allCenturies"));
         Fill(CountryBox, _all.SelectMany(Countries.Of).Distinct().Select(id => Countries.Label(id, L10n.Chinese)), L10n.T("map.all"));
         var album = _controller?.Settings.Album;
-        AlbumBox.Visibility = album == null ? Visibility.Collapsed : Visibility.Visible;
+        AlbumBox.Visibility = album != null && SwiftAlbum.All.Any(a => a.Id == album)
+            ? Visibility.Visible : Visibility.Collapsed;
         AlbumBox.SelectedItem = AlbumBox.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, album));
         foreach (var box in new[] { GenreBox, MovementBox, ArtistBox, CenturyBox, CountryBox })
             box.Visibility = album == null ? Visibility.Visible : Visibility.Collapsed;
