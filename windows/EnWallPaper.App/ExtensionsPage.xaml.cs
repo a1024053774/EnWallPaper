@@ -20,7 +20,22 @@ public sealed partial class ExtensionsPage : Page
         Intro.Text = L10n.T("packIntro");
         Notice.Text = L10n.T("packNotice");
         SourcesLink.Content = L10n.T("packSources");
-        ActionButton.Content = L10n.T(SwiftAlbum.All.Count == 0 ? "packInstall" : "packBrowse");
+        RefreshAlbums();
+    }
+
+    private void RefreshAlbums()
+    {
+        if (_controller == null) return;
+        var albums = SwiftAlbum.All;
+        AlbumBox.Items.Clear();
+        AlbumBox.Header = L10n.T("album");
+        AlbumBox.Visibility = albums.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        ActionButton.Content = L10n.T(albums.Count == 0 ? "packInstall" : "packBrowse");
+        foreach (var album in albums)
+            AlbumBox.Items.Add(new ComboBoxItem { Content = album.Title, Tag = album.Id });
+        var options = AlbumBox.Items.OfType<ComboBoxItem>();
+        AlbumBox.SelectedItem = options.FirstOrDefault(item => Equals(item.Tag, _controller.Settings.Album))
+            ?? options.FirstOrDefault(item => Equals(item.Tag, "1989tv")) ?? options.FirstOrDefault();
     }
 
     private async void OpenPack(object sender, RoutedEventArgs e)
@@ -28,7 +43,8 @@ public sealed partial class ExtensionsPage : Page
         if (_controller == null) return;
         if (SwiftAlbum.All.Count > 0)
         {
-            await _controller.ChangeSettingsAsync(_controller.Settings with { Source = SourceID.Local, Album = "1989tv" }, reloadSource: true);
+            if (AlbumBox.SelectedItem is not ComboBoxItem { Tag: string id }) return;
+            await _controller.ChangeSettingsAsync(_controller.Settings with { Source = SourceID.Local, Album = id }, reloadSource: true);
             (Application.Current as App)?.Main?.BrowseAlbums();
             return;
         }
@@ -38,7 +54,7 @@ public sealed partial class ExtensionsPage : Page
         try
         {
             await AlbumPack.DownloadAsync();
-            ActionButton.Content = L10n.T("packBrowse");
+            RefreshAlbums();
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or SourceException or HttpRequestException
             or OperationCanceledException or UnauthorizedAccessException or System.Text.Json.JsonException)

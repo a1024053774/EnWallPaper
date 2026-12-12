@@ -14,10 +14,11 @@ internal sealed record SwiftAlbum(string Id, string Title, GalleryStyle Day, Gal
     internal IReadOnlyList<Artwork> Artworks(string? folder)
     {
         var prefix = $"ts:{Id}:";
+        // The 0.2.2 pack format uses Live for all individually credited photographs.
         var plates = Id == "ttpd" ? Live.Append(Cover) : Live.Prepend(Cover);
         var list = plates.Select(p => new Artwork
         {
-            Id = prefix + p.Id, Source = p == Cover ? SourceID.Local : SourceID.Wikimedia,
+            Id = prefix + p.Id, Source = p.Page.Host == "commons.wikimedia.org" ? SourceID.Wikimedia : SourceID.Local,
             Title = p.Title, Artist = "Taylor Swift", Credit = p.Credit, ImageUrl = p.Image,
             ThumbUrl = p.Thumb, PageUrl = p.Page
         }).ToList();
