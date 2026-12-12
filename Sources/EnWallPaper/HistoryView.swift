@@ -184,7 +184,7 @@ struct HistoryCard: View {
         .contentShape(Rectangle())
         .onHover { hover.value = $0 }
         .onTapGesture(count: 2) { Task { await model.apply(art) } }
-        .onTapGesture { model.selected = art; tab = .browse }
+        .onTapGesture { model.browse(art); tab = .browse }
         .help(art.title)
         .contextMenu {
             Button(L.t("setWallpaper")) { Task { await model.apply(art) } }
