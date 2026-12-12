@@ -42,8 +42,12 @@ html:has(meta[content=light]) .record-room { --shore: var(--record-day) }
   conic-gradient(from -35deg,#131418,#414449 16%,#16181e 28%,#222328 42%,#696568 53%,#111217 70%,#27292f 83%,#131418);
   box-shadow:0 6px 25px #0005,inset 0 0 0 4px #13151b; }
 .sleeve img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#efe9dc }
-.record-art figcaption { margin-top:2.2em; color:var(--ink); background:var(--paper); padding:.48em .9em; font:12px/1.5 var(--system) }
-.record-art figcaption a { color:inherit; text-decoration:none }
+.record-art figcaption { display:flex; align-items:center; margin-top:1.6em; color:var(--ink); background:var(--paper); font:600 13px/1.4 var(--system); box-shadow:0 3px 10px #10101224 }
+.record-art figcaption span { min-width:8em; text-align:center; font-variant-numeric:tabular-nums }
+.record-art figcaption a { color:inherit; padding:.25em 1em; border-left:1px solid var(--hairline); text-decoration:none }
+.record-art figcaption button { background:none; border:0; color:inherit; width:44px; height:44px; font:26px Georgia; cursor:pointer; touch-action:manipulation }
+.record-art figcaption button:hover { background:var(--ink); color:var(--paper) }
+.record-room :focus-visible { outline:2px solid currentColor; outline-offset:-3px }
 .insert { display:grid; grid-template-columns: 1.35fr 1fr; gap:4%; padding-block:4vw; }
 .insert aside { border-left:1px solid var(--hairline); padding-left:8%; font-size:15px }
 .insert h2 { font:bold clamp(26px,3.6vw,60px) var(--display) }
@@ -60,9 +64,15 @@ html:has(meta[content=light]) .record-room { --shore: var(--record-day) }
   .supplement { height:68px }
   .supplement h1 { font-size:24px }
   .record-room { grid-template-columns:1fr; align-content:center; gap:2svh; text-align:center; padding:5vw; background-position:center; }
+  .record-room[data-record="1989tv"] {
+    background-image:linear-gradient(0deg,var(--sea) 41%,transparent 54%),var(--shore);
+    background-size:cover,auto 60%;
+    background-position:center, 10% top;
+    background-repeat:no-repeat;
+  }
   .record-art { grid-row:1 }
   .sleeve { width:min(51vw,30svh) }
-  .record-art figcaption { margin-top:12px; font-size:10px }
+  .record-art figcaption { margin-top:12px; font-size:12px }
   .record-room .record-title { font-size:min(7.7vw,5svh); margin:.32em 0 .1em }
   .record-room[data-record^="1989"] .record-title { font-size:min(17vw,9svh); }
   .record-version { font-size:21px }
