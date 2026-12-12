@@ -35,7 +35,7 @@ enum Backdrop: Sendable, Equatable {
         switch self {
         case .none: return
         case .mural(let file, let opacity):
-            guard let root = Bundled.url("masterpieces")?.deletingLastPathComponent(),
+            guard let root = file.hasPrefix("ts-") ? AlbumPack.directory : Bundled.url("masterpieces")?.deletingLastPathComponent(),
                   let mural = try? ImageStore.cgImage(at: root.appendingPathComponent("Atmospheres/\(file).jpg")) else { return }
             let ratio = max(bounds.width / CGFloat(mural.width), bounds.height / CGFloat(mural.height))
             let w = CGFloat(mural.width) * ratio, h = CGFloat(mural.height) * ratio
