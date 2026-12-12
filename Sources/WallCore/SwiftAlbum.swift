@@ -1,6 +1,6 @@
 import Foundation
 
-/// A collection can mix an online archive, Commons and the owner's files.
+/// Albums combine credited photographs, cover art and optional local files.
 /// Artwork identifiers carry the album so history redraws keep their original setting.
 package struct SwiftAlbum: Decodable, Identifiable, Sendable {
     package let id: String
@@ -14,6 +14,7 @@ package struct SwiftAlbum: Decodable, Identifiable, Sendable {
         let image, thumb, page: URL
     }
     let cover: Photograph
+    // The 0.2.2 pack format calls individually credited photographs “live”.
     let live: [Photograph]
 
     private static let installed = (try? AlbumPack.load(AlbumPack.directory)) ?? []
@@ -40,7 +41,7 @@ package struct SwiftAlbum: Decodable, Identifiable, Sendable {
         let prefix = "ts:" + id + ":"
         let plates = id == "ttpd" ? live + [cover] : [cover] + live
         var works = plates.map { photo in
-            Artwork(id: prefix + photo.id, source: photo.id == "cover" ? .local : .wikimedia, title: photo.title, artist: "Taylor Swift",
+            Artwork(id: prefix + photo.id, source: photo.page.host == "commons.wikimedia.org" ? .wikimedia : .local, title: photo.title, artist: "Taylor Swift",
                     credit: photo.credit, imageURL: photo.image, thumbURL: photo.thumb, pageURL: photo.page)
         }
         works += photos.enumerated().map { index, url in

@@ -9,13 +9,14 @@ struct BrowseView: View {
             header.padding(.top, 16).padding(.bottom, 12)
             if let album = model.album {
                 HStack {
+                    Text(L.t("album")).font(Theme.caps(12)).foregroundStyle(Theme.muted)
                     Menu {
                         ForEach(SwiftAlbum.all) { entry in
                             Button(entry.title) { model.selectAlbum(entry) }
                         }
                     } label: {
                         Text(album.title).font(Theme.serif(17, weight: .bold))
-                    }.menuStyle(.borderlessButton).accessibilityLabel(L.t("album"))
+                    }.menuStyle(.borderlessButton).accessibilityLabel(L.t("album")).accessibilityValue(album.title)
                     Spacer()
                     if let path = model.albumFolder {
                         Button(L.t("removeAlbumPhotos")) { model.removeAlbumFolder(album) }

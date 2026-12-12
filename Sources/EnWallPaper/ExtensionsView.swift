@@ -5,6 +5,7 @@ struct ExtensionsView: View {
     @EnvironmentObject var model: AppModel
     @Binding var tab: Tab
     @StateObject private var loading = Box(false)
+    @StateObject private var choice = Box<String?>(nil)
     @StateObject private var failed = Box(false)
 
     var body: some View {
@@ -21,8 +22,15 @@ struct ExtensionsView: View {
                     Spacer()
                     VStack(alignment: .leading, spacing: 15) {
                         if let first = SwiftAlbum.all.first {
+                            let preferred = choice.value ?? model.album?.id ?? "1989tv"
+                            let selected = SwiftAlbum.all.first { $0.id == preferred } ?? first
+                            Picker(L.t("album"), selection: Binding(get: { selected.id }, set: { choice.value = $0 })) {
+                                ForEach(SwiftAlbum.all) { entry in
+                                    Text(entry.title).tag(entry.id)
+                                }
+                            }
                             Button(L.t("packBrowse")) {
-                                model.selectAlbum(SwiftAlbum.all.first { $0.id == "1989tv" } ?? first)
+                                model.selectAlbum(selected)
                                 tab = .browse
                             }.buttonStyle(InkButtonStyle())
                         } else {
