@@ -57,7 +57,7 @@ internal static class AlbumPack
             {
                 var path = $"Atmospheres/{wall}.jpg";
                 Extract(path);
-                using var image = SKBitmap.Decode(Path.Combine(stage, path));
+                using var image = SKBitmap.Decode(File.ReadAllBytes(Path.Combine(stage, path)));
                 if (image == null) throw new InvalidDataException();
             }
             Directory.Move(stage, target);
