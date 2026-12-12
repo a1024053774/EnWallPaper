@@ -70,11 +70,12 @@ struct HistoryView: View {
     }
 
     private func section(_ art: Artwork) -> String {
-        SwiftAlbum.album(of: art) == nil ? art.source.rawValue : "swiftGallery"
+        if let section = LocalSection.section(of: art) { return section.id }
+        return SwiftAlbum.album(of: art) == nil ? art.source.rawValue : "swiftGallery"
     }
 
     private func sectionTitle(_ key: String) -> String {
-        SourceID(rawValue: key).map(L.source) ?? L.t("swiftGallery")
+        LocalSection.catalog.sections.first { $0.id == key }?.title ?? SourceID(rawValue: key).map(L.source) ?? L.t("swiftGallery")
     }
 
     /// Sources in the history, most used first.
@@ -197,7 +198,7 @@ struct HistoryCard: View {
 
     var byline: String {
         let who = L.lang == .zh ? art.artistZh ?? PainterNames.zh(art.artist) ?? art.artist : art.artist   // the entry may come from another source than the one open
-        return [who, SwiftAlbum.album(of: art)?.title ?? L.source(art.source)].compactMap { $0 }.joined(separator: " · ")
+        return [who, GalleryCollection.containing(art)?.title ?? L.source(art.source)].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// "14:05" today, "11月3日 14:05" earlier.

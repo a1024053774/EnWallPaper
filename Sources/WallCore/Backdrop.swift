@@ -12,7 +12,12 @@ package enum WallFinish: String, CaseIterable, Sendable {
         }
     }
 
-    func backdrop(for art: Artwork, tone: WallTone) -> Backdrop {
+    func backdrop(for art: Artwork, tone: WallTone, customLight: Bool = true) -> Backdrop {
+        if self == .recommended, let scene = LocalSection.section(of: art)?.scene(tone) {
+            let wall = scene.image.map { Backdrop.wallpaper($0, scene.opacity) }
+                ?? scene.finish.backdrop(for: art, tone: tone)
+            return customLight && !scene.beams.isEmpty ? .lit(wall, scene.beams) : wall
+        }
         switch self {
         case .original: return .none
         case .damask: return .mural("damask", tone == .light ? 0.46 : 0.76)
@@ -27,21 +32,40 @@ package enum WallFinish: String, CaseIterable, Sendable {
 }
 
 enum Backdrop: Sendable, Equatable {
-    case none, edges, mural(String, CGFloat)
+    case none, edges, mural(String, CGFloat), wallpaper(URL, CGFloat)
+    indirect case lit(Backdrop, [LocalSection.Beam])
 
     func draw(in ctx: CGContext, bounds: CGRect, picture: CGRect, image: CGImage, dark: Bool, light: Lighting) {
         ctx.saveGState()
         defer { ctx.restoreGState() }
-        switch self {
-        case .none: return
-        case .mural(let file, let opacity):
-            guard let root = file.hasPrefix("ts-") ? AlbumPack.directory : Bundled.url("masterpieces")?.deletingLastPathComponent(),
-                  let mural = try? ImageStore.cgImage(at: root.appendingPathComponent("Atmospheres/\(file).jpg")) else { return }
+        func drawMural(_ mural: CGImage, opacity: CGFloat) {
             let ratio = max(bounds.width / CGFloat(mural.width), bounds.height / CGFloat(mural.height))
             let w = CGFloat(mural.width) * ratio, h = CGFloat(mural.height) * ratio
             ctx.setAlpha(opacity)
             ctx.draw(mural, in: CGRect(x: bounds.midX - w / 2, y: bounds.midY - h / 2, width: w, height: h))
             ctx.setAlpha(1)
+        }
+        switch self {
+        case .none: return
+        case .lit(let wall, let beams):
+            wall.draw(in: ctx, bounds: bounds, picture: picture, image: image, dark: dark, light: light)
+            for beam in beams {
+                guard let hex = UInt32(beam.color.dropFirst(), radix: 16) else { continue }
+                let color = RGB(hex: hex)
+                let stops = beam.curve.enumerated().map { index, alpha in
+                    (CGFloat(index) / CGFloat(beam.curve.count - 1), color.cg(alpha))
+                }
+                Gallery.ellipse(ctx, center: CGPoint(x: bounds.width * beam.x, y: bounds.height * (1 - beam.y)),
+                                rx: bounds.width * beam.rx, ry: bounds.height * beam.ry,
+                                blend: beam.blend == "screen" ? .screen : .multiply, stops: stops)
+            }
+        case .wallpaper(let url, let opacity):
+            guard let mural = try? ImageStore.cgImage(at: url, maxPixel: 6144) else { return }
+            drawMural(mural, opacity: opacity)
+        case .mural(let file, let opacity):
+            guard let root = file.hasPrefix("ts-") ? AlbumPack.directory : Bundled.url("masterpieces")?.deletingLastPathComponent(),
+                  let mural = try? ImageStore.cgImage(at: root.appendingPathComponent("Atmospheres/\(file).jpg")) else { return }
+            drawMural(mural, opacity: opacity)
             // The secondary bounce belongs to the wall. It must not cross the frame,
             // or remain on when the user changes lamps.
             if file == "travertine" && light == .vault {
