@@ -10,7 +10,7 @@
 
 ### Install and run
 
-1. Download `EnWallPaper-windows-x64.zip` from the CI artifacts or a release package supplied by the owner.
+1. Download [EnWallPaper 0.2.0 for Windows x64](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.0/EnWallPaper-windows-x64.zip).
 2. Extract it to a dedicated, empty folder you control, for example `%LOCALAPPDATA%\Programs\EnWallPaper`.
 3. Run `EnWallPaper.App.exe`. The app starts in the system tray; use the tray icon for the quick panel, or open the main window for Browse, History, Exhibition and Settings.
 4. `wallart.exe` is the optional command-line tool for adding, listing and removing user catalog works.
@@ -19,6 +19,8 @@ The build is unsigned. SmartScreen or another Windows security prompt may ask fo
 
 
 ### Updates
+
+If you are on the 0.1.3 test build, quit it and extract 0.2.0 into a new empty folder. The fixed update helper ships with 0.1.4 and later.
 
 Open **Settings → Updates** to control updates. Automatic checking and downloading is enabled by default; automatic restart-and-install is a separate switch and is off by default. **Check for updates** is always available manually, even when automatic updates are disabled.
 
@@ -44,7 +46,7 @@ The keyless feed is GitHub Releases. A Windows update release must be a stable (
 
 ### 安装和运行
 
-1. 从 CI 构建产物或主人发布的安装包下载 `EnWallPaper-windows-x64.zip`。
+1. 下载 [Windows 0.2.0 x64 便携版](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.0/EnWallPaper-windows-x64.zip)。
 2. 解压到单独的、可写的空目录，例如 `%LOCALAPPDATA%\Programs\EnWallPaper`。
 3. 运行 `EnWallPaper.App.exe`。应用会进入系统托盘；托盘图标打开快捷面板，主窗口里有浏览、历史、展厅和设置。
 4. `wallart.exe` 是可选命令行工具，用来添加、列出和移除用户目录里的作品。
@@ -53,6 +55,8 @@ The keyless feed is GitHub Releases. A Windows update release must be a stable (
 
 
 ### 更新
+
+0.1.3 测试版用户请先退出应用，再手动将 0.2.0 解压到新的空目录。0.1.4 起已包含修复后的更新助手。
 
 在 **设置 → 更新** 里控制更新。默认自动检查并下载更新；“准备好后自动重启安装”是独立开关，默认关闭。即使关闭自动更新，也随时可以手动点 **检查更新**。
 
