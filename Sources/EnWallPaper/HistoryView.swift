@@ -7,7 +7,7 @@ struct HistoryView: View {
     @EnvironmentObject var model: AppModel
     @Binding var tab: Tab
     @StateObject private var query = Box("")
-    @StateObject private var source = Box<SourceID?>(nil)
+    @StateObject private var source = Box<String?>(nil)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -54,8 +54,8 @@ struct HistoryView: View {
             if model.history.count > 8 {
                 SearchField(text: $query.value)
                 if sources.count > 1 {
-                    IndexMenu(title: L.lang == .zh ? "来源" : "Source", current: source.value.map(L.source) ?? L.t("all"),
-                              options: sources.map { ($0.0, "\(L.source($0.0))  (\($0.1))") }) { source.value = $0 }
+                    IndexMenu(title: L.lang == .zh ? "来源" : "Source", current: source.value.map(sectionTitle) ?? L.t("all"),
+                              options: sources.map { ($0.0, "\(sectionTitle($0.0))  (\($0.1))") }) { source.value = $0 }
                 }
                 if !query.value.isEmpty || source.value != nil {
                     Button(L.t("clear")) { query.value = ""; source.value = nil }.buttonStyle(QuietButtonStyle(active: true))
@@ -69,9 +69,17 @@ struct HistoryView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    private func section(_ art: Artwork) -> String {
+        SwiftAlbum.album(of: art) == nil ? art.source.rawValue : "swiftGallery"
+    }
+
+    private func sectionTitle(_ key: String) -> String {
+        SourceID(rawValue: key).map(L.source) ?? L.t("swiftGallery")
+    }
+
     /// Sources in the history, most used first.
-    var sources: [(SourceID, Int)] {
-        Dictionary(grouping: model.history, by: \.art.source).map { ($0.key, $0.value.count) }.sorted { $0.1 > $1.1 }
+    var sources: [(String, Int)] {
+        Dictionary(grouping: model.history, by: { section($0.art) }).map { ($0.key, $0.value.count) }.sorted { $0.1 > $1.1 }
     }
 
     struct Group { var title: String; var entries: [HistoryEntry] }
@@ -79,7 +87,7 @@ struct HistoryView: View {
     var groups: [Group] {
         let q = query.value.trimmingCharacters(in: .whitespaces)
         let list = model.history.filter { h in
-            (source.value == nil || h.art.source == source.value) && (q.isEmpty || AppModel.matches(h.art, q))
+            (source.value == nil || section(h.art) == source.value) && (q.isEmpty || AppModel.matches(h.art, q))
         }
         var out: [Group] = []
         for h in list {
@@ -176,7 +184,7 @@ struct HistoryCard: View {
         .contentShape(Rectangle())
         .onHover { hover.value = $0 }
         .onTapGesture(count: 2) { Task { await model.apply(art) } }
-        .onTapGesture { model.selected = art; tab = .browse }
+        .onTapGesture { model.browse(art); tab = .browse }
         .help(art.title)
         .contextMenu {
             Button(L.t("setWallpaper")) { Task { await model.apply(art) } }
@@ -189,7 +197,7 @@ struct HistoryCard: View {
 
     var byline: String {
         let who = L.lang == .zh ? art.artistZh ?? PainterNames.zh(art.artist) ?? art.artist : art.artist   // the entry may come from another source than the one open
-        return [who, L.source(art.source)].compactMap { $0 }.joined(separator: " · ")
+        return [who, SwiftAlbum.album(of: art)?.title ?? L.source(art.source)].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// "14:05" today, "11月3日 14:05" earlier.

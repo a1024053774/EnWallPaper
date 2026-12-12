@@ -35,7 +35,49 @@ enum Interval: Int, CaseIterable, Identifiable {
 @MainActor
 final class AppModel: ObservableObject {
     // Settings (persisted in UserDefaults)
-    @Published var source: SourceID = Pref.get("source", .masterpieces) { didSet { Pref.set("source", source); Task { await reload() } } }
+    @Published var source: SourceID = Pref.get("source", .masterpieces) {
+        didSet {
+            Pref.set("source", source)
+            album = nil
+            Task { await reload() }
+        }
+    }
+    @Published private(set) var album = SwiftAlbum.all.first { $0.id == UserDefaults.standard.string(forKey: "galleryAlbum") } {
+        didSet { UserDefaults.standard.set(album?.id, forKey: "galleryAlbum") }
+    }
+    var sectionTitle: String { album == nil ? L.source(source) : L.t("swiftGallery") }
+    var albumFolder: String? {
+        album.flatMap { UserDefaults.standard.string(forKey: "albumFolder." + $0.id) }
+    }
+
+    func selectAlbum(_ next: SwiftAlbum, folder: String? = nil) {
+        if let folder { UserDefaults.standard.set(folder, forKey: "albumFolder." + next.id) }
+        album = next
+        userQIDs = []
+        showMap = false
+        clearFilters()
+        selected = nil
+        items = []
+        Task { await reload() }
+    }
+
+    /// History and the current wallpaper can refer to a different album than the open strip.
+    func browse(_ art: Artwork) {
+        if let target = SwiftAlbum.album(of: art) {
+            if album?.id != target.id { selectAlbum(target) }
+            else { clearFilters() }
+        } else if album != nil {
+            source = art.source
+            clearFilters()
+            items = [art]
+        }
+        selected = art
+    }
+
+    func removeAlbumFolder(_ current: SwiftAlbum) {
+        UserDefaults.standard.removeObject(forKey: "albumFolder." + current.id)
+        selectAlbum(current)
+    }
     @Published var bingMarket: String = Pref.get("bingMarket", "zh-CN") {
         didSet {
             Pref.set("bingMarket", bingMarket)
@@ -349,7 +391,7 @@ final class AppModel: ObservableObject {
         catalogReload?.cancel()
         catalogReload = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 1_500_000_000)   // several events per write; debounce
-            guard !Task.isCancelled, let self, self.source == .masterpieces else { return }
+            guard !Task.isCancelled, let self, self.album == nil, self.source == .masterpieces else { return }
             await self.reload()
         }
     }
@@ -373,14 +415,26 @@ final class AppModel: ObservableObject {
 
     func reload() async {
         loading = true; error = nil
+        if let album {
+            let path = albumFolder
+            let list = await Task.detached {
+                album.artworks(folder: path.map { URL(fileURLWithPath: $0) })
+            }.value
+            guard self.album?.id == album.id, albumFolder == path else { return }
+            userQIDs = []
+            items = list
+            selected = list.first { $0.id == selected?.id } ?? list.first
+            loading = false
+            return
+        }
         let opts = currentOptions()
         let requested = source
         let key = ListCache.key(requested, opts)
         // Cached catalogues can be several MB; decode them off the UI actor too. Awaiting the task suspends rather
         // than blocking, so the interface stays responsive while still showing the cache long before the network answers.
         let cached = await Task.detached(priority: .userInitiated) { ListCache.load(key) }.value
-        guard requested == source, key == ListCache.key(source, currentOptions()) else { return }   // switched meanwhile
-        if items.first?.source != requested {
+        guard album == nil, requested == source, key == ListCache.key(source, currentOptions()) else { return }   // switched meanwhile
+        if items.first?.source != requested || items.first?.id.hasPrefix("ts:") == true {
             // Another source: drop the old list and its filters, and show what we fetched last time while the network catches up.
             clearFilters()
             items = cached ?? []
@@ -397,15 +451,15 @@ final class AppModel: ObservableObject {
                 return merged
             }.value
             let list = merged.0
+            guard album == nil, requested == source, key == ListCache.key(source, currentOptions()) else { return }   // switched meanwhile
             userQIDs = requested == .masterpieces ? merged.1 : []
-            guard requested == source, key == ListCache.key(source, currentOptions()) else { return }   // switched meanwhile
             if list != items { items = list } else { refilter() }   // identical cache + network data still needs the refreshed user-QID filter
             if let sel = selected, let fresh = list.first(where: { $0.id == sel.id }) { selected = fresh }
             if let cur = current, let fresh = list.first(where: { $0.id == cur.id }) { current = fresh }
             if selected.map({ s in !list.contains { $0.id == s.id } }) ?? true { selected = list.first }
             if requested == .natgeo { growNatGeoArchive() }
         } catch {
-            guard requested == source else { return }
+            guard album == nil, requested == source else { return }
             if items.isEmpty { self.error = error.localizedDescription }   // with a cached list, keep showing it
         }
         loading = false
@@ -419,7 +473,7 @@ final class AppModel: ObservableObject {
         archiveTask = Task { [weak self] in
             let added = await NatGeoArchive.shared.grow(pages: 40)
             self?.archiveTask = nil
-            if added > 0, self?.source == .natgeo { await self?.reload() }   // reload starts the next round
+            if added > 0, self?.album == nil, self?.source == .natgeo { await self?.reload() }   // reload starts the next round
         }
     }
 
@@ -487,16 +541,16 @@ final class AppModel: ObservableObject {
     func abandonTranslationClaim() { translationPassInFlight = false }
 
     func apply(_ art: Artwork) async {
+        // Applying from history need not change the album the user is browsing.
+        if SwiftAlbum.album(of: art)?.id == album?.id { selected = art }
         if busy {
             pendingApply = art      // coyote-time input: accept rapid clicks, but coalesce them to the newest target
-            selected = art
             return
         }
         let to = targets
         guard !to.isEmpty else { show(displayName(targetDisplay)); return }
         busy = true
         applyingArt = art
-        selected = art              // optimistic UI: the choice is visible immediately; failure explains itself in the toast
         defer {
             applyingArt = nil
             busy = false
@@ -736,7 +790,7 @@ final class AppModel: ObservableObject {
 
     private func tick() async {
         guard let next = nextChangeDate, Date() >= next, !busy, !targets.isEmpty else { return }
-        if source.isDaily && interval == .daily {
+        if album == nil && source.isDaily && interval == .daily {
             await reload()           // pick up the new picture of the day
             if let today = visible.first { selected = today; await apply(today) }
         } else {

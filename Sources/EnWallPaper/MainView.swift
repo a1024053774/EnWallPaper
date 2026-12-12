@@ -153,7 +153,7 @@ struct Masthead: View {
                     Text(L.t("loading")).font(Theme.serif(11.5, italic: true)).foregroundStyle(Theme.muted)
                 }
                 if let c = model.current {
-                    Button { model.selected = c; tab = .browse } label: {
+                    Button { model.browse(c); tab = .browse } label: {
                         HStack(spacing: 6) {
                             Text(L.t("onTheWall").uppercased()).font(Theme.caps(9.5)).tracking(1.4).foregroundStyle(Theme.muted)
                             Text(c.titleZh.flatMap { L.lang == .zh ? $0 : nil } ?? c.title).font(Theme.serif(12.5, italic: true)).lineLimit(1)
@@ -181,9 +181,13 @@ struct SectionBar: View {
                     ForEach(SourceGroup.allCases, id: \.self) { g in
                         HStack(spacing: 14) {
                             Text(L.t(g.rawValue).uppercased()).font(Theme.caps(9)).tracking(1.6).foregroundStyle(Theme.faint)
+                            if g == .photo, let first = SwiftAlbum.all.first {
+                                Button(L.t("swiftGallery")) { model.selectAlbum(model.album ?? first); tab = .browse }
+                                    .buttonStyle(QuietButtonStyle(active: model.album != nil && tab == .browse))
+                            }
                             ForEach(SourceID.allCases.filter { $0.group == g }) { s in
                                 Button(L.source(s)) { model.source = s; tab = .browse }
-                                    .buttonStyle(QuietButtonStyle(active: model.source == s && tab == .browse))
+                                    .buttonStyle(QuietButtonStyle(active: model.album == nil && model.source == s && tab == .browse))
                             }
                         }
                         .padding(.horizontal, 16)

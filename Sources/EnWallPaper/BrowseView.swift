@@ -7,6 +7,28 @@ struct BrowseView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header.padding(.top, 16).padding(.bottom, 12)
+            if let album = model.album {
+                HStack {
+                    Menu {
+                        ForEach(SwiftAlbum.all) { entry in
+                            Button(entry.title) { model.selectAlbum(entry) }
+                        }
+                    } label: {
+                        Text(album.title).font(Theme.serif(17, weight: .bold))
+                    }.menuStyle(.borderlessButton).accessibilityLabel(L.t("album"))
+                    Spacer()
+                    if let path = model.albumFolder {
+                        Button(L.t("removeAlbumPhotos")) { model.removeAlbumFolder(album) }
+                            .help(path)
+                    }
+                    Button(L.t("addAlbumPhotos")) {
+                        let panel = NSOpenPanel()
+                        panel.canChooseDirectories = true
+                        panel.canChooseFiles = false
+                        if panel.runModal() == .OK, let path = panel.url?.path { model.selectAlbum(album, folder: path) }
+                    }
+                }.buttonStyle(QuietButtonStyle()).padding(.bottom, 10)
+            }
             InkRule(weight: 0.7)
             if let error = model.error {
                 VStack(spacing: 12) {
@@ -54,10 +76,10 @@ struct BrowseView: View {
 
     var heading: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(L.source(model.source)).font(Theme.serif(26, weight: .bold)).fixedSize()
+            Text(model.sectionTitle).font(Theme.serif(26, weight: .bold)).fixedSize()
             HStack(spacing: 8) {
-                Paren(text: "\(model.visible.count) \(L.t(model.source.group == .art ? "works" : "pictures"))")
-                Text(L.sourceNote(model.source)).font(Theme.serif(12, italic: true)).foregroundStyle(Theme.muted).lineLimit(1)
+                Paren(text: "\(model.visible.count) \(L.t(model.album == nil && model.source.group == .art ? "works" : "pictures"))")
+                Text(model.album == nil ? L.sourceNote(model.source) : L.t("swiftNote")).font(Theme.serif(12, italic: true)).foregroundStyle(Theme.muted).lineLimit(1)
                 if model.visible.count > 1 {
                     Text(L.lang == .zh ? "← → 翻阅 · ↩ 设为壁纸" : "← → browse · ↩ set as wallpaper")
                         .font(.system(size: 10.5)).foregroundStyle(Theme.faint).lineLimit(1)
@@ -91,7 +113,7 @@ struct BrowseView: View {
             HStack(spacing: 12) {
                 modeControls
                 Rectangle().fill(Theme.hairline).frame(width: 1, height: 14)
-                if model.source == .bing {
+                if model.album == nil && model.source == .bing {
                     IndexMenu(title: L.t("region"), current: L.market(BingMarket.all.first { $0.id == model.bingMarket } ?? BingMarket.all[0]),
                               options: BingMarket.all.map { ($0.id, L.market($0)) }) { if let m = $0 { model.bingMarket = m } }
                     bingMonths
@@ -113,7 +135,7 @@ struct BrowseView: View {
                 refreshButton
             }
             HStack(spacing: 12) {
-                if model.source == .bing {
+                if model.album == nil && model.source == .bing {
                     IndexMenu(title: L.t("region"), current: L.market(BingMarket.all.first { $0.id == model.bingMarket } ?? BingMarket.all[0]),
                               options: BingMarket.all.map { ($0.id, L.market($0)) }) { if let m = $0 { model.bingMarket = m } }
                     bingMonths
@@ -297,7 +319,7 @@ struct Detail: View {
 
     var saveOrEditButton: some View {
         Group {
-            if art.source == .local {
+            if art.imageURL.isFileURL {
                 Button(L.lang == .zh ? "编辑信息" : "Edit info") { editing.value = true }
             } else {
                 Button(L.t("save")) { Task { await model.save(art) } }
@@ -335,6 +357,11 @@ struct Detail: View {
                 }
             }
             .textSelection(.enabled)
+        } else if let album = SwiftAlbum.album(of: art) {
+            let category = art.imageURL.isFileURL ? "albumLocal" : art.id.hasSuffix(":cover") ? "albumCover"
+                : art.source == .wikimedia ? "albumPhoto" : "albumArchive"
+            Text(L.t(category) + (art.title == album.title ? "" : " · " + album.title))
+                .font(Theme.serif(12.5, italic: true))
         } else {
             factFile
         }
@@ -393,7 +420,12 @@ struct Detail: View {
             }
         }()
         return HStack(spacing: 10) {
-            StylePicker.swatch(pick.style).scaleEffect(0.62).frame(width: 34, height: 24)
+            if let url = SwiftAlbum.album(of: art)?.wallSample(for: model.tone), let image = NSImage(contentsOf: url) {
+                Image(nsImage: image).resizable().scaledToFill().frame(width: 64, height: 36).clipped()
+                    .overlay(Rectangle().stroke(Theme.hairline)).accessibilityHidden(true)
+            } else {
+                StylePicker.swatch(pick.style).scaleEffect(0.62).frame(width: 34, height: 24)
+            }
             VStack(alignment: .leading, spacing: 1) {
                 Text(L.t("curatorNote").uppercased()).font(Theme.caps(8.5)).tracking(1.4).foregroundStyle(Theme.muted)
                 Text("\(L.style(pick.style)) · \(L.light(pick.lighting))").font(Theme.serif(13, weight: .semibold))

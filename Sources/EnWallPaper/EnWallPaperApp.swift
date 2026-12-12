@@ -76,12 +76,12 @@ struct MenuPanel: View {
             Color.clear.frame(maxWidth: .infinity).frame(height: 168)
                 .overlay(Thumb(url: c.thumbURL ?? c.imageURL, maxPixel: 700)).clipped()
                 .contentShape(Rectangle())
-                .onTapGesture { model.selected = c; openMain() }
+                .onTapGesture { model.browse(c); openMain() }
                 .help(L.lang == .zh ? "在窗口中查看" : "Show in window")
             VStack(alignment: .leading, spacing: 3) {
                 if let a = L.lang == .zh ? c.artistZh ?? PainterNames.zh(c.artist) ?? c.artist : c.artist { Text(a).font(.system(size: 11.5, weight: .semibold)).lineLimit(1) }
                 Text(c.titleZh.flatMap { L.lang == .zh ? $0 : nil } ?? c.title).font(Theme.serif(15, italic: true)).lineLimit(2)
-                Text([L.source(c.source), c.date].compactMap { $0 }.joined(separator: " · "))
+                Text([SwiftAlbum.album(of: c)?.title ?? L.source(c.source), c.date].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 10.5)).foregroundStyle(Theme.muted).lineLimit(1)
             }
         } else {
@@ -112,12 +112,17 @@ struct MenuPanel: View {
                         Section(L.t(g.rawValue)) {
                             ForEach(SourceID.allCases.filter { $0.group == g }) { s in
                                 Button { model.source = s } label: {
-                                    if s == model.source { Label(L.source(s), systemImage: "checkmark") } else { Text(L.source(s)) }
+                                    if model.album == nil && s == model.source { Label(L.source(s), systemImage: "checkmark") } else { Text(L.source(s)) }
                                 }
                             }
                         }
                     }
-                } label: { Text(L.source(model.source)) }
+                    Menu(L.t("swiftGallery")) {
+                        ForEach(SwiftAlbum.all) { album in
+                            Button(album.title) { model.selectAlbum(album) }
+                        }
+                    }
+                } label: { Text(model.sectionTitle) }
                 .menuStyle(.borderlessButton).fixedSize()
             }
             line(L.t("fit")) {
