@@ -83,7 +83,7 @@ struct MenuPanel: View {
             VStack(alignment: .leading, spacing: 3) {
                 if let a = L.lang == .zh ? c.artistZh ?? PainterNames.zh(c.artist) ?? c.artist : c.artist { Text(a).font(.system(size: 11.5, weight: .semibold)).lineLimit(1) }
                 Text(c.titleZh.flatMap { L.lang == .zh ? $0 : nil } ?? c.title).font(Theme.serif(15, italic: true)).lineLimit(2)
-                Text([SwiftAlbum.album(of: c)?.title ?? L.source(c.source), c.date].compactMap { $0 }.joined(separator: " · "))
+                Text([GalleryCollection.containing(c)?.title ?? L.source(c.source), c.date].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 10.5)).foregroundStyle(Theme.muted).lineLimit(1)
             }
         } else {
@@ -112,6 +112,9 @@ struct MenuPanel: View {
                 Menu {
                     ForEach(SourceGroup.allCases, id: \.self) { g in
                         Section(L.t(g.rawValue)) {
+                            ForEach(LocalSection.catalog.sections.filter { $0.group == g }) { section in
+                                Button(section.title) { model.selectAlbum(.section(section)) }
+                            }
                             ForEach(SourceID.allCases.filter { $0.group == g }) { s in
                                 Button { model.source = s } label: {
                                     if model.album == nil && s == model.source { Label(L.source(s), systemImage: "checkmark") } else { Text(L.source(s)) }
@@ -122,7 +125,7 @@ struct MenuPanel: View {
                     if !SwiftAlbum.all.isEmpty {
                         Menu(L.t("swiftGallery")) {
                             ForEach(SwiftAlbum.all) { album in
-                                Button(album.title) { model.selectAlbum(album) }
+                                Button(album.title) { model.selectAlbum(.album(album)) }
                             }
                         }
                     }

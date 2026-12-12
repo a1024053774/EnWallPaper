@@ -7,12 +7,12 @@ struct BrowseView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header.padding(.top, 16).padding(.bottom, 12)
-            if let album = model.album {
+            if let album = model.album, album.swiftAlbum != nil {
                 HStack {
                     Text(L.t("album")).font(Theme.caps(12)).foregroundStyle(Theme.muted)
                     Menu {
                         ForEach(SwiftAlbum.all) { entry in
-                            Button(entry.title) { model.selectAlbum(entry) }
+                            Button(entry.title) { model.selectAlbum(.album(entry)) }
                         }
                     } label: {
                         Text(album.title).font(Theme.serif(17, weight: .bold))
@@ -80,7 +80,7 @@ struct BrowseView: View {
             Text(model.sectionTitle).font(Theme.serif(26, weight: .bold)).fixedSize()
             HStack(spacing: 8) {
                 Paren(text: "\(model.visible.count) \(L.t(model.album == nil && model.source.group == .art ? "works" : "pictures"))")
-                Text(model.album == nil ? L.sourceNote(model.source) : L.t("swiftNote")).font(Theme.serif(12, italic: true)).foregroundStyle(Theme.muted).lineLimit(1)
+                Text(model.album == nil ? L.sourceNote(model.source) : L.t(model.album?.swiftAlbum == nil ? "customSection" : "swiftNote")).font(Theme.serif(12, italic: true)).foregroundStyle(Theme.muted).lineLimit(1)
                 if model.visible.count > 1 {
                     Text(L.lang == .zh ? "← → 翻阅 · ↩ 设为壁纸" : "← → browse · ↩ set as wallpaper")
                         .font(.system(size: 10.5)).foregroundStyle(Theme.faint).lineLimit(1)
@@ -421,7 +421,7 @@ struct Detail: View {
             }
         }()
         return HStack(spacing: 10) {
-            if let url = SwiftAlbum.album(of: art)?.wallSample(for: model.tone), let image = NSImage(contentsOf: url) {
+            if let url = LocalSection.section(of: art)?.wallSample(for: model.tone) ?? SwiftAlbum.album(of: art)?.wallSample(for: model.tone), let image = NSImage(contentsOf: url) {
                 Image(nsImage: image).resizable().scaledToFill().frame(width: 64, height: 36).clipped()
                     .overlay(Rectangle().stroke(Theme.hairline)).accessibilityHidden(true)
             } else {

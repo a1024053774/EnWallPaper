@@ -32,6 +32,29 @@ enum Interval: Int, CaseIterable, Identifiable {
     var key: String { ["off", "every15m", "every1h", "every3h", "every6h", "daily"][Self.allCases.firstIndex(of: self)!] }
 }
 
+enum GalleryCollection: Sendable {
+    case album(SwiftAlbum)
+    case section(LocalSection)
+
+    var swiftAlbum: SwiftAlbum? { if case let .album(a) = self { return a }; return nil }
+    var id: String { switch self { case .album(let a): a.id; case .section(let s): s.id } }
+    var title: String { switch self { case .album(let a): a.title; case .section(let s): s.title } }
+
+    static func find(_ id: String?) -> Self? {
+        guard let id else { return nil }
+        if id.hasPrefix("section:") { return LocalSection.catalog.sections.first { $0.id == id }.map(Self.section) }
+        return SwiftAlbum.all.first { $0.id == id }.map(Self.album)
+    }
+
+    static func containing(_ art: Artwork) -> Self? {
+        LocalSection.section(of: art).map(Self.section) ?? SwiftAlbum.album(of: art).map(Self.album)
+    }
+
+    func artworks(folder: URL?) -> [Artwork] {
+        switch self { case .album(let a): a.artworks(folder: folder); case .section(let s): s.artworks() }
+    }
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     // Settings (persisted in UserDefaults)
@@ -42,15 +65,15 @@ final class AppModel: ObservableObject {
             Task { await reload() }
         }
     }
-    @Published private(set) var album = SwiftAlbum.all.first { $0.id == UserDefaults.standard.string(forKey: "galleryAlbum") } {
+    @Published private(set) var album = GalleryCollection.find(UserDefaults.standard.string(forKey: "galleryAlbum")) {
         didSet { UserDefaults.standard.set(album?.id, forKey: "galleryAlbum") }
     }
-    var sectionTitle: String { album == nil ? L.source(source) : L.t("swiftGallery") }
+    var sectionTitle: String { album.map { $0.swiftAlbum == nil ? $0.title : L.t("swiftGallery") } ?? L.source(source) }
     var albumFolder: String? {
         album.flatMap { UserDefaults.standard.string(forKey: "albumFolder." + $0.id) }
     }
 
-    func selectAlbum(_ next: SwiftAlbum, folder: String? = nil) {
+    func selectAlbum(_ next: GalleryCollection, folder: String? = nil) {
         if let folder { UserDefaults.standard.set(folder, forKey: "albumFolder." + next.id) }
         album = next
         userQIDs = []
@@ -63,7 +86,7 @@ final class AppModel: ObservableObject {
 
     /// History and the current wallpaper can refer to a different album than the open strip.
     func browse(_ art: Artwork) {
-        if let target = SwiftAlbum.album(of: art) {
+        if let target = GalleryCollection.containing(art) {
             if album?.id != target.id { selectAlbum(target) }
             else { clearFilters() }
         } else if album != nil {
@@ -74,7 +97,7 @@ final class AppModel: ObservableObject {
         selected = art
     }
 
-    func removeAlbumFolder(_ current: SwiftAlbum) {
+    func removeAlbumFolder(_ current: GalleryCollection) {
         UserDefaults.standard.removeObject(forKey: "albumFolder." + current.id)
         selectAlbum(current)
     }
@@ -434,7 +457,7 @@ final class AppModel: ObservableObject {
         // than blocking, so the interface stays responsive while still showing the cache long before the network answers.
         let cached = await Task.detached(priority: .userInitiated) { ListCache.load(key) }.value
         guard album == nil, requested == source, key == ListCache.key(source, currentOptions()) else { return }   // switched meanwhile
-        if items.first?.source != requested || items.first?.id.hasPrefix("ts:") == true {
+        if items.first?.source != requested || items.first.map({ GalleryCollection.containing($0) != nil }) == true {
             // Another source: drop the old list and its filters, and show what we fetched last time while the network catches up.
             clearFilters()
             items = cached ?? []
@@ -542,7 +565,7 @@ final class AppModel: ObservableObject {
 
     func apply(_ art: Artwork) async {
         // Applying from history need not change the album the user is browsing.
-        if SwiftAlbum.album(of: art)?.id == album?.id { selected = art }
+        if GalleryCollection.containing(art)?.id == album?.id { selected = art }
         if busy {
             pendingApply = art      // coyote-time input: accept rapid clicks, but coalesce them to the newest target
             return
@@ -581,6 +604,7 @@ final class AppModel: ObservableObject {
     private func hang(_ art: Artwork, on screens: Set<String>) async throws -> ApplyResult {
         var o = ApplyOptions()
         o.fit = fit; o.position = labelPosition; o.language = effectiveLabelLanguage; o.scale = artScale
+        o.customLight = lighting == .auto
         o.finish = finish == .recommended && wall(for: tone) != nil ? .original : finish
         (o.style, o.lighting) = hanging(for: art)
         let r = try await Wallpaper.apply(art, options: o, to: screens)

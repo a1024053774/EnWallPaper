@@ -8,11 +8,16 @@ struct ExtensionsView: View {
     @StateObject private var choice = Box<String?>(nil)
     @StateObject private var failed = Box(false)
 
+    @StateObject private var folderError = Box(false)
+    @StateObject private var copied = Box(false)
+    private let skill = URL(string: "https://github.com/a1024053774/EnWallPaper/blob/main/skills/enwallpaper-section/SKILL.md")!
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text(L.t("extensions")).font(Theme.serif(26, weight: .bold))
                 DoubleRule()
+                Text(L.t("packClass")).font(Theme.serif(20, weight: .bold))
                 HStack(alignment: .top, spacing: 30) {
                     VStack(alignment: .leading, spacing: 16) {
                         Text(L.t("albumEdition")).font(Theme.serif(16, italic: true))
@@ -30,7 +35,7 @@ struct ExtensionsView: View {
                                 }
                             }
                             Button(L.t("packBrowse")) {
-                                model.selectAlbum(selected)
+                                model.selectAlbum(.album(selected))
                                 tab = .browse
                             }.buttonStyle(InkButtonStyle())
                         } else {
@@ -50,6 +55,42 @@ struct ExtensionsView: View {
                         Link(L.t("packSources"), destination: URL(string: "https://a1024053774.github.io/EnWallPaper/extensions.html")!)
                     }.frame(width: 340)
                 }.padding(.vertical, 14)
+                DoubleRule()
+                Text(L.t("toolClass")).font(Theme.serif(20, weight: .bold))
+                HStack(alignment: .top, spacing: 30) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text(L.t("studio")).font(Theme.serif(34, weight: .bold))
+                        Text(L.t("studioIntro")).font(Theme.serif(17)).lineSpacing(5)
+                        ForEach(LocalSection.catalog.sections) { section in
+                            Button(section.title + "  ·  " + String(section.works.count)) {
+                                model.selectAlbum(.section(section))
+                                tab = .browse
+                            }.buttonStyle(QuietButtonStyle(active: true))
+                        }
+                    }
+                    Spacer()
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(L.t("studioGuide")).font(Theme.serif(14)).lineSpacing(4)
+                        Button(L.t(copied.value ? "copiedStudio" : "copyStudio")) {
+                            NSPasteboard.general.clearContents()
+                            copied.value = NSPasteboard.general.setString(L.t("studioPrompt") + "\n" + skill.absoluteString
+                                + "\n" + LocalSection.directory.path, forType: .string)
+                        }.buttonStyle(InkButtonStyle())
+                        Button(L.t("openStudio")) {
+                            do {
+                                try FileManager.default.createDirectory(at: LocalSection.directory, withIntermediateDirectories: true)
+                                folderError.value = !NSWorkspace.shared.open(LocalSection.directory)
+                            } catch { folderError.value = true }
+                        }.buttonStyle(QuietButtonStyle(active: true))
+                        Link(L.t("studioDocs"), destination: skill)
+                        if folderError.value || !LocalSection.catalog.rejected.isEmpty {
+                            Text(L.t("studioError")).foregroundStyle(Theme.muted)
+                            ForEach(LocalSection.catalog.rejected, id: \.self) { name in
+                                Text(L.t("studioSkipped") + " · " + name)
+                            }
+                        }
+                    }.frame(width: 340)
+                }
                 InkRule(weight: 0.7)
             }.padding(.vertical, 16)
         }

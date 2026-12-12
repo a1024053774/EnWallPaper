@@ -124,6 +124,10 @@ extension Curator {
 
     /// Use the artwork's own edition first, then the usual artist and period rules.
     public static func recommend(_ a: Artwork, tone: WallTone) -> Pick {
+        if let section = LocalSection.section(of: a) {
+            let scene = section.scene(tone)
+            return Pick(style: scene.style, lighting: scene.light, basis: section.title)
+        }
         if let scene = hanging(a, tone: tone) {
             return Pick(style: scene.style, lighting: scene.lighting, basis: a.title)
         }
