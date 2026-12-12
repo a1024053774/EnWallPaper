@@ -250,7 +250,8 @@ public static class GalleryRenderer
 
     private static void DrawMural(SKCanvas canvas, RectD bounds, string muralName, double opacity)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Resources", "Atmospheres", muralName + ".jpg");
+        var root = muralName.StartsWith("ts-", StringComparison.Ordinal) ? AlbumPack.Root : Path.Combine(AppContext.BaseDirectory, "Resources");
+        var path = Path.Combine(root, "Atmospheres", muralName + ".jpg");
         if (!File.Exists(path)) return;
         using var mural = SKBitmap.Decode(path);
         if (mural == null) return;

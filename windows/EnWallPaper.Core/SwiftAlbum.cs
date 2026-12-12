@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace EnWallPaper.Core;
 
 internal sealed record SwiftAlbum(string Id, string Title, GalleryStyle Day, GalleryStyle Night,
@@ -7,8 +5,7 @@ internal sealed record SwiftAlbum(string Id, string Title, GalleryStyle Day, Gal
 {
     internal sealed record Photo(string Id, string Title, string Credit, Uri Image, Uri Thumb, Uri Page);
 
-    internal static IReadOnlyList<SwiftAlbum> All { get; } = JsonSerializer.Deserialize<SwiftAlbum[]>(
-        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Resources", "albums.json")), AppPaths.JsonOptions)!;
+    internal static IReadOnlyList<SwiftAlbum> All => AlbumPack.Albums;
 
     // Local additions and online photographs keep the same exhibition when revisited from history.
     internal static SwiftAlbum? For(Artwork art) => art.Id.StartsWith("ts:", StringComparison.Ordinal)

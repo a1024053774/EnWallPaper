@@ -36,12 +36,15 @@ public sealed partial class MainWindow : Window
     }
 
 
+    internal void BrowseAlbums() => Nav.SelectedItem = BrowseItem;
+
     public void ApplyLanguage(bool reload = true)
     {
         L10n.Chinese = Controller.Settings.ChineseInterface;
         BrowseItem.Content = L10n.T("browse");
         ExhibitionItem.Content = L10n.T("exhibition");
         HistoryItem.Content = L10n.T("history");
+        ExtensionsItem.Content = L10n.T("extensions");
         SettingsItem.Content = L10n.T("settings");
         if (!reload) return;
         var tag = (Nav.SelectedItem as NavigationViewItem)?.Tag as string ?? "browse";
@@ -49,6 +52,7 @@ public sealed partial class MainWindow : Window
         {
             "exhibition" => typeof(ExhibitionPage),
             "history" => typeof(HistoryPage),
+            "extensions" => typeof(ExtensionsPage),
             "settings" => typeof(SettingsPage),
             _ => typeof(BrowsePage),
         };
@@ -62,6 +66,7 @@ public sealed partial class MainWindow : Window
         {
             "exhibition" => typeof(ExhibitionPage),
             "history" => typeof(HistoryPage),
+            "extensions" => typeof(ExtensionsPage),
             "settings" => typeof(SettingsPage),
             _ => typeof(BrowsePage),
         };
