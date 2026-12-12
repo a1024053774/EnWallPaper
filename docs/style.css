@@ -55,7 +55,33 @@ button { font: inherit; color: inherit; }
 .feature, .section-head { border-top: 4px solid; position: relative; }
 .feature::before, .section-head::before { content: ""; position: absolute; inset: 3px 0 auto; border-top: 1px solid; }
 .feature { padding-top: calc(7px + 2cqw); display: grid; grid-template-columns: minmax(0, 2.7fr) minmax(285px,1fr); gap: 2.4cqw; }
-.feature video { width: 100%; height: auto; background: var(--raised); display: block; border: 1px solid var(--hairline); }
+.feature video { width: 100%; height: auto; background: var(--raised); display: block; }
+.reel:fullscreen { background: var(--paper); display: flex; flex-direction: column; justify-content: center; }
+.reel:fullscreen video { min-height: 0; object-fit: contain; }
+.reel:fullscreen .transport { padding-inline: 3vw; }
+.reel video:not([controls]) { cursor: pointer; }
+.transport:not([hidden]) {
+  display: flex; align-items: center; flex-wrap: wrap; column-gap: clamp(8px,1.6cqw,32px);
+  border-bottom: 1px solid var(--hairline); padding-bottom: 4px; font: 600 clamp(13px,1.2cqw,18px) var(--serif);
+}
+.transport button:not([hidden]) {
+  display: flex; gap: .4em; align-items: center; min-height: 44px; padding: 0; background: none; border: 0; cursor: pointer;
+}
+.transport svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-width: 2; }
+.transport .playback { min-width: 4em; }
+.transport .playback svg { fill: currentColor; }
+.transport .sound { min-width: 4em; }
+.transport [aria-pressed=true] { color: var(--stamp); text-decoration: underline; text-underline-offset: .4em; }
+.transport .fullscreen { justify-content: center; width: 28px; }
+.timing { margin-left: auto; font: 400 1em var(--system); color: var(--muted); font-variant-numeric: tabular-nums; }
+.transport input {
+  --played: 0%;
+  appearance: none; width: 100%; margin: 0; height: 26px; cursor: pointer;
+  background: linear-gradient(to right, var(--stamp) var(--played), var(--hairline) var(--played)) center / 100% 3px no-repeat;
+}
+.transport input::-webkit-slider-thumb { appearance: none; background: var(--stamp); width: 11px; height: 11px; border-radius: 50%; }
+.transport input::-moz-range-thumb { background: var(--stamp); width: 11px; height: 11px; border: 0; border-radius: 50%; }
+@media (forced-colors: active) { .transport input { appearance: auto; } }
 .feature figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; padding-top: 7px; font-size: 14px; }
 .feature figcaption a { flex: none; }
 .wrap summary { cursor: pointer; }
