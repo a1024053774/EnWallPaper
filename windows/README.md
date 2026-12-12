@@ -2,6 +2,8 @@
 
 ## English
 
+**Source preview, after 0.2.1.** Choose Settings → Sources → Taylor Swift and select an album. Browse can switch between original and re-recorded albums. Each album can have one photo folder. Unlinking preserves your files. Cover art, archive photographs and live shots load online.
+
 In 0.2.1, select Gallery Matte and a wall finish. Try the ten day and night scenes, extend the edges of your own photographs or pair silk damask and travertine with the gallery lights.
 
 ### System requirements
@@ -39,6 +41,8 @@ The keyless feed is GitHub Releases. A Windows update release must be a stable (
 - Very high-resolution scans are limited by decoder memory and the same 300-megapixel guard used by the catalog loader.
 
 ## 中文
+
+**源码预览，0.2.1 正式包尚未包含。** 在「设置 → 来源 → Taylor Swift」选择专辑，浏览页也能直接切换。原版与重录版分别布展，每张专辑可单独关联一个补图文件夹，解除关联保留原文件。封面、档案照和演出照按需在线读取。
 
 0.2.1 在画廊装裱下新增墙面效果。十幅名画各有日夜搭配。选「晕染」延伸其他照片的边缘，或试试织锦花墙和拱廊石壁。
 

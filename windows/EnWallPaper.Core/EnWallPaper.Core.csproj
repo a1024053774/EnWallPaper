@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <Content Include="..\..\Sources\WallCore\Resources\Atmospheres\*.jpg" Link="Resources\Atmospheres\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\Sources\WallCore\Resources\albums.json" Link="Resources\albums.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\..\Sources\WallCore\Resources\masterpieces.json" Link="Resources\masterpieces.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

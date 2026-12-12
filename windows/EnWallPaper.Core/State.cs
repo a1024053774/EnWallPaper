@@ -52,6 +52,10 @@ internal enum WallFinish { Recommended, Bleed, Damask, Travertine, Original }
 public sealed record AppSettings
 {
     public SourceID Source { get; init; } = SourceID.Masterpieces;
+    [System.Text.Json.Serialization.JsonInclude]
+    internal string? Album { get; init; }
+    [System.Text.Json.Serialization.JsonInclude]
+    internal Dictionary<string, string> AlbumFolders { get; init; } = new();
     public FitMode Fit { get; init; } = FitMode.Matte;
     public GalleryStyle? LightWall { get; init; }
     public GalleryStyle? DarkWall { get; init; }
@@ -202,6 +206,9 @@ public static class SourceRuntime
 
     public static async Task<IReadOnlyList<Artwork>> LoadCachedThenRefreshAsync(AppSettings settings, CancellationToken cancellationToken = default)
     {
+        if (settings.Album is { } id)
+            return await Task.Run(() => SwiftAlbum.All.Single(a => a.Id == id)
+                .Artworks(settings.AlbumFolders.GetValueOrDefault(id)), cancellationToken);
         var key = ListCache.Key(settings.Source, Options(settings));
         // Cached catalogues can be several megabytes. Decode them and the replacement catalogue away from the UI
         // thread; awaiting still yields cache-first behaviour rather than blocking the first frame.

@@ -28,6 +28,10 @@ public sealed partial class BrowsePage : Page
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
         _controller.ArtworksChanged += ControllerArtworksChanged;
+        AlbumBox.Header = L10n.T("album");
+        AlbumBox.Items.Clear();
+        foreach (var album in SwiftAlbum.All)
+            AlbumBox.Items.Add(new ComboBoxItem { Content = album.Title, Tag = album.Id });
         SearchBox.PlaceholderText = L10n.T("searchArtistsAndWorks");
         GenreBox.Header = L10n.T("genre"); MovementBox.Header = L10n.T("movement"); ArtistBox.Header = L10n.T("artist"); CenturyBox.Header = L10n.T("era"); CountryBox.Header = L10n.T("country");
         ApplyButton.Content = L10n.T("setWallpaper");
@@ -58,6 +62,17 @@ public sealed partial class BrowsePage : Page
         base.OnNavigatedFrom(e);
     }
 
+    private async void AlbumChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_ready || _controller == null || AlbumBox.SelectedItem is not ComboBoxItem { Tag: string album } ||
+            _controller.Settings.Album == null || _controller.Settings.Album == album) return;
+        await _controller.ChangeSettingsAsync(_controller.Settings with { Album = album }, reloadSource: true);
+        SearchBox.Text = "";
+        _all = [];
+        ApplyFilters();
+        await _controller.EnsureArtworksAsync();
+    }
+
     private void ControllerArtworksChanged()
     {
         DispatcherQueue.TryEnqueue(() =>
@@ -85,6 +100,11 @@ public sealed partial class BrowsePage : Page
         Fill(ArtistBox, _all.Select(a => a.ArtistZh ?? a.Artist), L10n.T("allPainters"));
         Fill(CenturyBox, _all.Select(Century), L10n.T("allCenturies"));
         Fill(CountryBox, _all.SelectMany(Countries.Of).Distinct().Select(id => Countries.Label(id, L10n.Chinese)), L10n.T("map.all"));
+        var album = _controller?.Settings.Album;
+        AlbumBox.Visibility = album == null ? Visibility.Collapsed : Visibility.Visible;
+        AlbumBox.SelectedItem = AlbumBox.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, album));
+        foreach (var box in new[] { GenreBox, MovementBox, ArtistBox, CenturyBox, CountryBox })
+            box.Visibility = album == null ? Visibility.Visible : Visibility.Collapsed;
         var hasUserWorks = _controller?.Settings.Source == SourceID.Masterpieces && _controller.UserQids.Count > 0;
         if (!hasUserWorks) UserOnlyButton.IsChecked = false;
         UserOnlyButton.Visibility = hasUserWorks ? Visibility.Visible : Visibility.Collapsed;
@@ -160,7 +180,7 @@ public sealed partial class BrowsePage : Page
         HeroTitle.Text = item?.Title ?? (L10n.T("noResult"));
         HeroMeta.Text = item?.Meta ?? "";
         HeroSummary.Text = item?.Summary ?? "";
-        EditNoteButton.Visibility = item?.Art.Source == SourceID.Local ? Visibility.Visible : Visibility.Collapsed;
+        EditNoteButton.Visibility = item?.Art.ImageUrl.IsFile == true ? Visibility.Visible : Visibility.Collapsed;
         RemoveUserButton.Visibility = item != null && _controller != null && item.Art.Source == SourceID.Masterpieces && _controller.UserQids.Contains(WallpaperController.QidOf(item.Art)) ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -184,7 +204,7 @@ public sealed partial class BrowsePage : Page
 
     private async void EditNoteClicked(object sender, RoutedEventArgs e)
     {
-        if (ItemsList.SelectedItem is not ArtworkItem item || item.Art.Source != SourceID.Local || _controller == null) return;
+        if (ItemsList.SelectedItem is not ArtworkItem item || !item.Art.ImageUrl.IsFile || _controller == null) return;
         var note = LocalNotes.For(item.Art);
         var artist = new TextBox { Header = L10n.T("artist"), Text = note.Artist };
         var title = new TextBox { Header = L10n.T("title"), Text = note.Title };
