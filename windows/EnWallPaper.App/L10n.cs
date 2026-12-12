@@ -14,6 +14,7 @@ public static class L10n
         ["art"] = ("艺术", "Art"),
         ["extensions"] = ("扩展", "Extensions"),
         ["packEdition"] = ("专辑影廊 · 16 张专辑，17 面原创展墙", "Album gallery · 16 albums, 17 original walls"),
+        ["unavailableSection"] = ("栏目不可用，请选择其他来源", "Section unavailable. Choose another source."),
         ["packClass"] = ("壁纸包插件", "Wallpaper packs"),
         ["toolClass"] = ("功能插件", "Feature plugins"),
         ["studio"] = ("栏目编辑室", "Section studio"),

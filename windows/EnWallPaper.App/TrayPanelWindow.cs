@@ -86,8 +86,10 @@ public sealed class TrayPanelWindow : Window
         var sources = Enum.GetValues<SourceID>().Cast<object>().ToList();
         sources.InsertRange(0, LocalSection.Catalog.Sections);
         if (SwiftAlbum.All.Count > 0) sources.Add(L10n.T("swiftGallery"));
-        stack.Children.Add(MakeEnumCombo(L10n.T("sources"), sources.ToArray(),
-            _controller.Settings.Album == null ? _controller.Settings.Source : (object?)LocalSection.Find(_controller.Settings.Album) ?? L10n.T("swiftGallery"),
+        var albumId = _controller.Settings.Album;
+        object? selection = albumId == null ? _controller.Settings.Source :
+            albumId.StartsWith("section:", StringComparison.Ordinal) ? LocalSection.Find(albumId) : L10n.T("swiftGallery");
+        stack.Children.Add(MakeEnumCombo(L10n.T("sources"), sources.ToArray(), selection,
             v => Change(s => v is SourceID source ? s with { Source = source, Album = null }
                 : s with { Source = SourceID.Local, Album = v is LocalSection section ? section.Id : SwiftAlbum.All[0].Id }, true)));
         stack.Children.Add(MakeEnumCombo(L10n.T("display"), Enum.GetValues<FitMode>(), _controller.Settings.Fit, v => Change(s => s with { Fit = (FitMode)v })));
@@ -187,9 +189,10 @@ public sealed class TrayPanelWindow : Window
         return box;
     }
 
-    private ComboBox MakeEnumCombo(string label, Array values, object selected, Func<object, Task> changed)
+    private ComboBox MakeEnumCombo(string label, Array values, object? selected, Func<object, Task> changed)
     {
         var box = new ComboBox { Header = label, HorizontalAlignment = HorizontalAlignment.Stretch };
+        if (selected == null) box.PlaceholderText = L10n.T("unavailableSection");
         foreach (var value in values) box.Items.Add(new ComboBoxItem { Content = value is SourceID id ? L10n.Source(id) : value.ToString(), Tag = value });
         box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, selected));
         box.SelectionChanged += async (_, _) =>

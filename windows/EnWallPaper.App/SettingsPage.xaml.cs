@@ -44,7 +44,10 @@ public sealed partial class SettingsPage : Page
         var s = _controller.Settings;
         SelectTag(UiLanguageCombo, s.ChineseInterface);
         SelectTag(CaptionLanguageCombo, s.CaptionLanguage);
-        SelectTag(SourceCombo, s.Album == null ? s.Source : LocalSection.Find(s.Album)?.Id ?? "swiftGallery");
+        SourceCombo.PlaceholderText = L10n.T("unavailableSection");
+        if (s.Album?.StartsWith("section:", StringComparison.Ordinal) == true)
+            SourceCombo.SelectedItem = SourceCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, s.Album));
+        else SelectTag(SourceCombo, s.Album == null ? s.Source : "swiftGallery");
         SelectTag(AlbumCombo, s.Album);
         SelectTag(BingMarketCombo, s.BingMarket);
         FillBingMonths(s.BingMarket, s.BingMonth);

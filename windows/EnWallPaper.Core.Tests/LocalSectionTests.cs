@@ -40,7 +40,7 @@ public class LocalSectionTests
             Assert.Equal(Lighting.Skylight, section.Day.Light);
             Assert.Equal(WallFinish.Bleed, section.Day.Finish);
             Assert.Equal(section.Works[0].ImageUrl.LocalPath, section.Night.Wallpaper);
-            using var art = ImageStore.DecodeSrgb(section.Works[1].ImageUrl.LocalPath);
+            using var art = ColorManagement.DecodeSrgb(section.Works[1].ImageUrl.LocalPath);
             SKBitmap Render(LocalSection.Scene scene) => Composer.Render(art, new CanvasSpec(new SizeD(1000, 600), 1),
                 new ApplyOptions { Fit = FitMode.Matte, Style = scene.Style, Lighting = scene.Light, Position = CaptionPosition.Off,
                     Hanging = new Curator.Hanging(scene.Style, scene.Light, null, scene.Opacity, scene) });

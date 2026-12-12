@@ -78,7 +78,7 @@ internal sealed record LocalSection(string Id, string Title, SourceGroup Group, 
 
         string Image(string name)
         {
-            if (!Regex.IsMatch(name ?? "", @"\A[a-z0-9]+\.(jpg|jpeg|png)\z")) throw new InvalidDataException();
+            if (name == null || !Regex.IsMatch(name, @"\A[a-z0-9]+\.(jpg|jpeg|png)\z")) throw new InvalidDataException();
             var path = Path.Combine(folder.FullName, name);
             if ((File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
                 throw new InvalidDataException();
