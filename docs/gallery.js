@@ -1,14 +1,19 @@
+import { setupDesk } from './desk.js';
+
 const gallery = document.querySelector('.gallery');
 const track = gallery.querySelector('.track');
 const slides = [...track.children];
 const markers = gallery.querySelector('.miniatures');
 const status = gallery.querySelector('[role=status]');
+const previewSlide = setupDesk(slides);
 let pending, previous, current;
 
 const buttons = slides.map((slide) => {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = slide.classList[1];
+  const thumb = slide.querySelector('img').cloneNode();
+  thumb.alt = '';
+  button.append(thumb);
   button.setAttribute('aria-label', '查看' + slide.querySelector('h2').textContent);
   button.addEventListener('click', () => go(slide));
   markers.append(button);
@@ -18,7 +23,9 @@ const buttons = slides.map((slide) => {
 function highlight(slide) {
   if (slide === current) return;
   current = slide;
-  gallery.style.setProperty('--sky', getComputedStyle(slide).getPropertyValue('--sky'));
+  previewSlide(slide);
+  for (const item of slides) item.inert = item !== slide;
+  gallery.dataset.tone = slide.dataset.tone;
   buttons.forEach((button, i) => {
     if (slide === slides[i]) button.setAttribute('aria-current', 'true');
     else button.removeAttribute('aria-current');
@@ -82,7 +89,7 @@ document.addEventListener('keydown', event => {
   step(event.key === 'ArrowRight' ? 1 : -1);
 });
 settle();
-gallery.querySelectorAll('.arrows, .selectors').forEach(group => { group.hidden = false; });
+gallery.querySelector('.controls').hidden = false;
 
 // Give each description time to be read. Stop advancing after interaction, and
 // never start a timer off screen, in a background tab or with reduced motion.
@@ -95,13 +102,13 @@ function schedule() {
   clearTimeout(timer);
   playback.hidden = reduce.matches;
   playback.setAttribute('aria-label', playing ? '暂停轮播' : '播放轮播');
-  playback.dataset.playing = String(playing);
+  playback.querySelector('use').setAttribute('href', playing ? '#pause' : '#play');
   status.setAttribute('aria-live', playing ? 'off' : 'polite');
   if (playing && visible && !document.hidden) {
     timer = setTimeout(() => {
       step(1);
       schedule();
-    }, 4800);
+    }, 8500);
   }
 }
 function pause(event) {
