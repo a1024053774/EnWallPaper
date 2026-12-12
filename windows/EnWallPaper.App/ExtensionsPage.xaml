@@ -8,6 +8,7 @@
             <TextBlock x:Name="Edition" FontSize="16" TextWrapping="Wrap" />
             <TextBlock x:Name="Artist" FontFamily="Georgia" FontSize="50" FontWeight="Bold" TextWrapping="Wrap" />
             <TextBlock x:Name="Intro" FontSize="17" TextWrapping="Wrap" />
+            <ComboBox x:Name="AlbumBox" MinWidth="320" Visibility="Collapsed" />
             <Button x:Name="ActionButton" Style="{StaticResource AccentButtonStyle}" Click="OpenPack" />
             <ProgressBar x:Name="Progress" IsIndeterminate="True" Visibility="Collapsed" />
             <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Visibility="Collapsed" />
