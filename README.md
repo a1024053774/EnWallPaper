@@ -2,9 +2,11 @@
 
 把艺术画作与每日摄影挂上桌面，配上展墙、灯光和美术馆展签。支持 macOS 和 Windows。
 
-[下载 macOS 0.2.0](https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.0/EnWallPaper-0.2.0.zip) · [下载 Windows 0.2.0 x64 便携版](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.0/EnWallPaper-windows-x64.zip) · [产品页与演示](https://a1024053774.github.io/EnWallPaper/) · [Windows 功能与限制](windows/README.md)
+[下载 macOS 0.2.1](https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.1/EnWallPaper-0.2.1.zip) · [下载 Windows 0.2.1 x64 便携版](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.1/EnWallPaper-windows-x64.zip) · [产品页与演示](https://a1024053774.github.io/EnWallPaper/) · [Windows 功能与限制](windows/README.md)
 
-**0.2.0 新增**　《星夜》等七幅名画各有一套浅色和一套深色展墙。选择名画全集里的作品，将展墙与灯光交给应用搭配，就能看到对应的墙纹、画框和布光。
+**0.2.1 新增**　选择「画廊装裱 → 墙面效果」。按作品推荐时，十幅名画各有日夜展墙。试试莫奈《睡莲》的水面、罂粟花田的树线和梵高夜间咖啡座的街灯。选「晕染」也可以让其他照片的边缘延展到墙上。
+
+「织锦花墙」取材于[加德纳博物馆拉斐尔厅](https://www.gardnermuseum.org/experience/rooms/raphael-room)，自动搭配暖色画灯。「拱廊石壁」借鉴[金贝尔美术馆](https://kimbellart.org/content/kahn-building-detail)的石灰华与反射天光。仍可手动选择原墙面、斜射天窗等组合。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-dark.jpg">
@@ -101,7 +103,7 @@
 
 - 名画全集里有一部分近现代画家（如毕加索、达利、马格利特）的作品，在部分国家和地区仍受版权保护。维基共享资源只收录它认为在美国及来源国可自由使用的文件，但各地法律不同，请按你所在地的规定使用。
 - 博物馆、Bing、国家地理等名称和商标归各自所有者，本项目与它们没有关联，也未获得它们的认可。
-- 产品页（`docs/`）上的桌面样张是 App 用公有领域画作渲染的：莫奈《日出·印象》（维基共享资源）、老卢卡斯·克拉纳赫《帕里斯的评判》（大都会艺术博物馆，CC0）、梵高《星夜》《盛开的杏花》、葛饰北斋《神奈川冲浪里》、维米尔《戴珍珠耳环的少女》、弗里德里希《雾海上的旅人》和克里姆特《吻》（维基共享资源）。首屏展示这七幅名画在 0.2.0 中的日夜展墙（App 仅内置自绘墙纹，不打包画作），第二屏短片以 macOS 界面截图和 App 渲染样张制作，配以原创音乐与操作动画。桌面试挂用 App 渲染的画框和墙面模拟不同灯光。
+- 产品页（`docs/`）上的桌面样张是 App 用公有领域画作渲染的：莫奈《日出·印象》（维基共享资源）、老卢卡斯·克拉纳赫《帕里斯的评判》（大都会艺术博物馆，CC0）、梵高《星夜》《盛开的杏花》、葛饰北斋《神奈川冲浪里》、维米尔《戴珍珠耳环的少女》、弗里德里希《雾海上的旅人》和克里姆特《吻》（维基共享资源）。首屏展示七幅名画的日夜展墙（App 仅内置自绘墙纹，不打包画作），第二屏短片以 macOS 界面截图和 App 渲染样张制作，配以原创音乐与操作动画。试挂另收录莫奈《睡莲》《罂粟花田》和梵高《夜晚露天咖啡座》（维基共享资源）。推荐搭配为 App 渲染，手动调整为网页模拟。
 - 如果你是某件作品的权利人并认为它不应出现在这里，请[提交 issue](https://github.com/a1024053774/EnWallPaper/issues)，会尽快从目录中移除。
 
 ## 安装与更新
@@ -124,7 +126,7 @@ scripts/build-app.sh --install           # 同时复制到 /Applications
 scripts/build-app.sh --public            # 发布用：不带本机私有来源，并打包成 build/EnWallPaper-<版本>.zip
 ```
 
-发布 Release 时 tag 用 `v<版本>`（如 `v0.2.0`），上传脚本生成的 `EnWallPaper-<版本>.zip`；App 的更新检查同时依赖这套命名和 zip 里的通用二进制。
+发布 Release 时 tag 用 `v<版本>`（如 `v0.2.1`），上传脚本生成的 `EnWallPaper-<版本>.zip`；App 的更新检查同时依赖这套命名和 zip 里的通用二进制。
 
 ### 本机私有来源
 
