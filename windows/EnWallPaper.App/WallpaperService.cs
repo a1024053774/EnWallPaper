@@ -216,6 +216,11 @@ public sealed class WallpaperController
                 _ => fixedWall is null ? scene?.Lighting ?? pick.Lighting : pick.Lighting,
             };
         }
+        if (scene?.Section is { } custom)
+        {
+            if (finish != WallFinish.Recommended) scene = null;
+            else if (Settings.Lighting != Lighting.Auto) scene = scene with { Section = custom with { Beams = [] } };
+        }
         var options = new ApplyOptions
         {
             Fit = Settings.Fit,

@@ -84,11 +84,14 @@ public sealed class TrayPanelWindow : Window
         _loading = true;
         if (_controller.GetDisplays().Count > 1 || _controller.Settings.TargetMonitorId != null) stack.Children.Add(MakeTargetCombo());
         var sources = Enum.GetValues<SourceID>().Cast<object>().ToList();
+        sources.InsertRange(0, LocalSection.Catalog.Sections);
         if (SwiftAlbum.All.Count > 0) sources.Add(L10n.T("swiftGallery"));
-        stack.Children.Add(MakeEnumCombo(L10n.T("sources"), sources.ToArray(),
-            _controller.Settings.Album == null ? _controller.Settings.Source : L10n.T("swiftGallery"),
+        var albumId = _controller.Settings.Album;
+        object? selection = albumId == null ? _controller.Settings.Source :
+            albumId.StartsWith("section:", StringComparison.Ordinal) ? LocalSection.Find(albumId) : L10n.T("swiftGallery");
+        stack.Children.Add(MakeEnumCombo(L10n.T("sources"), sources.ToArray(), selection,
             v => Change(s => v is SourceID source ? s with { Source = source, Album = null }
-                : s with { Source = SourceID.Local, Album = SwiftAlbum.All[0].Id }, true)));
+                : s with { Source = SourceID.Local, Album = v is LocalSection section ? section.Id : SwiftAlbum.All[0].Id }, true)));
         stack.Children.Add(MakeEnumCombo(L10n.T("display"), Enum.GetValues<FitMode>(), _controller.Settings.Fit, v => Change(s => s with { Fit = (FitMode)v })));
         stack.Children.Add(MakeWallCombo(L10n.T("wall.light"), true));
         stack.Children.Add(MakeWallCombo(L10n.T("wall.dark"), false));
@@ -186,9 +189,10 @@ public sealed class TrayPanelWindow : Window
         return box;
     }
 
-    private ComboBox MakeEnumCombo(string label, Array values, object selected, Func<object, Task> changed)
+    private ComboBox MakeEnumCombo(string label, Array values, object? selected, Func<object, Task> changed)
     {
         var box = new ComboBox { Header = label, HorizontalAlignment = HorizontalAlignment.Stretch };
+        if (selected == null) box.PlaceholderText = L10n.T("unavailableSection");
         foreach (var value in values) box.Items.Add(new ComboBoxItem { Content = value is SourceID id ? L10n.Source(id) : value.ToString(), Tag = value });
         box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, selected));
         box.SelectionChanged += async (_, _) =>

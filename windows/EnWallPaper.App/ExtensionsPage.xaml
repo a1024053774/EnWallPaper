@@ -5,6 +5,7 @@
         <StackPanel MaxWidth="880" Spacing="18" HorizontalAlignment="Stretch">
             <TextBlock x:Name="Heading" FontSize="26" FontWeight="SemiBold" />
             <Border Height="5" BorderThickness="0,2,0,1" BorderBrush="{ThemeResource TextFillColorPrimaryBrush}" />
+            <TextBlock x:Name="PackClass" FontSize="20" FontWeight="SemiBold" />
             <TextBlock x:Name="Edition" FontSize="16" TextWrapping="Wrap" />
             <TextBlock x:Name="Artist" FontFamily="Georgia" FontSize="50" FontWeight="Bold" TextWrapping="Wrap" />
             <TextBlock x:Name="Intro" FontSize="17" TextWrapping="Wrap" />
@@ -14,6 +15,18 @@
             <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Visibility="Collapsed" />
             <TextBlock x:Name="Notice" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             <HyperlinkButton x:Name="SourcesLink" NavigateUri="https://a1024053774.github.io/EnWallPaper/extensions.html" />
+            <Border Height="5" BorderThickness="0,2,0,1" BorderBrush="{ThemeResource TextFillColorPrimaryBrush}" />
+            <TextBlock x:Name="ToolClass" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock x:Name="Studio" FontFamily="Georgia" FontSize="34" FontWeight="Bold" />
+            <TextBlock x:Name="StudioIntro" FontSize="17" TextWrapping="Wrap" />
+            <StackPanel x:Name="SectionsList" Spacing="6" />
+            <TextBlock x:Name="StudioGuide" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button x:Name="CopyPrompt" Style="{StaticResource AccentButtonStyle}" Click="CopyInstructions" />
+                <Button x:Name="FolderButton" Click="OpenFolder" />
+            </StackPanel>
+            <HyperlinkButton x:Name="SkillLink" NavigateUri="https://github.com/a1024053774/EnWallPaper/blob/main/skills/enwallpaper-section/SKILL.md" />
+            <TextBlock x:Name="StudioError" TextWrapping="Wrap" />
         </StackPanel>
     </ScrollViewer>
 </Page>

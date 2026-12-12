@@ -55,7 +55,7 @@ public sealed partial class HistoryPage : Page
     private void FiltersChanged(object sender, object e) => ApplyFilters();
 
     private static string Section(Artwork art) =>
-        SwiftAlbum.For(art) == null ? L10n.Source(art.Source) : L10n.T("swiftGallery");
+        LocalSection.For(art)?.Title ?? (SwiftAlbum.For(art) == null ? L10n.Source(art.Source) : L10n.T("swiftGallery"));
 
     private void ApplyFilters()
     {

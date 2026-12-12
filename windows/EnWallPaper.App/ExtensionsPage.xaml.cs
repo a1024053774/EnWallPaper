@@ -14,6 +14,23 @@ public sealed partial class ExtensionsPage : Page
     {
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
+        PackClass.Text = L10n.T("packClass");
+        ToolClass.Text = L10n.T("toolClass");
+        Studio.Text = L10n.T("studio");
+        StudioIntro.Text = L10n.T("studioIntro");
+        StudioGuide.Text = L10n.T("studioGuide");
+        CopyPrompt.Content = L10n.T("copyStudio");
+        FolderButton.Content = L10n.T("openStudio");
+        SkillLink.Content = L10n.T("studioDocs");
+        SectionsList.Children.Clear();
+        foreach (var section in LocalSection.Catalog.Sections)
+        {
+            var button = new Button { Content = $"{section.Title}  ·  {section.Works.Length}" };
+            button.Click += async (_, _) => await BrowseAsync(section.Id);
+            SectionsList.Children.Add(button);
+        }
+        if (LocalSection.Catalog.Rejected.Length > 0)
+            StudioError.Text = L10n.T("studioError") + "\n" + L10n.T("studioSkipped") + " · " + string.Join(", ", LocalSection.Catalog.Rejected);
         Heading.Text = L10n.T("extensions");
         Edition.Text = L10n.T("packEdition");
         Artist.Text = L10n.T("swiftGallery");
@@ -21,6 +38,28 @@ public sealed partial class ExtensionsPage : Page
         Notice.Text = L10n.T("packNotice");
         SourcesLink.Content = L10n.T("packSources");
         RefreshAlbums();
+    }
+
+    private void CopyInstructions(object sender, RoutedEventArgs e)
+    {
+        var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
+        data.SetText(L10n.T("studioPrompt") + "\n" + SkillLink.NavigateUri + "\n" + LocalSection.Root);
+        Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
+        CopyPrompt.Content = L10n.T("copiedStudio");
+    }
+
+    private async void OpenFolder(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Directory.CreateDirectory(LocalSection.Root);
+            if (!await Windows.System.Launcher.LaunchFolderPathAsync(LocalSection.Root))
+                StudioError.Text = L10n.T("studioError");
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Runtime.InteropServices.COMException)
+        {
+            StudioError.Text = L10n.T("studioError");
+        }
     }
 
     private void RefreshAlbums()
@@ -38,14 +77,20 @@ public sealed partial class ExtensionsPage : Page
             ?? options.FirstOrDefault(item => Equals(item.Tag, "1989tv")) ?? options.FirstOrDefault();
     }
 
+    private async Task BrowseAsync(string id)
+    {
+        if (_controller == null) return;
+        await _controller.ChangeSettingsAsync(_controller.Settings with { Source = SourceID.Local, Album = id }, reloadSource: true);
+        (Application.Current as App)?.Main?.BrowseAlbums();
+    }
+
     private async void OpenPack(object sender, RoutedEventArgs e)
     {
         if (_controller == null) return;
         if (SwiftAlbum.All.Count > 0)
         {
             if (AlbumBox.SelectedItem is not ComboBoxItem { Tag: string id }) return;
-            await _controller.ChangeSettingsAsync(_controller.Settings with { Source = SourceID.Local, Album = id }, reloadSource: true);
-            (Application.Current as App)?.Main?.BrowseAlbums();
+            await BrowseAsync(id);
             return;
         }
         ActionButton.IsEnabled = false;

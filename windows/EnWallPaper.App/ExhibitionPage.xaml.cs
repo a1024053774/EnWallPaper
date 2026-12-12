@@ -250,6 +250,9 @@ public sealed partial class ExhibitionPage : Page
 
     private static List<Room> BuildRooms(IReadOnlyList<Artwork> works)
     {
+        if (works.Count > 0 && LocalSection.For(works[0]) is { } section)
+            return [new Room(section.Title, L10n.F("worksCount", works.Count),
+                WindowsIntegration.IsLightTheme() ? section.Day.Style : section.Night.Style, works.ToList())];
         if (works.Count > 0 && SwiftAlbum.For(works[0]) is { } album)
             return [new Room(album.Title, L10n.F("worksCount", works.Count),
                 WindowsIntegration.IsLightTheme() ? album.Day : album.Night, works.ToList())];
