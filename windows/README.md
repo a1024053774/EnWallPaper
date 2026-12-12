@@ -44,7 +44,7 @@ The keyless feed is GitHub Releases. A Windows update release must be a stable (
 
 ## 中文
 
-**[Taylor Swift 专辑影廊](https://a1024053774.github.io/EnWallPaper/extensions.html)**　选择「扩展 → 下载并安装 → 浏览专辑」。默认不下载。16 张专辑的图录和 17 面原创展墙保存在便携目录外的 `%APPDATA%\EnWallPaper\Extensions\TaylorSwift`，升级时保留。原版与重录版分别布展，每张专辑可单独关联一个补图文件夹，解除关联保留原文件。封面、档案照和演出照按需在线读取。
+**[Taylor Swift 专辑影廊](https://a1024053774.github.io/EnWallPaper/extensions.html)**　选择「扩展 → 下载并安装 → 浏览专辑」。默认不下载。16 张专辑的图录和 17 面原创展墙保存在便携目录外的 `%APPDATA%\EnWallPaper\Extensions\TaylorSwift`，升级时保留。原版与重录版分别布展，每张专辑可单独关联一个补图文件夹，解除关联保留原文件。点击当前专辑名即可换辑。16 张封面及 126 张写真、唱片内页与单曲封套按需在线读取。旧图包不会自动更新，先备份目录，再按[手动安装说明](https://a1024053774.github.io/EnWallPaper/extensions.html#install)更新并重启。
 
 素材来源于网络，版权归原权利人所有。非官方粉丝作品，与艺人及唱片公司无关联。请阅读[来源与免责声明](https://a1024053774.github.io/EnWallPaper/extensions.html#install)。
 
