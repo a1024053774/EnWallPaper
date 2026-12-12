@@ -19,7 +19,7 @@ public static class L10n
         ["packInstall"] = ("下载并安装 · 2.9 MB", "Download and install · 2.9 MB"),
         ["packBrowse"] = ("已安装 · 浏览专辑", "Installed · Browse albums"),
         ["packSources"] = ("素材来源与说明 ↗", "Sources and notes ↗"),
-        ["packError"] = ("安装失败，请检查网络与扩展目录后重试。", "Installation failed. Check the network and extension directory, then retry."),
+        ["packError"] = ("安装失败。请检查网络。若手动解压过，请先退出应用，把原扩展目录移到别处备份，再重新安装。", "Installation failed. Check your connection. If you extracted the pack manually, quit, move the old extension folder aside as a backup, then reinstall."),
         ["swiftGallery"] = ("Taylor Swift", "Taylor Swift"),
         ["album"] = ("专辑", "Album"),
         ["albumAdd"] = ("为本专辑补图…", "Add a photo folder…"),

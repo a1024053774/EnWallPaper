@@ -11,7 +11,15 @@ internal static class AlbumPack
     // Development builds include the catalogue for local rendering. Portable releases exclude it.
     private static string Resources => Path.Combine(AppContext.BaseDirectory, "Resources");
     internal static string Root => File.Exists(Path.Combine(Resources, "albums.json")) ? Resources : Target;
-    private static readonly Lazy<SwiftAlbum[]> Catalogue = new(() => Load(Root));
+    // Manual extraction can leave partial files. Keep Browse available without overwriting user data.
+    private static readonly Lazy<SwiftAlbum[]> Catalogue = new(() =>
+    {
+        try { return Load(Root); }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
+        {
+            return [];
+        }
+    });
 
     internal static IReadOnlyList<SwiftAlbum> Albums =>
         File.Exists(Path.Combine(Root, "albums.json")) ? Catalogue.Value : [];
@@ -19,8 +27,10 @@ internal static class AlbumPack
     private static SwiftAlbum[] Load(string root)
     {
         var list = JsonSerializer.Deserialize<SwiftAlbum[]>(File.ReadAllText(Path.Combine(root, "albums.json")), AppPaths.JsonOptions);
-        if (list == null || list.Length != 16 || list.Select(a => a.Id).Distinct().Count() != list.Length ||
-            list.Any(a => string.IsNullOrEmpty(a.Id) || !a.Id.All(char.IsAsciiLetterOrDigit)))
+        if (list == null || list.Length != 16 || list.Any(a => a == null ||
+            string.IsNullOrEmpty(a.Id) || !a.Id.All(char.IsAsciiLetterOrDigit) || a.Cover == null ||
+            a.Photos == null || a.Live == null || a.Live.Any(photo => photo == null)) ||
+            list.Select(a => a.Id).Distinct().Count() != list.Length)
             throw new InvalidDataException();
         return list;
     }
