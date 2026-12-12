@@ -2,11 +2,11 @@
 
 把艺术画作与每日摄影挂上桌面，配上展墙、灯光和美术馆展签。支持 macOS 和 Windows。
 
-[下载 macOS 0.2.2](https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.2/EnWallPaper-0.2.2.zip) · [下载 Windows 0.2.2 x64 便携版](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.2/EnWallPaper-windows-x64.zip) · [产品页与演示](https://a1024053774.github.io/EnWallPaper/) · [Windows 功能与限制](windows/README.md)
+[下载 macOS 0.2.3](https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.3/EnWallPaper-0.2.3.zip) · [下载 Windows 0.2.3 x64 便携版](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.3/EnWallPaper-windows-x64.zip) · [产品页与演示](https://a1024053774.github.io/EnWallPaper/) · [Windows 功能与限制](windows/README.md)
 
-**0.2.2 · [扩展](https://a1024053774.github.io/EnWallPaper/extensions.html)**　打开应用的「扩展」→「下载并安装」→「浏览专辑」。点当前专辑名切换 16 个展厅。原版与重录版分开展示。试试《1989 (Taylor’s Version)》的海鸥与夜岸，或《Fortnight》的斜窗光。应用默认不下载扩展。也可[单独下载 ZIP](https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.2/Taylor-Swift-Gallery.zip)，参照[手动安装说明](https://a1024053774.github.io/EnWallPaper/extensions.html#install)操作。
+**壁纸包插件 · [扩展](https://a1024053774.github.io/EnWallPaper/extensions.html)**　打开应用的「扩展」→「下载并安装」→「浏览专辑」。点当前专辑名切换 16 个展厅。原版与重录版分开展示。试试《1989 (Taylor’s Version)》的海鸥与夜岸，或《Fortnight》的斜窗光。应用默认不下载扩展。也可[单独下载 ZIP](https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.2/Taylor-Swift-Gallery.zip)，参照[手动安装说明](https://a1024053774.github.io/EnWallPaper/extensions.html#install)操作。
 
-**[用 AI 自定义栏目](skills/enwallpaper-section/SKILL.md)**　开发版的「扩展 → 功能插件」可打开本地栏目目录、复制 AI 指令。把自己的照片编成一期，分别为白天和夜晚选择展墙、墙纸与光照曲线。0.2.2 尚不支持此功能。
+**[用 AI 自定义栏目](skills/enwallpaper-section/SKILL.md)**　在「扩展 → 功能插件」可打开本地栏目目录、复制 AI 指令。把自己的照片编成一期，分别为白天和夜晚选择展墙、墙纸与光照曲线。完全退出并重开应用即可浏览新栏目。
 
 **[写真版图录](https://a1024053774.github.io/EnWallPaper/extensions.html)**　从《folklore》的雾林到《1989 (Taylor’s Version)》的海岸，用照片下方的箭头翻看内页。图包含 16 张封面、126 张内页和 17 面原创展墙。已安装旧图包的用户可先备份扩展目录，再按上面的手动安装说明更新。
 
@@ -135,7 +135,7 @@ scripts/build-app.sh --install           # 同时复制到 /Applications
 scripts/build-app.sh --public            # 发布用：不带本机私有来源，并打包成 build/EnWallPaper-<版本>.zip
 ```
 
-发布 Release 时 tag 用 `v<版本>`（如 `v0.2.2`），上传脚本生成的 `EnWallPaper-<版本>.zip`；App 的更新检查同时依赖这套命名和 zip 里的通用二进制。
+发布 Release 时 tag 用 `v<版本>`（如 `v0.2.3`），上传脚本生成的 `EnWallPaper-<版本>.zip`；App 的更新检查同时依赖这套命名和 zip 里的通用二进制。
 
 ### 本机私有来源
 
