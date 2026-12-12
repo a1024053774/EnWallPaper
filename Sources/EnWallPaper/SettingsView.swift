@@ -35,6 +35,9 @@ struct SettingsView: View {
                                     .opacity(model.tone == t ? 1 : 0.55)
                             }
                         }
+                        Self.row(L.t("finish"), note: L.t("finishNote." + model.finish.rawValue)) {
+                            picker(selection: $model.finish, options: WallFinish.allCases) { L.t("finish." + $0.rawValue) }
+                        }
                         let light = hoverLight.value ?? model.lighting
                         Self.row(L.t("lighting"), note: L.t("lightNote.\(light.rawValue)"), preview: lightPreview(light)) {
                             LightPicker(selection: $model.lighting, hovered: $hoverLight.value)

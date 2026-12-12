@@ -2,7 +2,7 @@ import AppKit
 
 public struct ApplyOptions: Sendable {
     public var fit: FitMode = .fill
-    package var curatedWall = false
+    package var finish: WallFinish = .original
     public var style: GalleryStyle = .floater
     public var lighting: Lighting = .auto
     /// Size of the work on the wall relative to the style's own hanging (1 = as the style hangs it).
@@ -97,11 +97,11 @@ public enum Wallpaper {
         let uniqueTargets = renderTargets.filter { seen.insert($0.key).inserted }
         let pixels = { (t: RenderTarget) in t.canvas.size.width * t.canvas.size.height * t.canvas.scale * t.canvas.scale }
         let parallel = uniqueTargets.count > 1 && uniqueTargets.map(pixels).max() ?? 0 <= 10_000_000
-        let hanging = options.curatedWall ? Curator.hanging(art, tone: options.style.tone) : nil
+        let backdrop = options.finish.backdrop(for: art, tone: options.style.tone)
         let renderOne = { @Sendable (target: RenderTarget) in
             try Composer.render(image: image, canvas: target.canvas, fit: options.fit, style: options.style, lighting: options.lighting, scale: options.scale,
                                 caption: options.position == .off ? nil : caption,
-                                position: options.position, to: renderDirectory, hanging: hanging)
+                                position: options.position, to: renderDirectory, backdrop: backdrop)
         }
         let rendered: [String: URL]
         if parallel {
