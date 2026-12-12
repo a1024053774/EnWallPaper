@@ -42,6 +42,9 @@ html:has(meta[content=light]) .record-room { --shore: var(--record-day) }
   conic-gradient(from -35deg,#131418,#414449 16%,#16181e 28%,#222328 42%,#696568 53%,#111217 70%,#27292f 83%,#131418);
   box-shadow:0 6px 25px #0005,inset 0 0 0 4px #13151b; }
 .sleeve img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#efe9dc }
+.record-room .sleeve .retry-photo[hidden] { display:none }
+.record-room .sleeve .retry-photo { position:absolute; inset:auto 0 0; min-height:40px; color:var(--paper); background:var(--ink); font:600 13px var(--system); border:0; cursor:pointer }
+.sleeve:has(.retry-photo:not([hidden])) span { padding:0 4px 40px; font-size:clamp(15px,2vw,36px) }
 .record-art figcaption { display:flex; align-items:center; margin-top:1.6em; color:var(--ink); background:var(--paper); font:600 13px/1.4 var(--system); box-shadow:0 3px 10px #10101224 }
 .record-art figcaption span { min-width:8em; text-align:center; font-variant-numeric:tabular-nums }
 .record-art figcaption a { color:inherit; padding:.25em 1em; border-left:1px solid var(--hairline); text-decoration:none }

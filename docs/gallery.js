@@ -1,4 +1,4 @@
-import { present } from './records.js';
+import { present } from './records.js?v=portraits1';
 import { setupDesk } from './desk.js';
 
 const scheme = document.querySelector('meta[name=color-scheme]');
