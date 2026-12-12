@@ -238,7 +238,7 @@ try {
 
 <section id="desktop" class="desk" aria-label="互动桌面试挂" data-wall="midnight" data-tone="dark" data-light="spot">
   <header class="menubar">
-    <h2><svg aria-hidden="true"><use href="#frame"/></svg>桌面试挂</h2>
+    <h2>桌面试挂 <i lang="en">The Studio</i></h2>
     <span>换画时自动搭配</span>
     <button type="button" id="preview" aria-pressed="false"><svg aria-hidden="true"><use href="#expand"/></svg><span>隐藏控件</span></button>
     <time id="clock"></time>
@@ -320,11 +320,11 @@ try {
 
 <section class="wrap atlas" id="atlas" aria-labelledby="atlas-title">
   <header class="section-head">
-    <h2 id="atlas-title">展览图录</h2>
+    <h2 id="atlas-title">展览图录 <i lang="en">Catalogue</i></h2>
     <p>117 位画家 · 2,738 幅作品</p>
   </header>
   <details id="walls" name="catalogue">
-    <summary><b>01</b> 二十一面展墙 <span>从和纸到胡桃木</span></summary>
+    <summary><b>01</b><img loading="lazy" src="assets/walls/forest.jpg" alt=""> 二十一面展墙 <span>和纸的纤维、石灰华的孔隙、胡桃木的纹理</span></summary>
     <p>十面浅色，十一面深色。你可以分别指定白天和夜里的展墙，或让 App 按作品搭配。</p>
   <ul class="rail" aria-label="展墙，可左右滚动" tabindex="0">
     <li><img src="assets/walls/sage.jpg" width="960" height="623" loading="lazy" alt="灰绿墙上的莫奈"><span>灰绿 <small>普拉多</small></span></li>
@@ -351,7 +351,7 @@ try {
   </ul>
   </details>
   <details id="lights" name="catalogue">
-    <summary><b>02</b> 十四种布光 <span>同一幅《星夜》，不同的光</span></summary>
+    <summary><b>02</b><img loading="lazy" src="assets/lights/skylight.jpg" alt=""> 十四种布光 <span>看天窗的斜光与黄铜画灯如何改变《星夜》</span></summary>
     <p>选「跟随展墙」由 App 搭配，或亲自试试下面的十三种设置。</p>
   <figure class="stage">
     <img id="light-image" src="assets/lights/spot.jpg" width="2000" height="1299" loading="lazy" alt="灰蓝墙上的《星夜》，射灯">
@@ -376,7 +376,7 @@ try {
   </figure>
   </details>
   <details id="rooms" name="catalogue">
-    <summary><b>03</b> 展厅与地图 <span>按世纪漫游，按国家找画</span></summary>
+    <summary><b>03</b><img loading="lazy" src="assets/shots/exhibition.jpg" alt=""> 展厅与地图 <span>沿展墙漫步，也可以在地图上找画家</span></summary>
     <p>除了名画全集，还有四座博物馆的开放馆藏和每日摄影。Mac 上可以从地图进入画家的作品集。</p>
   <div class="shots">
     <figure><img src="assets/shots/exhibition.jpg" width="1372" height="891" loading="lazy" alt="App 的展厅视图：墨绿墙上一排画作，每幅在一盏射灯下"><figcaption>展厅</figcaption></figure>
@@ -386,18 +386,18 @@ try {
 </section>
 <section class="wrap get" id="get" aria-labelledby="get-title">
   <header class="section-head">
-    <h2 id="get-title">把画报带回桌面</h2>
+    <h2 id="get-title">把画报带回桌面 <i lang="en">Download</i></h2>
     <p>免费 · 开源</p>
   </header>
   <p class="release-note">两端均已收录封面七幅名画的日夜展墙。选择按作品搭配，让墙纹与灯光随画而变。</p>
   <div class="editions">
     <div>
-      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.0/EnWallPaper-0.2.0.zip">下载 macOS 版 <span>0.2.0 ↓</span></a>
+      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.0/EnWallPaper-0.2.0.zip"><span class="sr">下载</span>macOS <span>0.2.0 <svg aria-hidden="true"><use href="#download"/></svg></span></a>
       <p>macOS 14+ · Intel 与 Apple 芯片通用</p>
       <p>解压后移入“应用程序”。0.1.0 用户需手动升级一次。未经 Apple 公证，首次打开可能需要在“隐私与安全性”中确认。</p>
     </div>
     <div>
-      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.0/EnWallPaper-windows-x64.zip">下载 Windows 版 <span>0.2.0 ↓</span></a>
+      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.0/EnWallPaper-windows-x64.zip"><span class="sr">下载</span>Windows <span>0.2.0 <svg aria-hidden="true"><use href="#download"/></svg></span></a>
       <p>Windows 10 1809+ · x64 便携 ZIP，未签名</p>
       <p>解压到独立的可写空目录，运行 EnWallPaper.App.exe。更新会替换整个目录，请勿混放个人文件。0.1.3 测试版请手动安装到新目录。</p>
     </div>
@@ -412,6 +412,7 @@ try {
 </main>
 
 <footer class="wrap footer">
+  <b>EnWallPaper</b>
   <p>代码以 <a href="https://github.com/a1024053774/EnWallPaper/blob/main/LICENSE">MIT 许可</a>开源，第三方图片和数据不在 MIT 范围内。本页画作均为公有领域；App 里的摄影来自国家地理、Bing 和维基共享资源，版权归原作者。地图截图来自 Apple 地图。<a href="https://github.com/a1024053774/EnWallPaper#数据来源与版权">数据来源与版权</a></p>
 </footer>
 
