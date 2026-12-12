@@ -30,6 +30,9 @@ public class AlbumTests
             var poets = await SourceRuntime.LoadCachedThenRefreshAsync(restored with { Album = "ttpd" });
             Assert.StartsWith("Fortnight", poets.First().Title);
             Assert.True(poets.Count(a => a.Title.Contains("Fortnight")) >= 2);
+            var unavailable = await SourceRuntime.LoadCachedThenRefreshAsync(restored with {
+                Album = "removed-edition", LocalFolders = [folder.FullName] });
+            Assert.Empty(unavailable);
             Assert.True(File.Exists(photo));
         }
         finally { folder.Delete(recursive: true); }

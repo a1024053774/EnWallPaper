@@ -207,8 +207,12 @@ public static class SourceRuntime
     public static async Task<IReadOnlyList<Artwork>> LoadCachedThenRefreshAsync(AppSettings settings, CancellationToken cancellationToken = default)
     {
         if (settings.Album is { } id)
-            return await Task.Run(() => SwiftAlbum.All.Single(a => a.Id == id)
-                .Artworks(settings.AlbumFolders.GetValueOrDefault(id)), cancellationToken);
+        {
+            // An album removed from a later catalogue must not expose the general local folders.
+            var album = SwiftAlbum.All.FirstOrDefault(a => a.Id == id);
+            if (album == null) return [];
+            return await Task.Run(() => album.Artworks(settings.AlbumFolders.GetValueOrDefault(id)), cancellationToken);
+        }
         var key = ListCache.Key(settings.Source, Options(settings));
         // Cached catalogues can be several megabytes. Decode them and the replacement catalogue away from the UI
         // thread; awaiting still yields cache-first behaviour rather than blocking the first frame.
