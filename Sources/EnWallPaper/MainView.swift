@@ -5,7 +5,7 @@ import Translation
 #endif
 import WallCore
 
-enum Tab: String, CaseIterable { case browse, history, settings }
+enum Tab: String, CaseIterable { case browse, history, extensions, settings }
 
 /// The window is laid out like a broadsheet front page: nameplate, dateline, section bar, then the page itself.
 struct MainView: View {
@@ -21,6 +21,7 @@ struct MainView: View {
                 switch tab.value {
                 case .browse: BrowseView()
                 case .history: HistoryView(tab: $tab.value)
+                case .extensions: ExtensionsView(tab: $tab.value)
                 case .settings: SettingsView()
                 }
             }

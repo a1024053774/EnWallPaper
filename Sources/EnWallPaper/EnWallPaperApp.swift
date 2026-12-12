@@ -117,9 +117,11 @@ struct MenuPanel: View {
                             }
                         }
                     }
-                    Menu(L.t("swiftGallery")) {
-                        ForEach(SwiftAlbum.all) { album in
-                            Button(album.title) { model.selectAlbum(album) }
+                    if !SwiftAlbum.all.isEmpty {
+                        Menu(L.t("swiftGallery")) {
+                            ForEach(SwiftAlbum.all) { album in
+                                Button(album.title) { model.selectAlbum(album) }
+                            }
                         }
                     }
                 } label: { Text(model.sectionTitle) }

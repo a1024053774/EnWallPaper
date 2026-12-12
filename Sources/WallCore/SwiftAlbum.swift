@@ -16,10 +16,12 @@ package struct SwiftAlbum: Decodable, Identifiable, Sendable {
     let cover: Photograph
     let live: [Photograph]
 
-    package static let all: [SwiftAlbum] = {
-        guard let url = Bundled.url("albums"), let data = try? Data(contentsOf: url) else { return [] }
-        return (try? JSONDecoder().decode([SwiftAlbum].self, from: data)) ?? []
-    }()
+    private static let installed = (try? AlbumPack.load(AlbumPack.directory)) ?? []
+    package static var all: [SwiftAlbum] {
+        // Do not initialize the lazy catalogue before the first explicit installation.
+        guard FileManager.default.fileExists(atPath: AlbumPack.directory.path) else { return [] }
+        return installed
+    }
 
     package static func album(of art: Artwork) -> SwiftAlbum? {
         guard art.id.hasPrefix("ts:") else { return nil }
@@ -31,7 +33,7 @@ package struct SwiftAlbum: Decodable, Identifiable, Sendable {
     }
 
     package func wallSample(for tone: WallTone) -> URL? {
-        Bundled.url("albums")?.deletingLastPathComponent().appendingPathComponent("Atmospheres/\(mural(for: tone)).jpg")
+        AlbumPack.directory.appendingPathComponent("Atmospheres/\(mural(for: tone)).jpg")
     }
 
     package func artworks(folder: URL?) -> [Artwork] {
