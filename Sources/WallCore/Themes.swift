@@ -90,8 +90,13 @@ extension Curator {
     }
 
     static func hanging(_ art: Artwork, tone: WallTone) -> Hanging? {
-        guard art.source == .masterpieces else { return nil }
         let day = tone == .light
+        if let album = SwiftAlbum.album(of: art) {
+            return Hanging(style: day ? album.day : album.night, lighting: day ? album.dayLight : album.nightLight,
+                           mural: "ts-" + album.id + (album.id == "1989tv" && !day ? "-night" : ""),
+                           opacity: album.id == "1989tv" ? 0.88 : (day ? 0.62 : 0.48))
+        }
+        guard art.source == .masterpieces else { return nil }
         switch art.id {
         case "wd:Q1189907":
             return Hanging(style: day ? .sage : .forest, lighting: day ? .vault : .cove, mural: "lilies", opacity: day ? 0.69 : 0.50)

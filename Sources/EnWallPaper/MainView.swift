@@ -183,7 +183,11 @@ struct SectionBar: View {
                             Text(L.t(g.rawValue).uppercased()).font(Theme.caps(9)).tracking(1.6).foregroundStyle(Theme.faint)
                             ForEach(SourceID.allCases.filter { $0.group == g }) { s in
                                 Button(L.source(s)) { model.source = s; tab = .browse }
-                                    .buttonStyle(QuietButtonStyle(active: model.source == s && tab == .browse))
+                                    .buttonStyle(QuietButtonStyle(active: model.album == nil && model.source == s && tab == .browse))
+                            }
+                            if g == .photo, let first = SwiftAlbum.all.first {
+                                Button(L.t("swiftGallery")) { model.selectAlbum(model.album ?? first); tab = .browse }
+                                    .buttonStyle(QuietButtonStyle(active: model.album != nil && tab == .browse))
                             }
                         }
                         .padding(.horizontal, 16)

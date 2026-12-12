@@ -1,0 +1,49 @@
+import Foundation
+
+/// A collection can mix an online archive, Commons and the owner's files.
+/// Artwork identifiers carry the album so history redraws keep their original setting.
+package struct SwiftAlbum: Decodable, Identifiable, Sendable {
+    package let id: String
+    package let title: String
+    let day, night: GalleryStyle
+    let dayLight, nightLight: Lighting
+    let archive: URL
+    let photos: [URL]
+    struct Photograph: Decodable, Sendable {
+        let id, title, credit: String
+        let image, thumb, page: URL
+    }
+    let cover: Photograph
+    let live: [Photograph]
+
+    package static let all: [SwiftAlbum] = {
+        guard let url = Bundled.url("albums"), let data = try? Data(contentsOf: url) else { return [] }
+        return (try? JSONDecoder().decode([SwiftAlbum].self, from: data)) ?? []
+    }()
+
+    package static func album(of art: Artwork) -> SwiftAlbum? {
+        guard art.id.hasPrefix("ts:") else { return nil }
+        return all.first { art.id.hasPrefix("ts:" + $0.id + ":") }
+    }
+
+    package func artworks(folder: URL?) -> [Artwork] {
+        let prefix = "ts:" + id + ":"
+        let plates = id == "ttpd" ? live + [cover] : [cover] + live
+        var works = plates.map { photo in
+            Artwork(id: prefix + photo.id, source: photo.id == "cover" ? .local : .wikimedia, title: photo.title, artist: "Taylor Swift",
+                    credit: photo.credit, imageURL: photo.image, thumbURL: photo.thumb, pageURL: photo.page)
+        }
+        works += photos.enumerated().map { index, url in
+            Artwork(id: prefix + url.absoluteString, source: .local, title: title + " · " + String(format: "%02d", index + 1),
+                    artist: "Taylor Swift", credit: "The Taylor Swift Archive", imageURL: url, thumbURL: url, pageURL: archive)
+        }
+        if let folder {
+            works += Local.load(folders: [folder]).map { original in
+                var item = original
+                item.id = prefix + item.id
+                return item
+            }
+        }
+        return works
+    }
+}

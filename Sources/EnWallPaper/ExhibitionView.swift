@@ -37,7 +37,9 @@ extension AppModel {
     func buildRooms() -> [Room] {
         let list = visible
         let groups: [(String, String, [Artwork])]
-        if source.group == .art && list.contains(where: { $0.year != nil }) {
+        if let album {
+            groups = [(album.id, album.title, list)]
+        } else if source.group == .art && list.contains(where: { $0.year != nil }) {
             let byEra = Dictionary(grouping: list) { $0.year.map(Era.bucket) ?? Int.max }
             groups = byEra.keys.sorted().map { k in
                 (k == Int.max ? "undated" : "\(k)", k == Int.max ? (L.lang == .zh ? "年代不详" : "Undated") : L.era(k),
@@ -52,7 +54,7 @@ extension AppModel {
         return groups.map { id, title, works in
             let styles = works.map(curatorStyle)
             let style = Dictionary(grouping: styles, by: { $0 }).max { $0.value.count < $1.value.count }?.key ?? .floater
-            return Room(id: id, title: title, subtitle: "\(works.count) \(L.t(source.group == .art ? "works" : "pictures"))", works: works, style: style)
+            return Room(id: id, title: title, subtitle: "\(works.count) \(L.t(album == nil && source.group == .art ? "works" : "pictures"))", works: works, style: style)
         }
     }
 }
@@ -269,7 +271,7 @@ struct Plaque: View {
             if let s = art.summary { Text(s).font(Theme.serif(11.5)).lineLimit(3).foregroundStyle(Theme.ink.opacity(0.8)) }
             HStack(spacing: 14) {
                 Button(L.t("setWallpaper")) { Task { await model.apply(art) } }.buttonStyle(QuietButtonStyle(active: true))
-                if art.source == .local {
+                if art.imageURL.isFileURL {
                     Button(L.lang == .zh ? "编辑信息" : "Edit info") { editing.value = true }.buttonStyle(QuietButtonStyle())
                 } else {
                     Button(L.t("save")) { Task { await model.save(art) } }.buttonStyle(QuietButtonStyle())

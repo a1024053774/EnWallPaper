@@ -95,7 +95,7 @@ struct SettingsView: View {
     var nextNote: String? {
         guard let d = model.nextChangeDate else { return nil }
         let f = DateFormatter(); f.dateStyle = .none; f.timeStyle = .short
-        return "\(L.t("nextChange")) \(f.string(from: max(d, Date())))" + (model.source.isDaily ? " · \(L.t("dailyNote"))" : "")
+        return "\(L.t("nextChange")) \(f.string(from: max(d, Date())))" + (model.album == nil && model.source.isDaily ? " · \(L.t("dailyNote"))" : "")
     }
 
     static func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
