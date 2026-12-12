@@ -26,6 +26,14 @@ package struct SwiftAlbum: Decodable, Identifiable, Sendable {
         return all.first { art.id.hasPrefix("ts:" + $0.id + ":") }
     }
 
+    func mural(for tone: WallTone) -> String {
+        "ts-" + id + (id == "1989tv" && tone == .dark ? "-night" : "")
+    }
+
+    package func wallSample(for tone: WallTone) -> URL? {
+        Bundled.url("albums")?.deletingLastPathComponent().appendingPathComponent("Atmospheres/\(mural(for: tone)).jpg")
+    }
+
     package func artworks(folder: URL?) -> [Artwork] {
         let prefix = "ts:" + id + ":"
         let plates = id == "ttpd" ? live + [cover] : [cover] + live
