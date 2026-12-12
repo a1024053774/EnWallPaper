@@ -408,7 +408,7 @@ public sealed partial class SettingsPage : Page
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(main));
         var folder = await picker.PickSingleFolderAsync();
         if (folder == null) return;
-        if (sender == AlbumAdd)
+        if (ReferenceEquals(sender, AlbumAdd))
         {
             if (album != null && album == _controller.Settings.Album) await SetAlbumFolder(album, folder.Path);
             return;

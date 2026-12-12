@@ -20,7 +20,7 @@ public class AlbumTests
             var coast = await SourceRuntime.LoadCachedThenRefreshAsync(restored);
             Assert.Contains("Taylor’s Version", coast.First().Title);
             Assert.True(coast.Count(a => a.ImageUrl.Scheme == "https") > 1);
-            var addition = Assert.Single(coast.Where(a => a.ImageUrl.IsFile));
+            var addition = Assert.Single(coast, a => a.ImageUrl.IsFile);
             Assert.Equal(photo, addition.ImageUrl.LocalPath);
             Assert.Equal("ts-1989tv", Curator.Edition(addition, WallTone.Light)?.Mural);
             Assert.Equal("ts-1989tv-night", Curator.Edition(addition, WallTone.Dark)?.Mural);
