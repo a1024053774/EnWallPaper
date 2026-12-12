@@ -1,4 +1,4 @@
-import { plates } from './plates.js';
+import { plates } from './plates.js?v=portraits1';
 
 const records = [
   ["1989tv", "沙丘、栈桥、条纹衫。海鸥沿着封套上的天空飞远，浪花漫到画框外。"],
@@ -37,7 +37,10 @@ export function present(room) {
         <a class="record-action" href="extensions.html#install">查看扩展与下载　↗</a>
       </div>
       <figure class="record-art">
-        <div class="sleeve"><span aria-hidden="true"></span></div>
+        <div class="sleeve">
+          <span aria-hidden="true"></span>
+          <button hidden type="button" class="retry-photo">未载入 · 重试</button>
+        </div>
         <figcaption>
           <button type="button" aria-label="上一张照片">‹</button>
           <span role="status" aria-atomic="true"></span>
@@ -48,6 +51,7 @@ export function present(room) {
     const pick = room.querySelector('select');
     for (const [id] of records) pick.add(new Option(plates[id][0][0], id));
     const sleeve = room.querySelector('.sleeve');
+    const retry = sleeve.querySelector('.retry-photo');
     const status = room.querySelector('figcaption span');
     const link = room.querySelector('figcaption a');
     let index = 0;
@@ -61,6 +65,7 @@ export function present(room) {
       link.title = credit;
       link.setAttribute('aria-label', caption + ' · ' + credit + ' · 打开来源');
       sleeve.firstElementChild.textContent = caption;
+      retry.hidden = true;
       sleeve.querySelector('img')?.remove();
       const img = new Image();
       img.alt = pick.selectedOptions[0].text + ' · ' + caption;
@@ -68,7 +73,12 @@ export function present(room) {
       img.hidden = true;
       img.onload = () => { img.hidden = false; };
       img.onerror = () => {
-        if (img.parentElement === sleeve) status.textContent = '暂未载入';
+        if (img.parentElement === sleeve) retry.hidden = false;
+      };
+      retry.onclick = () => {
+        next.focus({ preventScroll: true });
+        retry.hidden = true;
+        img.src = image;
       };
       img.src = image;
       sleeve.append(img);
@@ -81,8 +91,8 @@ export function present(room) {
       const title = pick.selectedOptions[0].text;
       const [name, version] = title.split(' (');
       room.dataset.record = id;
-      room.style.setProperty('--record-day', 'url(assets/records/ts-' + id + '.jpg)');
-      room.style.setProperty('--record-night', 'url(assets/records/ts-' + id + (id === '1989tv' ? '-night' : '') + '.jpg)');
+      room.style.setProperty('--record-day', 'url(assets/records/ts-' + id + '.jpg?v=portraits1)');
+      room.style.setProperty('--record-night', 'url(assets/records/ts-' + id + (id === '1989tv' ? '-night' : '') + '.jpg?v=portraits1)');
       room.querySelector('h2').textContent = name;
       room.querySelector('i').textContent = version ? version.slice(0, -1) : 'Taylor Swift';
       room.querySelector('p').textContent = story;
