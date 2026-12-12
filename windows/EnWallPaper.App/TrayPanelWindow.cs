@@ -83,8 +83,9 @@ public sealed class TrayPanelWindow : Window
 
         _loading = true;
         if (_controller.GetDisplays().Count > 1 || _controller.Settings.TargetMonitorId != null) stack.Children.Add(MakeTargetCombo());
-        var sources = Enum.GetValues<SourceID>().Cast<object>().Append(L10n.T("swiftGallery")).ToArray();
-        stack.Children.Add(MakeEnumCombo(L10n.T("sources"), sources,
+        var sources = Enum.GetValues<SourceID>().Cast<object>().ToList();
+        if (SwiftAlbum.All.Count > 0) sources.Add(L10n.T("swiftGallery"));
+        stack.Children.Add(MakeEnumCombo(L10n.T("sources"), sources.ToArray(),
             _controller.Settings.Album == null ? _controller.Settings.Source : L10n.T("swiftGallery"),
             v => Change(s => v is SourceID source ? s with { Source = source, Album = null }
                 : s with { Source = SourceID.Local, Album = SwiftAlbum.All[0].Id }, true)));

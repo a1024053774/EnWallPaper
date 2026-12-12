@@ -13,6 +13,7 @@
             <NavigationViewItem x:Name="BrowseItem" Content="浏览" Tag="browse" IsSelected="True" />
             <NavigationViewItem x:Name="ExhibitionItem" Content="展厅" Tag="exhibition" />
             <NavigationViewItem x:Name="HistoryItem" Content="历史" Tag="history" />
+            <NavigationViewItem x:Name="ExtensionsItem" Tag="extensions" />
             <NavigationViewItem x:Name="SettingsItem" Content="设置" Tag="settings" />
         </NavigationView.MenuItems>
         <Frame x:Name="ContentFrame" />

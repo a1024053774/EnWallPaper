@@ -191,7 +191,7 @@ public sealed partial class SettingsPage : Page
             var header = group switch { SourceGroup.Art => L10n.T("art"), SourceGroup.Photo => L10n.T("photo"), _ => L10n.T("local") };
             SourceCombo.Items.Add(new ComboBoxItem { Content = header, IsEnabled = false, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
             foreach (var source in SourceIds.All.Where(s => s.Group() == group)) SourceCombo.Items.Add(new ComboBoxItem { Content = "  " + L10n.Source(source), Tag = source });
-            if (group == SourceGroup.Photo)
+            if (group == SourceGroup.Photo && SwiftAlbum.All.Count > 0)
                 SourceCombo.Items.Add(new ComboBoxItem { Content = "  " + L10n.T("swiftGallery"), Tag = "swiftGallery" });
         }
     }
