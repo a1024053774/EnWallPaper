@@ -1,3 +1,4 @@
+import { present } from './records.js';
 import { setupDesk } from './desk.js';
 
 const scheme = document.querySelector('meta[name=color-scheme]');
@@ -125,6 +126,10 @@ track.addEventListener('scroll', () => {
 if ('onscrollend' in track) track.addEventListener('scrollend', settle);
 
 document.addEventListener('keydown', event => {
+  if (!room.hidden) {
+    if (event.key === 'Escape' && gallery.getBoundingClientRect().bottom > 0) closeGift();
+    return;
+  }
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.target !== document.body && event.target !== track) return;
   if (gallery.getBoundingClientRect().bottom < innerHeight / 2) return;
@@ -175,3 +180,62 @@ new IntersectionObserver(([entry]) => {
   schedule();
 }, { threshold: .6 }).observe(gallery);
 schedule();
+
+// Only the paper, ribbons and coastline move. The sleeve appears after the reveal.
+const gift = document.querySelector('#gift');
+const room = document.querySelector('#record-room');
+const controls = gallery.querySelector('.controls');
+gift.hidden = false;
+let wrapping;
+function closeGift() {
+  wrapping?.remove();
+  room.getAnimations().forEach(animation => animation.cancel());
+  room.classList.remove('wrapped');
+  room.hidden = true;
+  track.inert = controls.inert = false;
+  gift.setAttribute('aria-expanded', 'false');
+  gift.textContent = '霉粉专属礼物 🎁';
+  gift.focus({ preventScroll: true });
+}
+
+gift.onclick = () => {
+  if (!room.hidden) return closeGift();
+  pause();
+  present(room);
+  room.hidden = false;
+  room.scrollTop = 0;
+  track.inert = controls.inert = true;
+  gift.setAttribute('aria-expanded', 'true');
+  gift.textContent = '收起礼物　×';
+  if (reduce.matches) return;
+
+  const paper = document.createElement('div');
+  wrapping = paper;
+  paper.className = 'unboxing';
+  paper.setAttribute('aria-hidden', 'true');
+  paper.innerHTML = '<div class="parcel"><i></i></div>';
+  gallery.append(paper);
+  room.classList.add('wrapped');
+  const reveal = room.animate([
+    { clipPath: 'circle(0% at 50% 50%)' },
+    { clipPath: 'circle(72% at 50% 50%)' }
+  ], { delay: 350, duration: 580, easing: 'cubic-bezier(.5,0,.12,1)', fill: 'backwards' });
+  reveal.onfinish = () => room.classList.remove('wrapped');
+  const inks = ['#e8bb6d', '#faf6dc', '#70a9c4', '#c56551', '#266280'];
+  for (let i = 0; i < 54; i++) {
+    const bit = document.createElement('i');
+    bit.className = 'confetti';
+    bit.style.background = inks[i % inks.length];
+    paper.append(bit);
+    const angle = i * 2.4;
+    const dx = Math.cos(angle) * (18 + Math.random() * 34);
+    const dy = Math.sin(angle) * 31 - 12;
+    bit.animate([0, .25, .5, .75, 1].map(t => ({
+      transform: 'translate(' + dx*t + 'vw,' + (dy*t*2 + 47*t*t) + 'svh) rotate(' + i*t*27 + 'deg)',
+      opacity: t <= .5 ? 1 : 2*(1-t)
+    })), { delay: 332 + i*1.3, duration: 900, fill: 'backwards' });
+  }
+  paper.onanimationend = event => {
+    if (event.animationName === 'unwrap') paper.remove();
+  };
+};

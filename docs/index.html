@@ -20,6 +20,7 @@ try {
 
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="gallery.css">
+<link rel="stylesheet" href="records.css">
 </head>
 <body>
 
@@ -37,8 +38,9 @@ try {
   <header class="mast">
     <a class="brand" href="#gallery"><img src="assets/icon.png" width="36" height="36" alt="">EnWallPaper <span>墙上画报</span></a>
     <nav aria-label="产品导航">
-      <a href="#film">看短片</a><a href="#desktop">桌面试挂</a><a href="#atlas">图录</a>
+      <a href="#film">看短片</a><a href="#desktop">桌面试挂</a><a href="#atlas">图录</a><a href="extensions.html">扩展</a>
     </nav>
+    <button id="gift" type="button" aria-expanded="false" aria-controls="record-room" hidden>霉粉专属礼物 🎁</button>
     <div class="links">
       <label class="theme" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 1 0 18Z"/></svg>
@@ -53,6 +55,7 @@ try {
     </div>
   </header>
   <h1 class="sr">EnWallPaper · 把美术馆挂上桌面</h1>
+  <section class="record-room" id="record-room" aria-label="Taylor Swift 专辑影廊" hidden></section>
   <div class="track" role="group" aria-label="左右滑动切换作品" tabindex="0">
     <article class="slide" data-art="starry" data-day="floater spot" data-night="midnight spot"
              role="group" aria-roledescription="幻灯片" aria-label="第 1 幅，共 7 幅，星夜">
@@ -392,17 +395,18 @@ try {
   <p class="release-note">十幅名画，二十种日夜光景。在「画廊装裱」里选「晕染」，让自己的照片也铺到画框外。</p>
   <div class="editions">
     <div>
-      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.1/EnWallPaper-0.2.1.zip"><span class="sr">下载</span>macOS <span>0.2.1 <svg aria-hidden="true"><use href="#download"/></svg></span></a>
+      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.2/EnWallPaper-0.2.2.zip"><span class="sr">下载</span>macOS <span>0.2.2 <svg aria-hidden="true"><use href="#download"/></svg></span></a>
       <p>macOS 14+ · Intel 与 Apple 芯片通用</p>
       <p>解压后移入“应用程序”。0.1.0 用户需手动升级一次。未经 Apple 公证，首次打开可能需要在“隐私与安全性”中确认。</p>
     </div>
     <div>
-      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.1/EnWallPaper-windows-x64.zip"><span class="sr">下载</span>Windows <span>0.2.1 <svg aria-hidden="true"><use href="#download"/></svg></span></a>
+      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.2/EnWallPaper-windows-x64.zip"><span class="sr">下载</span>Windows <span>0.2.2 <svg aria-hidden="true"><use href="#download"/></svg></span></a>
       <p>Windows 10 1809+ · x64 便携 ZIP，未签名</p>
       <p>解压到独立的可写空目录，运行 EnWallPaper.App.exe。更新会替换整个目录，请勿混放个人文件。0.1.3 测试版请手动安装到新目录。</p>
     </div>
   </div>
   <div class="imprint">
+    <a href="extensions.html">扩展 · 专辑影廊 ↗</a>
     <a href="https://github.com/a1024053774/EnWallPaper/releases">版本记录 ↗</a>
     <a href="https://github.com/a1024053774/EnWallPaper/tree/main/windows">Windows 功能差异 ↗</a>
     <a href="#gallery">回到报头 ↑</a>
@@ -413,7 +417,7 @@ try {
 
 <footer class="wrap footer">
   <b>EnWallPaper</b>
-  <p>代码以 <a href="https://github.com/a1024053774/EnWallPaper/blob/main/LICENSE">MIT 许可</a>开源，第三方图片和数据不在 MIT 范围内。本页画作均为公有领域；App 里的摄影来自国家地理、Bing 和维基共享资源，版权归原作者。地图截图来自 Apple 地图。<a href="https://github.com/a1024053774/EnWallPaper#数据来源与版权">数据来源与版权</a></p>
+  <p>代码以 <a href="https://github.com/a1024053774/EnWallPaper/blob/main/LICENSE">MIT 许可</a>开源，第三方图片和数据不在 MIT 范围内。名画为公有领域作品。专辑封面在线读取，版权归原权利人。App 里的摄影来自国家地理、Bing 和维基共享资源，版权归原作者。地图截图来自 Apple 地图。<a href="https://github.com/a1024053774/EnWallPaper#数据来源与版权">数据来源与版权</a></p>
 </footer>
 
 <script type="module" src="film.js"></script>

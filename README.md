@@ -2,9 +2,11 @@
 
 把艺术画作与每日摄影挂上桌面，配上展墙、灯光和美术馆展签。支持 macOS 和 Windows。
 
-[下载 macOS 0.2.1](https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.1/EnWallPaper-0.2.1.zip) · [下载 Windows 0.2.1 x64 便携版](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.1/EnWallPaper-windows-x64.zip) · [产品页与演示](https://a1024053774.github.io/EnWallPaper/) · [Windows 功能与限制](windows/README.md)
+[下载 macOS 0.2.2](https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.2/EnWallPaper-0.2.2.zip) · [下载 Windows 0.2.2 x64 便携版](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.2/EnWallPaper-windows-x64.zip) · [产品页与演示](https://a1024053774.github.io/EnWallPaper/) · [Windows 功能与限制](windows/README.md)
 
-**0.2.1 新增**　选择「画廊装裱 → 墙面效果」。按作品推荐时，十幅名画各有日夜展墙。试试莫奈《睡莲》的水面、罂粟花田的树线和梵高夜间咖啡座的街灯。选「晕染」也可以让其他照片的边缘延展到墙上。
+**0.2.2 · [扩展](https://a1024053774.github.io/EnWallPaper/extensions.html)**　打开应用的「扩展」→「下载并安装」→「浏览专辑」。Taylor Swift 专辑影廊含 16 张专辑、121 张在线影像和 17 面原创展墙。试试《1989 (Taylor’s Version)》的海鸥与夜岸，或《Fortnight》的斜窗光。应用默认不下载扩展。也可[单独下载 ZIP](https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.2/Taylor-Swift-Gallery.zip)，参照[手动安装说明](https://a1024053774.github.io/EnWallPaper/extensions.html#install)操作。
+
+**画廊装裱**　选择「画廊装裱 → 墙面效果」。按作品推荐时，十幅名画各有日夜展墙。试试莫奈《睡莲》的水面、罂粟花田的树线和梵高夜间咖啡座的街灯。选「晕染」也可以让其他照片的边缘延展到墙上。
 
 「织锦花墙」取材于[加德纳博物馆拉斐尔厅](https://www.gardnermuseum.org/experience/rooms/raphael-room)，自动搭配暖色画灯。「拱廊石壁」借鉴[金贝尔美术馆](https://kimbellart.org/content/kahn-building-detail)的石灰华与反射天光。仍可手动选择原墙面、斜射天窗等组合。
 
@@ -20,19 +22,19 @@
 | --- | --- | --- |
 | 艺术 | 名画全集 | 117 位画家的 2,738 幅代表作，目录随 App 打包（见下文） |
 | 艺术 | 大都会、芝加哥、克利夫兰、荷兰国立博物馆 | 各馆开放 API，无需密钥 |
-| 摄影 | Taylor Swift（源码预览，未含在 0.2.1） | 在专辑菜单选择 16 张专辑之一，重录版独立陈列。选择「按作品推荐」查看对应布景。用「为本专辑补图」关联一个本地文件夹，解除关联会保留原文件。 |
+| 摄影 | Taylor Swift（可选扩展） | 在专辑菜单选择 16 张专辑之一，重录版独立陈列。选择「按作品推荐」查看对应布景。用「为本专辑补图」关联一个本地文件夹，解除关联会保留原文件。 |
 | 摄影 | 国家地理 | 最新：每日一图页面 + 本年各月汇总文章（约 50 张，联网读取）；往期：在你的 Mac 上慢慢收集的历年每日一图（见下文）。按题材分类：野生动物、海洋、风光、星空与天象、人文、城市与建筑。国家地理没有公开 API，数据取自页面内嵌的 `window['__natgeo__']` JSON；网站改版时会失效 |
 | 摄影 | Bing 每日 | 默认最近 8 天（Bing 官方接口）；选年份、月份可看过去任意一个月（美国区从 2010 年 1 月起，其余 11 个地区从 2024 年 4 月起），数据来自开源存档 [Bing-Wallpaper-Archive](https://github.com/npanuhin/Bing-Wallpaper-Archive)。12 个地区可切换 |
 | 摄影 | 维基共享资源每日图片 | 最近 8 天 |
 | 本地 | 文件夹 | 默认系统壁纸目录，可添加；每张图可编辑作者、名称、日期、出处和描述（存在本机，不改图片文件） |
 
-Taylor Swift 栏目按需在线读取 [官方档案](https://tserasarchive.taylorswift.com/1989tv)、[Cover Art Archive](https://coverartarchive.org/) 和 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Taylor_Swift_Eras_Tour_TTPD_Set_Fortnight.jpg)。照片与唱片封面不随安装包分发，出处和署名见各图详情。
+非官方粉丝扩展，与艺人或唱片公司无关联。素材来源于网络，版权归各自权利人所有，请遵守原站许可。Taylor Swift 栏目按需在线读取 [官方档案](https://tserasarchive.taylorswift.com/1989tv)、[Cover Art Archive](https://coverartarchive.org/) 和 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Taylor_Swift_Eras_Tour_TTPD_Set_Fortnight.jpg)。照片与唱片封面不随应用或扩展包分发，出处和署名见各图详情。
 
 所有来源都不需要账号或密钥。图片和文字的版权归各自的作者和机构，各来源的许可和使用方式见下文[「数据来源与版权」](#数据来源与版权)。
 
 ## 功能
 
-- 主窗口（浏览 / 历史 / 设置）+ 菜单栏面板：当前壁纸（点图打开主窗口）、上一张 / 下一张 / 随机 / 保存，切换来源、画面（铺满或画廊装裱）、展墙和灯光、自动更换间隔，以及"接下来"4 张（点一下直接上墙）
+- 主窗口（浏览 / 历史 / 扩展 / 设置）+ 菜单栏面板：当前壁纸（点图打开主窗口）、上一张 / 下一张 / 随机 / 保存，切换来源、画面（铺满或画廊装裱）、展墙和灯光、自动更换间隔，以及"接下来"4 张（点一下直接上墙）
 - 键盘：浏览页按 ← → 翻阅（「展厅」里按墙上的顺序走），↩ 设为壁纸；在搜索框里打字时不触发
 - 历史：按 今天 / 昨天 / 本周 / 各月 分组，组标题滚动时停在顶部；超过 8 条后出现搜索框（作品名、画家，中英文都行，博物馆来源的作品也能用"梵高"搜到）和来源筛选；单击在浏览页打开，双击设为壁纸，右键可从历史中删除。最多保留 2000 条
 - 自动更换：每 15 分钟 / 1 / 3 / 6 小时 / 每天；每日来源在"每天"模式下换成当天新图
@@ -45,7 +47,7 @@ Taylor Swift 栏目按需在线读取 [官方档案](https://tserasarchive.taylo
   - 展墙 21 种，墙色参考真实美术馆（调研见 `research/agy/R-1/findings.md`，色值是估计值）
     - 浅色 10 种：暖灰浮框、白立方、和纸、清水混凝土、美术馆灰（荷兰国立博物馆）、亚麻金框（巴恩斯基金会）、灰绿（普拉多）、石灰华（金贝尔）、鸽灰、白橡木
     - 深色 11 种：古典沙龙、暗房、夜蓝、红砖 Loft、木格栅、灰蓝（大都会海牙蓝）、酒红（卢浮宫红厅）、墨绿（弗里克）、茄紫、国立炭灰（荣誉厅）、胡桃木护墙
-  - "按作品"（默认）：名画全集中的《星夜》《神奈川冲浪里》《日出·印象》《戴珍珠耳环的少女》《盛开的杏花》《雾海上的旅人》和《吻》各有浅色与深色的墙纹、画框和灯光搭配。其他作品按画家 → 流派 → 年代 → 来源给每件作品挑展墙和灯，例如梵高 → 夜蓝 + 射灯，伦勃朗 → 古典沙龙 + 画灯，北斋 → 和纸，蒙德里安 → 白立方。挑中的墙和当前深浅不符时换成对应的另一面（古典沙龙 ↔ 亚麻金框，暗房 ↔ 白立方，红砖 ↔ 清水混凝土……）。规则在 `Sources/WallCore/Curator.swift`、`Themes.swift`
+  - "按作品"（默认）：名画全集中的《星夜》《神奈川冲浪里》《日出·印象》《戴珍珠耳环的少女》《盛开的杏花》《雾海上的旅人》《吻》《睡莲》《罂粟花田》和《夜晚露天咖啡座》各有浅色与深色的墙纹、画框和灯光搭配。其他作品按画家 → 流派 → 年代 → 来源给每件作品挑展墙和灯，例如梵高 → 夜蓝 + 射灯，伦勃朗 → 古典沙龙 + 画灯，北斋 → 和纸，蒙德里安 → 白立方。挑中的墙和当前深浅不符时换成对应的另一面（古典沙龙 ↔ 亚麻金框，暗房 ↔ 白立方，红砖 ↔ 清水混凝土……）。规则在 `Sources/WallCore/Curator.swift`、`Themes.swift`
   - 打光 14 种（调研见 `research/agy/R-2/findings.md`）：跟随展墙、关、柔光洗墙、射灯（宽幅作品自动用 2～3 盏）、画灯、天光、轮廓切光（按画框切光，墙面压暗）、拱顶天光、暗房低照、侧窗北光、发光顶棚、烛光（壁灯）、穹顶漫反、自然混光（天光 + 射灯）。灯具画在墙上，光同时落在墙、画框和画面上
   - 设置页里，鼠标停在某面墙或某种灯上，左侧就显示它的预览（`Resources/Previews/` 里预先渲染好的样张：同一幅画挂在每面墙上；《星夜》挂在同一面墙上、换不同的灯）
   - 作品介绍放在画框旁边，永不压画；空间不够时自动换到画框下方或改用精简版
@@ -113,7 +115,7 @@ Taylor Swift 栏目按需在线读取 [官方档案](https://tserasarchive.taylo
 
 **macOS**　将 ZIP 解压后，把 EnWallPaper 拖进“应用程序”。App 没有经过 Apple 公证，第一次打开时在 Finder 里右键 → 打开，或者在"系统设置 → 隐私与安全性"里点"仍要打开"。需要 macOS 14 Sonoma 或更新；展签的系统离线翻译需要 macOS 15 或更新（各级系统的行为差异见 [兼容性说明](docs/compatibility.md)）。
 
-macOS 0.1.0 没有内置更新器，请退出旧版后手动替换一次。自 0.2.0 起，应用默认每天检查更新，自动下载并安装需在「设置 → 更新」中开启。
+macOS 0.1.0 没有内置更新器，请退出旧版后手动替换一次。自 0.2.0 起，应用默认每天检查更新，自动下载并安装需在「设置 → 更新」中开启。带本地图源的自编译版只检查更新，升级需自行重新构建，以保留图源。
 
 **Windows**　支持 Windows 10 1809 及以上的 x64 系统。首次安装请解压到独立、可写的空目录，运行 `EnWallPaper.App.exe`。便携包未签名。更新会替换整个安装目录，请先移出个人文件。
 
@@ -129,7 +131,7 @@ scripts/build-app.sh --install           # 同时复制到 /Applications
 scripts/build-app.sh --public            # 发布用：不带本机私有来源，并打包成 build/EnWallPaper-<版本>.zip
 ```
 
-发布 Release 时 tag 用 `v<版本>`（如 `v0.2.1`），上传脚本生成的 `EnWallPaper-<版本>.zip`；App 的更新检查同时依赖这套命名和 zip 里的通用二进制。
+发布 Release 时 tag 用 `v<版本>`（如 `v0.2.2`），上传脚本生成的 `EnWallPaper-<版本>.zip`；App 的更新检查同时依赖这套命名和 zip 里的通用二进制。
 
 ### 本机私有来源
 
