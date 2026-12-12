@@ -6,6 +6,8 @@
 
 **0.2.2 · [扩展](https://a1024053774.github.io/EnWallPaper/extensions.html)**　打开应用的「扩展」→「下载并安装」→「浏览专辑」。点当前专辑名切换 16 个展厅。原版与重录版分开展示。试试《1989 (Taylor’s Version)》的海鸥与夜岸，或《Fortnight》的斜窗光。应用默认不下载扩展。也可[单独下载 ZIP](https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.2/Taylor-Swift-Gallery.zip)，参照[手动安装说明](https://a1024053774.github.io/EnWallPaper/extensions.html#install)操作。
 
+**[用 AI 自定义栏目](skills/enwallpaper-section/SKILL.md)**　开发版的「扩展 → 功能插件」可打开本地栏目目录、复制 AI 指令。把自己的照片编成一期，分别为白天和夜晚选择展墙、墙纸与光照曲线。0.2.2 尚不支持此功能。
+
 **[写真版图录](https://a1024053774.github.io/EnWallPaper/extensions.html)**　从《folklore》的雾林到《1989 (Taylor’s Version)》的海岸，用照片下方的箭头翻看内页。图包含 16 张封面、126 张内页和 17 面原创展墙。已安装旧图包的用户可先备份扩展目录，再按上面的手动安装说明更新。
 
 **画廊装裱**　选择「画廊装裱 → 墙面效果」。按作品推荐时，十幅名画各有日夜展墙。试试莫奈《睡莲》的水面、罂粟花田的树线和梵高夜间咖啡座的街灯。选「晕染」也可以让其他照片的边缘延展到墙上。
