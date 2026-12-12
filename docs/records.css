@@ -1,0 +1,75 @@
+.supplement { display:flex; align-items:center; justify-content:space-between; height:92px; }
+.supplement h1 { font: 800 34px var(--serif); letter-spacing:.16em; margin:0; }
+.supplement a { text-decoration:none; font:600 clamp(13px,1vw,18px) var(--system); padding-block:14px; }
+.record-room {
+  --sea: #10283a; --print: #fff7dd; --shore: var(--record-night);
+  display:grid; grid-template-columns: 42fr 58fr; align-items:center; gap:3vw;
+  padding:4% max(8vw, (100vw - 1510px)/2); color:var(--print);
+  background:linear-gradient(90deg,#08172dec,#13243dc9 32%,#08172d20 70%), var(--shore) center/cover, var(--sea);
+  font-family: var(--serif); isolation:isolate;
+}
+.record-room[hidden], .sleeve img[hidden] { display:none }
+@supports (color:light-dark(black,white)) {
+  .record-room {
+    --sea:light-dark(#d4e4e9,#10283a); --print:light-dark(#102838,#fff7dd);
+    background-image:linear-gradient(90deg,light-dark(#f3f0e5f5,#08172def),light-dark(#ebf2e1ce,#13243dcc) 32%,light-dark(#ffffff0a,#08172d22) 72%),var(--shore);
+  }
+}
+html:has(meta[content=light]) .record-room { --shore: var(--record-day) }
+@media(prefers-color-scheme:light) {
+  html:not(:has(meta[content=dark])) .record-room { --shore:var(--record-day) }
+}
+.extensions .record-room { min-height: min(68svh,760px); border-block:4px double var(--ink) }
+.record-copy { min-width:0 }
+.record-kicker { font:600 clamp(11px,1.05vw,18px) var(--system); letter-spacing:.15em }
+.record-room .record-title { font: bold clamp(44px,5vw,90px)/1 var(--display); letter-spacing:-.05em; margin:.28em 0 .06em; text-wrap:balance; overflow-wrap:anywhere }
+.record-room[data-record^="1989"] .record-title { font-size:min(12vw,19svh); font-weight:500; line-height:.91; letter-spacing:-.07em; }
+.record-version { font: italic clamp(21px,2.6vw,48px)/1.15 var(--display); }
+.record-story { max-width:23em; margin:1.4em 0; font:600 clamp(15px,1.2vw,21px)/1.8 var(--serif) }
+.record-picker { display:flex; align-items:center; width:min(100%,380px); border-block:1px solid; }
+.record-room .record-picker button { width:44px; height:46px; background:transparent; color:inherit; border:0; font:22px Georgia; cursor:pointer; }
+.album-picker { flex:1; min-width:0; height:44px; color:inherit; background:transparent; border:0; font:600 16px var(--display); text-overflow:ellipsis; cursor:pointer }
+.album-picker option { background:var(--paper); color:var(--ink) }
+.record-room a.record-action { display:inline-block; padding:.7em 1.25em; color:var(--sea); background:var(--print); margin-top:1.6em; text-decoration:none; font:600 15px/1.55 var(--system); }
+.record-art { position:relative; margin:0; display:grid; justify-items:center; }
+.sleeve { width:min(31vw,51svh,600px); aspect-ratio:1; position:relative; display:grid; place-items:center; margin-right:16%;
+  border:clamp(7px,1.15vw,20px) solid #f6f2e6; outline:3px double #70543a;
+  box-shadow:0 2px 6px #03091785,0 17px 36px #08142155; background:linear-gradient(150deg,#85b7d7,#d5d7c9 66%,#73a1af); }
+.sleeve span { color:#fffceb; text-shadow:0 1px 7px #13294660; font:italic bold clamp(24px,4.7vw,88px)/1 var(--display); text-align:center; overflow-wrap:anywhere; }
+.sleeve::before { content:""; position:absolute; z-index:-1; inset:2% -32% 2% 36%; border-radius:50%;
+  background:radial-gradient(circle, #f6f1d8 1%,#9b7356 1.4% 15%,#181818 15.5% 17%,transparent 18%),
+  repeating-radial-gradient(circle,#18191c70 0 1px,#0003 1px 3px),
+  conic-gradient(from -35deg,#131418,#414449 16%,#16181e 28%,#222328 42%,#696568 53%,#111217 70%,#27292f 83%,#131418);
+  box-shadow:0 6px 25px #0005,inset 0 0 0 4px #13151b; }
+.sleeve img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#efe9dc }
+.record-art figcaption { margin-top:2.2em; color:var(--ink); background:var(--paper); padding:.48em .9em; font:12px/1.5 var(--system) }
+.record-art figcaption a { color:inherit; text-decoration:none }
+.insert { display:grid; grid-template-columns: 1.35fr 1fr; gap:4%; padding-block:4vw; }
+.insert aside { border-left:1px solid var(--hairline); padding-left:8%; font-size:15px }
+.insert h2 { font:bold clamp(26px,3.6vw,60px) var(--display) }
+.insert h2 i { font:600 .62em var(--serif) }
+.insert aside h2 { font:700 22px var(--serif) }
+.insert p { margin:1em 0 }
+.insert .issue { margin:0 0 .5em; font:600 13px var(--system); color:var(--stamp); letter-spacing:.1em }
+.insert .pack-link { display:inline-block; text-decoration:none; padding:.9em 1.2em; color:var(--paper); background:var(--ink); font:600 15px var(--system) }
+.insert .pack-link:hover { background:var(--stamp); color:var(--paper) }
+.insert .smallprint { color:var(--muted); font-size:14px }
+.insert details { border-top:1px solid var(--hairline); padding-block:12px; overflow-wrap:anywhere }
+.insert summary { cursor:pointer; font-weight:bold }
+@media(max-width:760px),(max-aspect-ratio:1) {
+  .supplement { height:68px }
+  .supplement h1 { font-size:24px }
+  .record-room { grid-template-columns:1fr; align-content:center; gap:2svh; text-align:center; padding:5vw; background-position:center; }
+  .record-art { grid-row:1 }
+  .sleeve { width:min(51vw,30svh) }
+  .record-art figcaption { margin-top:12px; font-size:10px }
+  .record-room .record-title { font-size:min(7.7vw,5svh); margin:.32em 0 .1em }
+  .record-room[data-record^="1989"] .record-title { font-size:min(17vw,9svh); }
+  .record-version { font-size:21px }
+  .record-story { margin:.65em auto; font-size:14px; max-width:26em; line-height:1.55 }
+  .record-copy { background:color-mix(in srgb,var(--paper) 88%,transparent); color:var(--ink); padding:14px 4%; border-block:3px double }
+  .record-picker { margin:auto }
+  .record-room a.record-action { margin-top:.8em; padding:.65em 1em; font-size:14px }
+  .insert { display:block; padding:28px 0 }
+  .insert aside { border:0; border-top:4px double; margin-top:24px; padding:24px 0 }
+}

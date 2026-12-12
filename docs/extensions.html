@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>
+try {
+  const theme = localStorage.getItem('EnWallPaper.theme');
+  if (['dark', 'light'].includes(theme)) document.querySelector('meta[name=color-scheme]').content = theme;
+} catch { /* Follow the system. */ }
+</script>
+<title>扩展 · 墙上画报 | EnWallPaper</title>
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="records.css">
+</head>
+<body class="extensions">
+<header class="wrap supplement"><a href="./">← 墙上画报</a><h1>扩展</h1><a href="./#get">下载应用 ↓</a></header>
+<main>
+<section class="record-room" aria-label="Taylor Swift 专辑影廊预览"></section>
+<section class="wrap insert" id="install">
+  <article>
+    <p class="issue">影廊特刊　 Nº 01　 /　 macOS + Windows</p>
+    <h2>Taylor Swift <i>专辑影廊</i></h2>
+    <p>16 张专辑，121 张在线影像，17 面原创展墙。原版和重录版各有自己的展厅。打开应用，在「扩展」中点「下载并安装」，再点「浏览专辑」。也可以为每张专辑单独关联你的照片文件夹。</p>
+    <a class="pack-link" download href="https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.2/Taylor-Swift-Gallery.zip">下载扩展包　↓　ZIP · 2.9 MB</a>
+    <p class="smallprint">适用于 EnWallPaper 0.2.2 及以上。应用内已经安装过的用户无需重复下载。</p>
+  </article>
+  <aside>
+    <h2>素材来源与免责声明</h2>
+    <p>素材来源于网络。专辑影像来自 <a href="https://www.taylorswift.com/">Taylor Swift 官方档案</a>、<a href="https://coverartarchive.org/">Cover Art Archive</a> 与 <a href="https://commons.wikimedia.org/wiki/File:Taylor_Swift_Eras_Tour_TTPD_Set_Fortnight.jpg">Wikimedia Commons</a>。单张图片的署名和来源见图录及应用中的「打开来源」。</p>
+    <p>这是非官方粉丝作品，与艺人和唱片公司无关联，未获其背书。照片与封面版权归各自权利人所有。扩展包仅含原创展墙、在线图录与使用说明。浏览图片时将连接第三方网站，请遵守原站许可。<a href="https://github.com/a1024053774/EnWallPaper/issues">反馈版权或失效链接 ↗</a></p>
+    <details><summary>已下载 ZIP，怎样手动安装？</summary>
+      <p>退出应用，将 ZIP 内容解压至对应目录，让 albums.json 与 Atmospheres 同级，再重新打开。若目录已存在，请先备份原文件。</p>
+      <p>macOS<br><code>~/Library/Application Support/EnWallPaper/Extensions/TaylorSwift/</code></p>
+      <p>Windows<br><code>%APPDATA%\EnWallPaper\Extensions\TaylorSwift\</code></p>
+    </details>
+  </aside>
+</section>
+</main>
+<script type="module">
+import { present } from './records.js';
+present(document.querySelector('.record-room'));
+</script>
+</body>
+</html>
