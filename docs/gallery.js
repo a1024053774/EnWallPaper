@@ -46,6 +46,7 @@ function changeEdition() {
     const name = document.getElementById('wall-' + wall).labels[0].title;
     const lamp = document.getElementById('light-' + light).labels[0].textContent;
     slide.querySelector('figcaption span').textContent = name + ' · ' + lamp;
+    slide.style.setProperty('--scene', 'url(assets/gallery/scene-' + slide.dataset.art + '.webp)');
     slide.style.setProperty('--cover', 'url(assets/gallery/' + slide.dataset.art + '-' + gallery.dataset.edition + '.webp)');
   }
   if (current) previewSlide(current);

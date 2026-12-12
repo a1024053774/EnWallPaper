@@ -34,9 +34,9 @@
    The outer edge dissolves into a matching pigment on unusually wide displays. */
 .slide {
   position: relative; isolation: isolate; flex: 0 0 100%; scroll-snap-align: center; overflow: clip;
-  --ground: var(--night); color: var(--text); background: var(--ground);
+  --ground: var(--night); color: var(--text); background: linear-gradient(color-mix(in srgb,var(--ground) 80%,transparent) 0 100%), var(--scene,none) center / cover, var(--ground);
 }
-[data-art="starry"] { --night: #070e16; --day: #5e5b57; }
+[data-art="starry"] { --night: #070e16; --day: #334253; }
 [data-art="wave"] { --night: #313133; --day: #ece4d3; }
 [data-art="sunrise"] { --night: #293637; --day: #cdbba4; }
 [data-art="pearl"] { --night: #06100e; --day: #b5afa7; }
@@ -53,7 +53,7 @@
 }
 .slide::after {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(90deg, var(--ground) 0%, color-mix(in srgb,var(--ground) 81%,transparent) 28%, transparent 48%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb,var(--ground) 60%,transparent) 28%, transparent 48%);
 }
 .exhibit {
   height: 100%; max-width: 1810px; width: 82%; margin: auto; padding-block: 11svh 12svh;
@@ -153,8 +153,8 @@
 [data-wall="oxblood"] { --wall: url(assets/gallery/wall-oxblood.webp); }
 [data-wall="linen"] { --wall: url(assets/gallery/wall-linen.webp); }
 .desk { height: 100svh; min-height: 680px; display: flex; flex-direction: column; background: #172338 var(--wall) center/cover; }
-.menubar { position: relative; z-index: 1; border-bottom: 4px double; background: var(--paper); color: var(--ink); padding-inline: 2.5%; gap: 1.3em; font-size: 14px; }
-.menubar h2 { display: flex; gap: .5em; align-items: center; font: 700 18px var(--serif); margin: 0; }
+.menubar { position: relative; z-index: 1; border-top: 4px double; background: var(--paper); color: var(--ink); padding: .6em max(5%, (100% - 1550px)/2); gap: 1.3em; font-size: 14px; }
+.menubar h2 { display: flex; gap: .5em; align-items: center; font: 700 clamp(23px,2.1vw,36px) var(--serif); margin: 0; }
 .menubar > span { opacity: .73; font-size: 13px; }
 .menubar button { margin-left: auto; min-height: 46px; }
 #clock { font-variant-numeric: tabular-nums; }
@@ -221,7 +221,7 @@
 #finishes [for=finish-damask]::before { background-image: url(assets/gallery/scene-damask.webp); background-size: 550%; }
 #finishes [for=finish-travertine]::before { background-image: url(assets/gallery/scene-travertine.webp); background-size: 400%; }
 #lamps label { flex: 1 0 16%; }
-.settings legend { font-size: 12px; font-weight: 650; letter-spacing: .14em; color: var(--muted); padding: 0; }
+.settings legend { font-family: var(--serif); font-size: 14px; font-weight: 650; letter-spacing: .14em; color: var(--muted); padding: 0; }
 .settings label { position: relative; display: grid; place-items: center; height: 50px; min-width: 0; flex: 1; cursor: pointer; }
 .settings label::before { content: ""; position: absolute; border-radius: 1px; width: 84%; height: 72%; }
 #artworks label img { display: block; object-fit: cover; border-radius: 1px; width: 84%; height: 36px; }
@@ -306,8 +306,9 @@
   .desk { min-height: 720px; }
   #clock { display: none; }
   .menubar { padding-inline: 4vw; font-size: 13px; }
-  .menubar h2 { font-size: 14px; }
-  .menubar > span { font-size: 11px; }
+  .menubar h2 { font-size: 19px; }
+  .menubar > span, .menubar i { display: none; }
+
   .room .mount img { max-width: 85vw; max-height: 65cqh; }
   .room .hanging figcaption { font-size: clamp(11px,2.95vw,14px); }
   :is(.hanging,.installation) figcaption span { margin-left: .5em; padding-left: .8em; }
@@ -339,7 +340,7 @@
 @media (min-width: 1800px) {
   .console { padding-bottom: 22px; }
   .settings label { height: 60px; }
-  .bar p, .menubar h2 { font-size: 19px; }
+  .bar p { font-size: 19px; }
   #artworks label img { height: 43px; }
   .bar button, .settings legend, #lamps label, .menubar, .menubar > span { font-size: 16px; }
   #materials label::before { max-width: 44px; }

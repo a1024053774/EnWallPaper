@@ -1,7 +1,7 @@
 :root {
   color-scheme: light dark;
   --paper: #f2eee3;
-  --raised: #e9e4d6;
+  --raised: #f6f3ea;
   --ink: #111110;
   --muted: #57544d;
   --hairline: #15151344;
@@ -17,8 +17,8 @@
 @supports (color: light-dark(black,white)) {
   :root {
     --paper: light-dark(#f2eee3,#151512);
-    --raised: light-dark(#e9e4d6,#292824);
-    --ink: light-dark(#111110,#f1eddf);
+    --raised: light-dark(#f6f3ea,#1e1d1b);
+    --ink: light-dark(#111110,#ebe6dc);
     --muted: light-dark(#57544d,#c0baad);
     --hairline: light-dark(#15151344,#f4efe643);
     --gilt: light-dark(#916918,#d8b469);
@@ -101,15 +101,18 @@ button { font: inherit; color: inherit; }
 .atlas { margin-block: clamp(30px,4vw,68px); }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .35em; padding: 23px 0 14px; }
 .section-head h2 { font-size: clamp(26px,3cqw,50px); line-height: 1.3; }
+.section-head i, .menubar i { color: var(--stamp); font: italic .68em var(--display); margin-left: .45em; }
 .section-head p { font-size: clamp(14px,1.3cqw,23px); }
 .atlas summary {
   display: flex; align-items: center; gap: 1.5em; min-height: max(55px,4.6cqw);
   list-style: none; font-size: clamp(17px,1.5cqw,23px); font-weight: 700;
 }
 .atlas summary::-webkit-details-marker { display: none; }
-.atlas summary b { font: italic 1em var(--display); color: var(--stamp); }
+.atlas summary b { font: italic 1.45em var(--display); color: var(--stamp); }
+.atlas summary img { width: 18%; height: 6.3cqw; margin-block: .65em; object-fit: cover; }
+.atlas summary span { margin-left: auto; }
 .atlas summary span { font-size: .78em; font-weight: 400; color: var(--muted); }
-.atlas summary::after { content: "+"; font: 400 23px var(--system); margin-left: auto; }
+.atlas summary::after { content: "+"; font: 400 23px var(--system); }
 .atlas [open] summary::after { content: "−"; }
 .atlas details { border-top: 1px solid var(--hairline); }
 .atlas details:last-child { border-bottom: 1px solid var(--hairline); }
@@ -128,15 +131,20 @@ button { font: inherit; color: inherit; }
 .shots figcaption { margin-top: .5em; }
 .editions { position: relative; }
 .editions::before { position: absolute; content: ""; inset: 0 50% 0 auto; border-left: 1px solid var(--hairline); }
-.get .button { background: var(--ink); color: var(--paper); padding: .65em 1em; display: flex; justify-content: space-between; align-items: center; text-decoration: none; font-size: clamp(17px,1.6cqw,24px); font-weight: 700; }
-.button span { font: normal italic .85em Georgia,serif; }
-.get .button:hover { background: var(--stamp); color: var(--paper); }
+.get .button {
+  border-block: 1px solid currentColor; padding-block: .42em; display: flex; gap: .5em; align-items: baseline;
+  text-decoration: none; font: 700 clamp(28px,3.45cqw,56px)/1.14 var(--display); letter-spacing: -.035em;
+}
+.button span:not(.sr) { display: flex; align-items: center; justify-content: space-between; flex: 1; font: italic .52em Georgia,serif; color: var(--stamp); letter-spacing: 0; }
+.button svg { width: 1.38em; height: 1.38em; stroke: currentColor; fill: none; stroke-width: 1.5; }
+.get .button:hover { background: var(--raised); color: var(--stamp); }
 .editions p { margin-top: .6em; font: 400 clamp(14px,1.2cqw,18px)/1.6 var(--system); }
 .editions p + p { color: var(--muted); font-size: clamp(13px,1.1cqw,17px); }
 .imprint { margin-top: 1em; display: flex; align-items: center; gap: 1.4em; flex-wrap: wrap; font-size: 14px; }
 .imprint a { display: inline-flex; align-items: center; min-height: 44px; }
 .imprint a:last-child { margin-left: auto; }
-.footer { padding: 14px 0 34px; border-top: 4px double; font-size: 13px; color: var(--muted); }
+.footer b { font: 700 22px var(--display); color: var(--ink); letter-spacing: -.04em; }
+.footer { display: flex; gap: 2em; padding: 14px 0 34px; border-top: 4px double; font-size: 13px; color: var(--muted); }
 @container (width < 895px) {
   .feature { grid-template-columns: 1fr; gap: .5em; }
   .contents { border: 0; padding: 0; }
@@ -155,7 +163,11 @@ button { font: inherit; color: inherit; }
   .nameplate span { font-size: 11px; }
   .chapters { gap: 0; }
   .chapters button { font-size: min(3.9cqw,16px); }
-  .atlas summary { gap: 1em; }
+  .atlas summary { gap: .7em; font-size: 16px; }
+  .atlas summary img { width: 25%; height: 13cqw; }
+  .atlas summary::after { margin-left: auto; }
+  .section-head i { display: none; }
+  .footer { flex-direction: column; gap: .6em; }
   .atlas summary span { display: none; }
   .imprint { gap: 8px; font-size: 13px; }
 }
