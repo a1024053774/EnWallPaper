@@ -357,6 +357,11 @@ struct Detail: View {
                 }
             }
             .textSelection(.enabled)
+        } else if let album = SwiftAlbum.album(of: art) {
+            let category = art.imageURL.isFileURL ? "albumLocal" : art.id.hasSuffix(":cover") ? "albumCover"
+                : art.source == .wikimedia ? "albumPhoto" : "albumArchive"
+            Text(L.t(category) + (art.title == album.title ? "" : " · " + album.title))
+                .font(Theme.serif(12.5, italic: true))
         } else {
             factFile
         }
@@ -415,7 +420,12 @@ struct Detail: View {
             }
         }()
         return HStack(spacing: 10) {
-            StylePicker.swatch(pick.style).scaleEffect(0.62).frame(width: 34, height: 24)
+            if let url = SwiftAlbum.album(of: art)?.wallSample(for: model.tone), let image = NSImage(contentsOf: url) {
+                Image(nsImage: image).resizable().scaledToFill().frame(width: 64, height: 36).clipped()
+                    .overlay(Rectangle().stroke(Theme.hairline)).accessibilityHidden(true)
+            } else {
+                StylePicker.swatch(pick.style).scaleEffect(0.62).frame(width: 34, height: 24)
+            }
             VStack(alignment: .leading, spacing: 1) {
                 Text(L.t("curatorNote").uppercased()).font(Theme.caps(8.5)).tracking(1.4).foregroundStyle(Theme.muted)
                 Text("\(L.style(pick.style)) · \(L.light(pick.lighting))").font(Theme.serif(13, weight: .semibold))

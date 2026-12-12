@@ -93,7 +93,7 @@ extension Curator {
         let day = tone == .light
         if let album = SwiftAlbum.album(of: art) {
             return Hanging(style: day ? album.day : album.night, lighting: day ? album.dayLight : album.nightLight,
-                           mural: "ts-" + album.id + (album.id == "1989tv" && !day ? "-night" : ""),
+                           mural: album.mural(for: tone),
                            opacity: album.id == "1989tv" ? 0.88 : (day ? 0.62 : 0.48))
         }
         guard art.source == .masterpieces else { return nil }
