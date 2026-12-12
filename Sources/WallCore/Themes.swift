@@ -93,6 +93,12 @@ extension Curator {
         guard art.source == .masterpieces else { return nil }
         let day = tone == .light
         switch art.id {
+        case "wd:Q1189907":
+            return Hanging(style: day ? .sage : .forest, lighting: day ? .vault : .cove, mural: "lilies", opacity: day ? 0.69 : 0.50)
+        case "wd:Q3231771":
+            return Hanging(style: day ? .linen : .walnut, lighting: day ? .sideWindow : .pictureLight, mural: "poppies", opacity: day ? 0.68 : 0.40)
+        case "wd:Q1025704":
+            return Hanging(style: day ? .floater : .midnight, lighting: day ? .pictureLight : .candle, mural: "cafe", opacity: day ? 0.54 : 0.77)
         case "wd:Q45585":
             return Hanging(style: day ? .floater : .midnight, lighting: .spot, mural: "starry", opacity: day ? 0.13 : 0.38)
         case "wd:Q252485":

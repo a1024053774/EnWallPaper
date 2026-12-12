@@ -56,6 +56,9 @@ final class AppModel: ObservableObject {
     @Published var artScale: Double = UserDefaults.standard.object(forKey: "artScale") as? Double ?? 1 { didSet { UserDefaults.standard.set(artScale, forKey: "artScale"); redraw() } }
     /// Whether the Mac is in dark mode right now (kept current by an observer on the app's appearance).
     @Published private(set) var systemDark = AppModel.isSystemDark()
+    @Published var finish: WallFinish = Pref.get("wallFinish", .recommended) {
+        didSet { Pref.set("wallFinish", finish); redraw() }
+    }
     @Published var lighting: Lighting = Pref.get("lighting", .auto) { didSet { Pref.set("lighting", lighting); redraw() } }
     /// Browse as a newspaper page (one work at a time) or walk the exhibition rooms.
     @Published var exhibition: Bool = UserDefaults.standard.bool(forKey: "exhibition") { didSet { UserDefaults.standard.set(exhibition, forKey: "exhibition") } }
@@ -524,7 +527,7 @@ final class AppModel: ObservableObject {
     private func hang(_ art: Artwork, on screens: Set<String>) async throws -> ApplyResult {
         var o = ApplyOptions()
         o.fit = fit; o.position = labelPosition; o.language = effectiveLabelLanguage; o.scale = artScale
-        o.curatedWall = wall(for: tone) == nil
+        o.finish = finish == .recommended && wall(for: tone) != nil ? .original : finish
         (o.style, o.lighting) = hanging(for: art)
         let r = try await Wallpaper.apply(art, options: o, to: screens)
         for s in screens { hung[s] = art }
@@ -548,9 +551,10 @@ final class AppModel: ObservableObject {
 
     /// The wall and light a work will hang with under the current settings.
     func hanging(for art: Artwork) -> (GalleryStyle, Lighting) {
-        if let fixed = wall(for: tone) { return (fixed, lighting) }
+        let light = lighting == .auto ? finish.light ?? .auto : lighting
+        if let fixed = wall(for: tone) { return (fixed, light) }
         let pick = Curator.recommend(art, tone: tone)
-        return (pick.style, lighting == .auto ? pick.lighting : lighting)
+        return (pick.style, light == .auto ? pick.lighting : light)
     }
 
     // MARK: light and dark walls
