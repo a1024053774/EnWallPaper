@@ -153,7 +153,7 @@ struct Masthead: View {
                     Text(L.t("loading")).font(Theme.serif(11.5, italic: true)).foregroundStyle(Theme.muted)
                 }
                 if let c = model.current {
-                    Button { model.selected = c; tab = .browse } label: {
+                    Button { model.browse(c); tab = .browse } label: {
                         HStack(spacing: 6) {
                             Text(L.t("onTheWall").uppercased()).font(Theme.caps(9.5)).tracking(1.4).foregroundStyle(Theme.muted)
                             Text(c.titleZh.flatMap { L.lang == .zh ? $0 : nil } ?? c.title).font(Theme.serif(12.5, italic: true)).lineLimit(1)

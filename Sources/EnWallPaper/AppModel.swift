@@ -61,6 +61,19 @@ final class AppModel: ObservableObject {
         Task { await reload() }
     }
 
+    /// History and the current wallpaper can refer to a different album than the open strip.
+    func browse(_ art: Artwork) {
+        if let target = SwiftAlbum.album(of: art) {
+            if album?.id != target.id { selectAlbum(target) }
+            else { clearFilters() }
+        } else if album != nil {
+            source = art.source
+            clearFilters()
+            items = [art]
+        }
+        selected = art
+    }
+
     func removeAlbumFolder(_ current: SwiftAlbum) {
         UserDefaults.standard.removeObject(forKey: "albumFolder." + current.id)
         selectAlbum(current)
@@ -528,16 +541,16 @@ final class AppModel: ObservableObject {
     func abandonTranslationClaim() { translationPassInFlight = false }
 
     func apply(_ art: Artwork) async {
+        // Applying from history need not change the album the user is browsing.
+        if SwiftAlbum.album(of: art)?.id == album?.id { selected = art }
         if busy {
             pendingApply = art      // coyote-time input: accept rapid clicks, but coalesce them to the newest target
-            selected = art
             return
         }
         let to = targets
         guard !to.isEmpty else { show(displayName(targetDisplay)); return }
         busy = true
         applyingArt = art
-        selected = art              // optimistic UI: the choice is visible immediately; failure explains itself in the toast
         defer {
             applyingArt = nil
             busy = false
