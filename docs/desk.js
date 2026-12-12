@@ -7,7 +7,7 @@ const selected = name => controls.querySelector('input[name="' + name + '"]:chec
 
 export function setupDesk(slides) {
   let customized = false;
-  let fixed = false;
+  const current = () => slides.find(s => s.dataset.art === selected('art').value);
   slides.forEach(slide => {
     const input = document.createElement('input');
     input.type = 'radio';
@@ -23,23 +23,30 @@ export function setupDesk(slides) {
   });
 
   function display() {
-    const slide = slides.find(s => s.dataset.art === selected('art').value);
+    const slide = current();
+    const finish = selected('finish');
     const wall = selected('wall'), light = selected('light');
     desk.dataset.wall = wall.value;
     desk.dataset.tone = ['midnight','forest','walnut','oxblood','slate','darkroom','rijks'].includes(wall.value) ? 'dark' : 'light';
     desk.dataset.light = mount.dataset.light = light.value;
     desk.style.setProperty('--mural', 'url(assets/gallery/scene-' + slide.dataset.art + '.webp)');
-    desk.classList.toggle('curated', wall.value === slide.dataset.wall);
+    desk.dataset.finish = finish.value;
+    desk.style.setProperty('--cover', slide.style.getPropertyValue('--cover'));
+    const recommended = finish.value === 'bleed' && wall.value === slide.dataset.wall && light.value === slide.dataset.light;
+    desk.classList.toggle('curated', recommended);
     const image = mount.querySelector('img');
     const artwork = slide.querySelector('img');
     if (image.src !== artwork.src) image.replaceWith(artwork.cloneNode());
     const caption = slide.querySelector('figcaption').cloneNode(true);
-    caption.querySelector('span').textContent = label(wall) + '展墙 · ' + label(light);
+    caption.querySelector('span').textContent = slide.querySelector('h2').textContent;
     mount.querySelector('figcaption').replaceWith(caption);
-    document.getElementById('selection').textContent = '《' + slide.querySelector('h2').textContent + '》 · ' + label(wall) + ' · ' + label(light);
+    const source = { damask: '加德纳博物馆', travertine: '金贝尔美术馆' }[finish.value];
+    document.getElementById('selection').textContent = [recommended ? '作品推荐' : source,
+      label(wall), finish.value === 'original' ? null : label(finish), label(light)].filter(Boolean).join(' · ');
   }
 
   function hang(slide) {
+    document.getElementById('finish-bleed').checked = true;
     document.getElementById('art-' + slide.dataset.art).checked = true;
     document.getElementById('wall-' + slide.dataset.wall).checked = true;
     document.getElementById('light-' + slide.dataset.light).checked = true;
@@ -47,17 +54,20 @@ export function setupDesk(slides) {
   }
   function refresh() {
     customized = true;
-    if (fixed) display();
-    else hang(slides.find(s => s.dataset.art === selected('art').value));
+    hang(current());
   }
   controls.addEventListener('change', event => {
-    if (event.target.name !== 'art') fixed = true;
-    refresh();
+    const name = event.target.name;
+    if (name === 'art') return refresh();
+    customized = true;
+    if (name === 'wall') document.getElementById('finish-original').checked = true;
+    if (name === 'finish') {
+      const preset = { damask: 'picture', travertine: 'vault' }[event.target.value];
+      document.getElementById('light-' + (preset || current().dataset.light)).checked = true;
+    }
+    display();
   });
-  document.getElementById('restore').onclick = () => {
-    fixed = false;
-    refresh();
-  };
+  document.getElementById('restore').onclick = refresh;
   function next(delta) {
     const choices = [...art.querySelectorAll('input')];
     const index = choices.indexOf(selected('art'));
@@ -84,15 +94,16 @@ export function setupDesk(slides) {
       next(event.key === 'ArrowRight' ? 1 : -1);
     }
   });
-  slides.forEach(slide => slide.querySelector('.try').onclick = () => {
-    customized = fixed = false;
+  document.querySelectorAll('.slide .try').forEach(link => link.onclick = () => {
+    const slide = link.closest('.slide');
+    customized = true;
     hang(slide);
     hide(false);
   });
   // Scrolling down follows the exhibition until the visitor makes a choice.
   return slide => {
     if (!customized) hang(slide);
-    else if (!fixed) refresh();
+    else if (desk.classList.contains('curated')) hang(current());
   };
 }
 
