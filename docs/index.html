@@ -6,12 +6,18 @@
 <title>EnWallPaper · 把美术馆挂上桌面 · macOS 与 Windows</title>
 <meta name="description" content="macOS 与 Windows 艺术壁纸应用。每天从名画和摄影里挑一幅，按真实美术馆的做法挂上墙、打好光、配一张展签。免费开源。">
 <meta name="color-scheme" content="light dark">
+<script>
+try {
+  const saved = localStorage.getItem('EnWallPaper.theme');
+  if (saved === 'light' || saved === 'dark') document.querySelector('meta[name=color-scheme]').content = saved;
+} catch { /* Site storage is optional. */ }
+</script>
 <meta property="og:title" content="EnWallPaper · 墙上画报">
 <meta property="og:description" content="把美术馆挂上桌面 · macOS 与 Windows。">
 <meta property="og:image" content="assets/desk/dark-midnight-starry.jpg">
 <link rel="icon" href="assets/icon.png">
 <link rel="preload" as="image" href="assets/gallery/starry.webp">
-<link rel="preload" as="image" href="assets/gallery/scene-starry.webp">
+
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="gallery.css">
 </head>
@@ -29,159 +35,195 @@
 
 <section class="gallery" id="gallery" aria-roledescription="轮播" aria-label="桌面美术馆" data-tone="dark">
   <header class="mast">
-    <a class="brand" href="#gallery"><img src="assets/icon.png" width="36" height="36" alt="">EnWallPaper</a>
+    <a class="brand" href="#gallery"><img src="assets/icon.png" width="36" height="36" alt="">EnWallPaper <span>墙上画报</span></a>
     <nav aria-label="产品导航">
-      <a href="#desktop">桌面试挂</a><a href="#walls">展墙</a><a href="#lights">灯光</a><a href="#rooms">展厅</a>
+      <a href="#film">看短片</a><a href="#desktop">桌面试挂</a><a href="#atlas">图录</a>
     </nav>
     <div class="links">
+      <label class="theme" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 1 0 18Z"/></svg>
+        <select aria-label="网页外观">
+          <option value="light dark">跟随系统</option>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+        </select>
+      </label>
       <a href="https://github.com/a1024053774/EnWallPaper">GitHub <span aria-hidden="true">↗</span></a>
       <a class="download" href="#get"><svg aria-hidden="true"><use href="#download"/></svg>下载</a>
     </div>
   </header>
   <h1 class="sr">EnWallPaper · 把美术馆挂上桌面</h1>
   <div class="track" role="group" aria-label="左右滑动切换作品" tabindex="0">
-    <article class="slide" data-art="starry" data-wall="midnight" data-tone="dark"
+    <article class="slide" data-art="starry" data-day="floater spot" data-night="midnight spot"
              role="group" aria-roledescription="幻灯片" aria-label="第 1 幅，共 7 幅，星夜">
       <div class="exhibit">
         <div class="copy">
-          <p class="eyebrow">桌面美术馆 <i></i> 01 / 07</p>
+          <p class="eyebrow">封面作品 <i></i> 01 / 07</p>
           <h2 class="short">星夜</h2>
           <p lang="en">The Starry Night</p>
-          <p class="story">让星河从画框漫上夜蓝展墙。把画作、灯光和展签，一起挂上你的桌面。</p>
+          <p class="story">一盏暖光，落在旋转的星河上。每天，给桌面换一幅装裱好的画。</p>
           <a href="#desktop" class="try">试挂这幅画 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="watch" href="#film"><svg aria-hidden="true"><use href="#play"/></svg>看短片</a>
         </div>
-        <figure class="hanging" data-light="spot">
-          <div class="mount">
-            <span class="fixture" aria-hidden="true"></span>
-            <img src="assets/gallery/starry.webp" alt="文森特·梵高《星夜》" draggable="false">
-          </div>
-          <figcaption><strong>文森特·梵高</strong> · 1889<span>夜蓝展墙 · 射灯</span></figcaption>
+        <figure class="installation">
+          <img src="assets/gallery/starry.webp" alt="文森特·梵高《星夜》" draggable="false">
+          <figcaption><strong>文森特·梵高</strong> · 1889<span></span></figcaption>
         </figure>
       </div>
     </article>
-    <article class="slide" data-art="wave" data-wall="washi" data-tone="light"
+    <article class="slide" data-art="wave" data-day="washi window" data-night="darkroom vault"
              role="group" aria-roledescription="幻灯片" aria-label="第 2 幅，共 7 幅，神奈川冲浪里">
       <div class="exhibit">
         <div class="copy">
-          <p class="eyebrow">桌面美术馆 <i></i> 02 / 07</p>
+          <p class="eyebrow">封面作品 <i></i> 02 / 07</p>
           <h2 class="long">神奈川冲浪里</h2>
           <p lang="en">The Great Wave off Kanagawa</p>
-          <p class="story">让和纸的纹理接住浪花。浅色画框留出一圈空白，从浪尖到富士山，整幅版画都在。</p>
+          <p class="story">海浪涌到画框之外。沿着和纸般的细纹，看浪尖下那座小小的富士山。</p>
           <a href="#desktop" class="try">试挂这幅画 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="watch" href="#film"><svg aria-hidden="true"><use href="#play"/></svg>看短片</a>
         </div>
-        <figure class="hanging" data-light="wash">
-          <div class="mount">
-            <span class="fixture" aria-hidden="true"></span>
-            <img src="assets/gallery/wave.webp" alt="葛饰北斋《神奈川冲浪里》" draggable="false">
-          </div>
-          <figcaption><strong>葛饰北斋</strong> · 约 1831<span>和纸展墙 · 柔光洗墙</span></figcaption>
+        <figure class="installation">
+          <img src="assets/gallery/wave.webp" alt="葛饰北斋《神奈川冲浪里》" draggable="false">
+          <figcaption><strong>葛饰北斋</strong> · 约 1831<span></span></figcaption>
         </figure>
       </div>
     </article>
-    <article class="slide" data-art="sunrise" data-wall="sage" data-tone="light"
+    <article class="slide" data-art="sunrise" data-day="sage hybrid" data-night="slate picture"
              role="group" aria-roledescription="幻灯片" aria-label="第 3 幅，共 7 幅，日出·印象">
       <div class="exhibit">
         <div class="copy">
-          <p class="eyebrow">桌面美术馆 <i></i> 03 / 07</p>
+          <p class="eyebrow">封面作品 <i></i> 03 / 07</p>
           <h2 class="medium">日出·印象</h2>
           <p lang="en">Impression, Sunrise</p>
-          <p class="story">晨光从左侧照进来，灰绿的墙融入港口的薄雾。把清晨的第一眼留给海面上的橘红。</p>
+          <p class="story">把港口的晨雾留在桌面上。远处的船影融进墙面，画里的太阳刚刚升起。</p>
           <a href="#desktop" class="try">试挂这幅画 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="watch" href="#film"><svg aria-hidden="true"><use href="#play"/></svg>看短片</a>
         </div>
-        <figure class="hanging" data-light="window">
-          <div class="mount">
-            <span class="fixture" aria-hidden="true"></span>
-            <img src="assets/gallery/sunrise.webp" alt="克劳德·莫奈《日出·印象》" draggable="false">
-          </div>
-          <figcaption><strong>克劳德·莫奈</strong> · 1872<span>灰绿展墙 · 侧窗北光</span></figcaption>
+        <figure class="installation">
+          <img src="assets/gallery/sunrise.webp" alt="克劳德·莫奈《日出·印象》" draggable="false">
+          <figcaption><strong>克劳德·莫奈</strong> · 1872<span></span></figcaption>
         </figure>
       </div>
     </article>
-    <article class="slide" data-art="pearl" data-wall="forest" data-tone="dark"
+    <article class="slide" data-art="pearl" data-day="dove window" data-night="forest darkSpot"
              role="group" aria-roledescription="幻灯片" aria-label="第 4 幅，共 7 幅，戴珍珠耳环的少女">
       <div class="exhibit">
         <div class="copy">
-          <p class="eyebrow">桌面美术馆 <i></i> 04 / 07</p>
+          <p class="eyebrow">封面作品 <i></i> 04 / 07</p>
           <h2 class="long">戴珍珠耳环<span>的少女</span></h2>
           <p lang="en">Girl with a Pearl Earring</p>
-          <p class="story">关掉房间的大灯，只留一盏画灯。墨绿的墙退到暗处，耳畔的一点珠光便浮了出来。</p>
+          <p class="story">光从少女的脸颊滑到耳畔。墙面渐渐退远，留下一颗珍珠的微光。</p>
           <a href="#desktop" class="try">试挂这幅画 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="watch" href="#film"><svg aria-hidden="true"><use href="#play"/></svg>看短片</a>
         </div>
-        <figure class="hanging" data-light="picture">
-          <div class="mount">
-            <span class="fixture" aria-hidden="true"></span>
-            <img src="assets/gallery/pearl.webp" alt="约翰内斯·维米尔《戴珍珠耳环的少女》" draggable="false">
-          </div>
-          <figcaption><strong>约翰内斯·维米尔</strong> · 约 1665<span>墨绿展墙 · 画灯</span></figcaption>
+        <figure class="installation">
+          <img src="assets/gallery/pearl.webp" alt="约翰内斯·维米尔《戴珍珠耳环的少女》" draggable="false">
+          <figcaption><strong>约翰内斯·维米尔</strong> · 约 1665<span></span></figcaption>
         </figure>
       </div>
     </article>
-    <article class="slide" data-art="almond" data-wall="washi" data-tone="light"
+    <article class="slide" data-art="almond" data-day="whiteCube vault" data-night="forest cove"
              role="group" aria-roledescription="幻灯片" aria-label="第 5 幅，共 7 幅，盛开的杏花">
       <div class="exhibit">
         <div class="copy">
-          <p class="eyebrow">桌面美术馆 <i></i> 05 / 07</p>
+          <p class="eyebrow">封面作品 <i></i> 05 / 07</p>
           <h2 class="medium">盛开的杏花</h2>
           <p lang="en">Almond Blossom</p>
-          <p class="story">把春天挂在桌面上。柔光铺开淡青的天空，白色卡纸给伸向画外的枝桠留了余地。</p>
+          <p class="story">让杏花长出画框。枝条的影子落在展墙两侧，围住一片清透的蓝。</p>
           <a href="#desktop" class="try">试挂这幅画 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="watch" href="#film"><svg aria-hidden="true"><use href="#play"/></svg>看短片</a>
         </div>
-        <figure class="hanging" data-light="wash">
-          <div class="mount">
-            <span class="fixture" aria-hidden="true"></span>
-            <img src="assets/gallery/almond.webp" alt="文森特·梵高《盛开的杏花》" draggable="false">
-          </div>
-          <figcaption><strong>文森特·梵高</strong> · 1890<span>和纸展墙 · 柔光洗墙</span></figcaption>
+        <figure class="installation">
+          <img src="assets/gallery/almond.webp" alt="文森特·梵高《盛开的杏花》" draggable="false">
+          <figcaption><strong>文森特·梵高</strong> · 1890<span></span></figcaption>
         </figure>
       </div>
     </article>
-    <article class="slide" data-art="fog" data-wall="stone" data-tone="light"
+    <article class="slide" data-art="fog" data-day="stone cove" data-night="rijks skylight"
              role="group" aria-roledescription="幻灯片" aria-label="第 6 幅，共 7 幅，雾海上的旅人">
       <div class="exhibit">
         <div class="copy">
-          <p class="eyebrow">桌面美术馆 <i></i> 06 / 07</p>
+          <p class="eyebrow">封面作品 <i></i> 06 / 07</p>
           <h2 class="long">雾海上的旅人</h2>
           <p lang="en">Wanderer above the Sea of Fog</p>
-          <p class="story">竖幅油画挂在横屏中央，两侧留给远山。窗边的冷光拂过石灰华，山雾越过了画框。</p>
+          <p class="story">把竖幅完整地挂起来。给山雾留出两边的空白，远山便有了纵深。</p>
           <a href="#desktop" class="try">试挂这幅画 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="watch" href="#film"><svg aria-hidden="true"><use href="#play"/></svg>看短片</a>
         </div>
-        <figure class="hanging" data-light="window">
-          <div class="mount">
-            <span class="fixture" aria-hidden="true"></span>
-            <img src="assets/gallery/fog.webp" alt="卡斯帕·大卫·弗里德里希《雾海上的旅人》" draggable="false">
-          </div>
-          <figcaption><strong>卡斯帕·大卫·弗里德里希</strong> · 约 1818<span>石灰华展墙 · 侧窗北光</span></figcaption>
+        <figure class="installation">
+          <img src="assets/gallery/fog.webp" alt="卡斯帕·大卫·弗里德里希《雾海上的旅人》" draggable="false">
+          <figcaption><strong>卡斯帕·大卫·弗里德里希</strong> · 约 1818<span></span></figcaption>
         </figure>
       </div>
     </article>
-    <article class="slide" data-art="kiss" data-wall="walnut" data-tone="dark"
+    <article class="slide" data-art="kiss" data-day="linen picture" data-night="walnut candle"
              role="group" aria-roledescription="幻灯片" aria-label="第 7 幅，共 7 幅，吻">
       <div class="exhibit">
         <div class="copy">
-          <p class="eyebrow">桌面美术馆 <i></i> 07 / 07</p>
+          <p class="eyebrow">封面作品 <i></i> 07 / 07</p>
           <h2 class="short">吻</h2>
           <p lang="en">The Kiss</p>
-          <p class="story">胡桃木的深褐衬出金箔的微光。画灯沿着金框亮起，方形画布恰好容下这个拥抱。</p>
+          <p class="story">金箔的光泽从画布延伸到展墙。细小的金色旋纹，环抱着画里的人。</p>
           <a href="#desktop" class="try">试挂这幅画 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="watch" href="#film"><svg aria-hidden="true"><use href="#play"/></svg>看短片</a>
         </div>
-        <figure class="hanging" data-light="picture">
-          <div class="mount">
-            <span class="fixture" aria-hidden="true"></span>
-            <img src="assets/gallery/kiss.webp" alt="古斯塔夫·克里姆特《吻》" draggable="false">
-          </div>
-          <figcaption><strong>古斯塔夫·克里姆特</strong> · 1907–1908<span>胡桃木展墙 · 画灯</span></figcaption>
+        <figure class="installation">
+          <img src="assets/gallery/kiss.webp" alt="古斯塔夫·克里姆特《吻》" draggable="false">
+          <figcaption><strong>古斯塔夫·克里姆特</strong> · 1907–1908<span></span></figcaption>
         </figure>
       </div>
     </article>
 
   </div>
   <div class="controls" hidden>
+    <span class="folio" aria-hidden="true">封面选集 <i>Cover Art</i></span>
     <button type="button" aria-label="上一幅" data-move="-1"><svg><use href="#arrow"/></svg></button>
     <div class="miniatures"></div>
     <button type="button" aria-label="下一幅" data-move="1"><svg><use href="#arrow"/></svg></button>
     <button class="playback" type="button" aria-label="暂停轮播"><svg><use href="#pause"/></svg></button>
   </div>
   <p class="sr" role="status"></p>
+</section>
+
+<main>
+<section id="film" class="edition wrap" aria-labelledby="film-heading">
+  <header class="nameplate">
+    <div><b>EnWallPaper</b><span>桌面艺术专刊</span></div>
+    <h2 id="film-heading">墙上画报</h2>
+    <p>影像版 <i> / </i> 40 秒<br><span>macOS 演示</span></p>
+  </header>
+  <div class="feature">
+    <figure>
+      <video width="1920" height="1080" controls muted playsinline preload="none" loading="lazy"
+             poster="assets/newsreel.webp" aria-label="墙上画报，EnWallPaper 产品短片" aria-details="transcript">
+        <source src="assets/EnWallPaper.mp4" type="video/mp4">
+        <track kind="captions" src="assets/newsreel.vtt" srclang="zh" label="中文">
+        <a href="assets/EnWallPaper.mp4">观看产品短片</a>
+      </video>
+      <figcaption>
+        <details id="transcript">
+          <summary>短片文字版</summary>
+          <p>钢琴声和纸页声中，《神奈川冲浪里》《星夜》《日出·印象》排上《墙上画报》的版面。</p>
+          <p>在名画全集里读《夜巡》的作品档案。轻点「展厅」，沿墙找到《星夜》，双击挂上桌面。展签留在画框外，标明作者、作品和年代。</p>
+          <p>在设置里移动指针，预览清水混凝土、灰绿、石灰华与白橡木展墙。再看射灯、画灯与烛光如何照亮《星夜》。Mac 从浅色切到深色，展墙随之换色。片尾，三幅新画排上画报，音乐渐弱。</p>
+        </details>
+        <a href="assets/EnWallPaper.mp4" download>下载短片 ↓</a>
+      </figcaption>
+    </figure>
+    <div class="contents">
+      <p class="rubric">本期导览 <i lang="en">The Film</i></p>
+      <h3>一幅画，如何上墙？</h3>
+      <p>翻开名画全集，沿着展墙走。遇见喜欢的作品，双击就能把它挂到桌面上。</p>
+      <div class="chapters" role="group" aria-label="跳到短片章节" hidden>
+        <button data-time="5">翻阅画报 <time datetime="PT5S">00:05</time></button>
+        <button data-time="10">逛展选画 <time datetime="PT10S">00:10</time></button>
+        <button data-time="20">挑选展墙 <time datetime="PT20S">00:20</time></button>
+        <button data-time="25">点亮画面 <time datetime="PT25S">00:25</time></button>
+        <button data-time="30">昼夜换景 <time datetime="PT30S">00:30</time></button>
+      </div>
+      <a href="#desktop">动手试挂 ↓</a>
+    </div>
+  </div>
 </section>
 
 <section id="desktop" class="desk" aria-label="互动桌面试挂" data-wall="midnight" data-tone="dark" data-light="spot">
@@ -215,16 +257,27 @@
         <input type="radio" name="wall" id="wall-sage" value="sage" class="sr"><label for="wall-sage" title="灰绿" data-wall="sage"><span class="sr">灰绿</span></label>
         <input type="radio" name="wall" id="wall-stone" value="stone" class="sr"><label for="wall-stone" title="石灰华" data-wall="stone"><span class="sr">石灰华</span></label>
         <input type="radio" name="wall" id="wall-forest" value="forest" class="sr"><label for="wall-forest" title="墨绿" data-wall="forest"><span class="sr">墨绿</span></label>
-        <input type="radio" name="wall" id="wall-slate" value="slate" class="sr"><label for="wall-slate" title="海牙蓝" data-wall="slate"><span class="sr">海牙蓝</span></label>
+        <input type="radio" name="wall" id="wall-slate" value="slate" class="sr"><label for="wall-slate" title="灰蓝" data-wall="slate"><span class="sr">灰蓝</span></label>
         <input type="radio" name="wall" id="wall-walnut" value="walnut" class="sr"><label for="wall-walnut" title="胡桃木" data-wall="walnut"><span class="sr">胡桃木</span></label>
         <input type="radio" name="wall" id="wall-oxblood" value="oxblood" class="sr"><label for="wall-oxblood" title="酒红" data-wall="oxblood"><span class="sr">酒红</span></label>
         <input type="radio" name="wall" id="wall-linen" value="linen" class="sr"><label for="wall-linen" title="亚麻" data-wall="linen"><span class="sr">亚麻</span></label>
+        <input type="radio" name="wall" id="wall-floater" value="floater" class="sr"><label for="wall-floater" title="暖灰浮框" data-wall="floater"><span class="sr">暖灰浮框</span></label>
+        <input type="radio" name="wall" id="wall-dove" value="dove" class="sr"><label for="wall-dove" title="鸽灰" data-wall="dove"><span class="sr">鸽灰</span></label>
+        <input type="radio" name="wall" id="wall-whiteCube" value="whiteCube" class="sr"><label for="wall-whiteCube" title="白立方" data-wall="whiteCube"><span class="sr">白立方</span></label>
+        <input type="radio" name="wall" id="wall-darkroom" value="darkroom" class="sr"><label for="wall-darkroom" title="暗房" data-wall="darkroom"><span class="sr">暗房</span></label>
+        <input type="radio" name="wall" id="wall-rijks" value="rijks" class="sr"><label for="wall-rijks" title="国立炭灰" data-wall="rijks"><span class="sr">国立炭灰</span></label>
       </fieldset>
       <fieldset id="lamps"><legend>灯光</legend>
         <input type="radio" name="light" id="light-spot" value="spot" class="sr"><label for="light-spot">射灯</label>
         <input type="radio" name="light" id="light-picture" value="picture" class="sr"><label for="light-picture">画灯</label>
         <input type="radio" name="light" id="light-wash" value="wash" class="sr"><label for="light-wash">柔光洗墙</label>
         <input type="radio" name="light" id="light-window" value="window" class="sr"><label for="light-window">侧窗北光</label>
+        <input type="radio" name="light" id="light-vault" value="vault" class="sr"><label for="light-vault">拱顶天光</label>
+        <input type="radio" name="light" id="light-hybrid" value="hybrid" class="sr"><label for="light-hybrid">自然混光</label>
+        <input type="radio" name="light" id="light-darkSpot" value="darkSpot" class="sr"><label for="light-darkSpot">暗房低照</label>
+        <input type="radio" name="light" id="light-cove" value="cove" class="sr"><label for="light-cove">穹顶漫反</label>
+        <input type="radio" name="light" id="light-skylight" value="skylight" class="sr"><label for="light-skylight">天光</label>
+        <input type="radio" name="light" id="light-candle" value="candle" class="sr"><label for="light-candle">烛光</label>
         <input type="radio" name="light" id="light-off" value="off" class="sr"><label for="light-off">关灯</label>
       </fieldset>
     </div>
@@ -232,13 +285,14 @@
   <noscript>启用 JavaScript 即可试挂不同的画、展墙与灯光。</noscript>
 </section>
 
-<main>
-
-<section id="walls" class="chapter">
-  <div class="wrap head">
-    <h2>二十一面墙</h2>
-    <p>墙色取自普拉多、弗里克、卢浮宫和荷兰国立博物馆的展厅。白天一套浅色，夜里一套深色，跟着 Mac 一起换。</p>
-  </div>
+<section class="wrap atlas" id="atlas" aria-labelledby="atlas-title">
+  <header class="section-head">
+    <h2 id="atlas-title">展览图录</h2>
+    <p>117 位画家 · 2,738 幅作品</p>
+  </header>
+  <details id="walls" name="catalogue">
+    <summary><b>01</b> 二十一面展墙 <span>从和纸到胡桃木</span></summary>
+    <p>十面浅色，十一面深色。你可以分别指定白天和夜里的展墙，或让 App 按作品搭配。</p>
   <ul class="rail" aria-label="展墙，可左右滚动" tabindex="0">
     <li><img src="assets/walls/sage.jpg" width="960" height="623" loading="lazy" alt="灰绿墙上的莫奈"><span>灰绿 <small>普拉多</small></span></li>
     <li><img src="assets/walls/linen.jpg" width="960" height="623" loading="lazy" alt="亚麻墙上的克拉纳赫，金色雕花框"><span>亚麻金框 <small>巴恩斯基金会</small></span></li>
@@ -252,7 +306,7 @@
     <li><img src="assets/walls/oak.jpg" width="960" height="623" loading="lazy" alt="白橡木板墙上的神奈川冲浪里"><span>白橡木</span></li>
     <li><img src="assets/walls/forest.jpg" width="960" height="623" loading="lazy" alt="墨绿墙上的莫奈，画灯"><span>墨绿 <small>弗里克收藏馆</small></span></li>
     <li><img src="assets/walls/oxblood.jpg" width="960" height="623" loading="lazy" alt="深红墙上的克拉纳赫，射灯"><span>酒红 <small>卢浮宫</small></span></li>
-    <li><img src="assets/walls/slate.jpg" width="960" height="623" loading="lazy" alt="海牙蓝墙上的克拉纳赫"><span>灰蓝 <small>大都会</small></span></li>
+    <li><img src="assets/walls/slate.jpg" width="960" height="623" loading="lazy" alt="灰蓝墙上的克拉纳赫"><span>灰蓝 <small>大都会</small></span></li>
     <li><img src="assets/walls/rijks.jpg" width="960" height="623" loading="lazy" alt="深炭灰墙上的克拉纳赫"><span>国立炭灰 <small>荷兰国立博物馆</small></span></li>
     <li><img src="assets/walls/midnight.jpg" width="960" height="623" loading="lazy" alt="夜蓝墙上的星夜"><span>夜蓝</span></li>
     <li><img src="assets/walls/salon.jpg" width="960" height="623" loading="lazy" alt="古典沙龙墙上的克拉纳赫"><span>古典沙龙</span></li>
@@ -262,14 +316,11 @@
     <li><img src="assets/walls/brick.jpg" width="960" height="623" loading="lazy" alt="红砖墙上的星夜"><span>红砖 Loft</span></li>
     <li><img src="assets/walls/slats.jpg" width="960" height="623" loading="lazy" alt="橡木格栅墙上的克拉纳赫"><span>木格栅</span></li>
   </ul>
-</section>
-
-<section id="lights" class="chapter lights">
-  <div class="wrap head">
-    <h2>十四种光</h2>
-    <p>灯具画在墙上，光落在墙、画框和画面上。</p>
-  </div>
-  <figure class="wrap stage">
+  </details>
+  <details id="lights" name="catalogue">
+    <summary><b>02</b> 十四种布光 <span>同一幅《星夜》，不同的光</span></summary>
+    <p>选「跟随展墙」由 App 搭配，或亲自试试下面的十三种设置。</p>
+  <figure class="stage">
     <img id="light-image" src="assets/lights/spot.jpg" width="2000" height="1299" loading="lazy" alt="灰蓝墙上的《星夜》，射灯">
     <figcaption>
       <div class="light-list" role="group" aria-label="打光方式">
@@ -290,29 +341,38 @@
       <p id="light-note" aria-live="polite">暖色射灯照亮画作，四周渐暗</p>
     </figcaption>
   </figure>
-</section>
-
-<section id="rooms" class="chapter rooms">
-  <div class="wrap head">
-    <h2>走进展厅</h2>
-    <p>117 位画家的 2,738 幅名画，加上四座博物馆的馆藏和每日摄影。按世纪分厅，横着走过去；在 Mac 上还可以打开地图，按国家看。</p>
-  </div>
-  <div class="wrap shots">
+  </details>
+  <details id="rooms" name="catalogue">
+    <summary><b>03</b> 展厅与地图 <span>按世纪漫游，按国家找画</span></summary>
+    <p>除了名画全集，还有四座博物馆的开放馆藏和每日摄影。Mac 上可以从地图进入画家的作品集。</p>
+  <div class="shots">
     <figure><img src="assets/shots/exhibition.jpg" width="1372" height="891" loading="lazy" alt="App 的展厅视图：墨绿墙上一排画作，每幅在一盏射灯下"><figcaption>展厅</figcaption></figure>
     <figure><img src="assets/shots/map.jpg" width="1372" height="891" loading="lazy" alt="App 的地图视图：选中荷兰，右侧列出 252 件作品和 9 位画家"><figcaption>按国家看</figcaption></figure>
   </div>
+  </details>
 </section>
-
-<section id="get" class="chapter get">
-  <div class="wrap">
-    <h2>挂上第一幅</h2>
-    <p class="get-actions">
-      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/v0.1.0/EnWallPaper-0.1.0.zip">下载 macOS 版 0.1.0</a>
-      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.1.4/EnWallPaper-windows-x64.zip">下载 Windows 版 0.1.4</a>
-    </p>
-    <p class="fine">macOS 14 或更新版本 · Intel 与 Apple 芯片通用。解压后移入“应用程序”。未经 Apple 公证，首次打开可能需要在“隐私与安全性”中确认。</p>
-    <p class="fine">Windows 10 1809 或更新版本 · x64 便携 ZIP，未签名。请解压到独立的可写空目录，运行 EnWallPaper.App.exe。更新会替换整个目录，请勿混放个人文件。</p>
-    <p class="fine"><a href="https://github.com/a1024053774/EnWallPaper/releases">版本记录</a>　<a href="https://github.com/a1024053774/EnWallPaper/tree/main/windows">Windows 功能差异</a></p>
+<section class="wrap get" id="get" aria-labelledby="get-title">
+  <header class="section-head">
+    <h2 id="get-title">把画报带回桌面</h2>
+    <p>免费 · 开源</p>
+  </header>
+  <p class="release-note">封面七幅作品的专属日夜展墙为开发版预览，以下两个版本暂未收录。</p>
+  <div class="editions">
+    <div>
+      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/v0.1.0/EnWallPaper-0.1.0.zip">下载 macOS 版 <span>0.1.0 ↓</span></a>
+      <p>macOS 14+ · Intel 与 Apple 芯片通用</p>
+      <p>解压后移入“应用程序”。未经 Apple 公证，首次打开可能需要在“隐私与安全性”中确认。</p>
+    </div>
+    <div>
+      <a class="button" href="https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.1.4/EnWallPaper-windows-x64.zip">下载 Windows 版 <span>0.1.4 ↓</span></a>
+      <p>Windows 10 1809+ · x64 便携 ZIP，未签名</p>
+      <p>解压到独立的可写空目录，运行 EnWallPaper.App.exe。更新会替换整个目录，请勿混放个人文件。</p>
+    </div>
+  </div>
+  <div class="imprint">
+    <a href="https://github.com/a1024053774/EnWallPaper/releases">版本记录 ↗</a>
+    <a href="https://github.com/a1024053774/EnWallPaper/tree/main/windows">Windows 功能差异 ↗</a>
+    <a href="#gallery">回到报头 ↑</a>
   </div>
 </section>
 
@@ -322,6 +382,7 @@
   <p>代码以 <a href="https://github.com/a1024053774/EnWallPaper/blob/main/LICENSE">MIT 许可</a>开源，第三方图片和数据不在 MIT 范围内。本页画作均为公有领域；App 里的摄影来自国家地理、Bing 和维基共享资源，版权归原作者。地图截图来自 Apple 地图。<a href="https://github.com/a1024053774/EnWallPaper#数据来源与版权">数据来源与版权</a></p>
 </footer>
 
+<script type="module" src="film.js"></script>
 <script type="module" src="gallery.js"></script>
 </body>
 </html>
