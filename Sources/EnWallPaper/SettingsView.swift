@@ -322,13 +322,16 @@ struct UpdateSection: View {
             SettingsView.row(L.t("updateAutoCheck"), note: L.t("updateAutoCheckNote")) {
                 Toggle("", isOn: $updates.automaticallyChecks).toggleStyle(.switch).controlSize(.small).labelsHidden()
             }
-            SettingsView.row(L.t("updateAutoInstall"), note: L.t("updateAutoInstallNote")) {
+            SettingsView.row(L.t("updateAutoInstall"), note: L.t(updates.acceptsPublicUpdates ? "updateAutoInstallNote" : "updateLocalNote")) {
                 Toggle("", isOn: $updates.automaticallyInstalls).toggleStyle(.switch).controlSize(.small).labelsHidden()
+                    .disabled(!updates.acceptsPublicUpdates)
             }
             SettingsView.row(L.t("updateCheck"), note: statusNote) {
                 HStack(spacing: 14) {
                     if case .available(let update) = updates.phase {
-                        Button(L.t("updateInstall")) { Task { await updates.install(update) } }.buttonStyle(QuietButtonStyle(active: true))
+                        if updates.acceptsPublicUpdates {
+                            Button(L.t("updateInstall")) { Task { await updates.install(update) } }.buttonStyle(QuietButtonStyle(active: true))
+                        }
                         Button(L.t("updateOpen")) { NSWorkspace.shared.open(update.pageURL) }.buttonStyle(QuietButtonStyle())
                     }
                     if busy { ProgressView().controlSize(.small) }

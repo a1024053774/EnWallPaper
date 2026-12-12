@@ -30,6 +30,7 @@ enum L {
         "updates": ("更新", "Updates"), "updateCheck": ("检查更新", "Check for Updates"),
         "updateAutoCheck": ("自动检查更新", "Check Automatically"), "updateAutoInstall": ("自动下载并安装", "Download and Install Automatically"),
         "updateAutoCheckNote": ("每天检查一次；只检查，不会自动改动 App", "Once a day; checking never changes the app by itself"),
+        "updateLocalNote": ("本机版保留额外图源。发现新版本后，请在本机重新构建，公开包会移除这些图源。", "This build has additional sources. Rebuild locally to update. The public package would remove those sources."),
         "updateAutoInstallNote": ("新版本下载校验后会退出并替换当前 App。默认关闭；关闭时仍需手动确认", "Validated downloads replace the app after it quits. Off by default; otherwise updates need manual confirmation"),
         "updateNow": ("现在检查", "Check Now"), "updateInstall": ("下载并安装", "Download and Install"), "updateOpen": ("打开下载页", "Open Download Page"),
         "updateChecking": ("正在检查更新…", "Checking for updates…"), "updateUpToDate": ("已是最新版本", "EnWallPaper is up to date"),

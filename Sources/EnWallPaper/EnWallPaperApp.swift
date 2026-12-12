@@ -42,7 +42,9 @@ struct MenuPanel: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(L.t("updateAvailable").replacingOccurrences(of: "%@", with: update.version)).font(Theme.serif(13, italic: true))
                     HStack(spacing: 14) {
-                        Button(L.t("updateInstall")) { Task { await updates.install(update) } }.buttonStyle(QuietButtonStyle(active: true))
+                        if updates.acceptsPublicUpdates {
+                            Button(L.t("updateInstall")) { Task { await updates.install(update) } }.buttonStyle(QuietButtonStyle(active: true))
+                        }
                         Button(L.t("updateOpen")) { NSWorkspace.shared.open(update.pageURL) }.buttonStyle(QuietButtonStyle())
                     }
                 }
