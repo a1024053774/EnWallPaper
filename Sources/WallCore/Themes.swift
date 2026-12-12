@@ -80,8 +80,42 @@ extension GalleryStyle {
 }
 
 extension Curator {
-    /// The curator's pick, turned into a wall of the requested tone when it is not one already.
+    // The two editions are independent. A painter-wide rule cannot distinguish
+    // the nocturnal Starry Night from the clear daylight of Almond Blossom.
+    struct Hanging {
+        let style: GalleryStyle
+        let lighting: Lighting
+        let mural: String
+        let opacity: CGFloat
+    }
+
+    static func hanging(_ art: Artwork, tone: WallTone) -> Hanging? {
+        guard art.source == .masterpieces else { return nil }
+        let day = tone == .light
+        switch art.id {
+        case "wd:Q45585":
+            return Hanging(style: day ? .floater : .midnight, lighting: .spot, mural: "starry", opacity: day ? 0.13 : 0.38)
+        case "wd:Q252485":
+            return Hanging(style: day ? .washi : .darkroom, lighting: day ? .sideWindow : .vault, mural: "wave", opacity: day ? 0.72 : 0.19)
+        case "wd:Q328523":
+            return Hanging(style: day ? .sage : .slate, lighting: day ? .hybrid : .pictureLight, mural: "sunrise", opacity: day ? 0.66 : 0.38)
+        case "wd:Q185372":
+            return Hanging(style: day ? .dove : .forest, lighting: day ? .sideWindow : .darkSpot, mural: "pearl", opacity: day ? 0.18 : 0.74)
+        case "wd:Q1432536":
+            return Hanging(style: day ? .whiteCube : .forest, lighting: day ? .vault : .cove, mural: "almond", opacity: day ? 0.68 : 0.24)
+        case "wd:Q311243":
+            return Hanging(style: day ? .stone : .rijks, lighting: day ? .cove : .skylight, mural: "fog", opacity: day ? 0.69 : 0.33)
+        case "wd:Q698487":
+            return Hanging(style: day ? .linen : .walnut, lighting: day ? .pictureLight : .candle, mural: "kiss", opacity: day ? 0.23 : 0.66)
+        default: return nil
+        }
+    }
+
+    /// Use the artwork's own edition first, then the usual artist and period rules.
     public static func recommend(_ a: Artwork, tone: WallTone) -> Pick {
+        if let scene = hanging(a, tone: tone) {
+            return Pick(style: scene.style, lighting: scene.lighting, basis: a.title)
+        }
         var p = recommend(a)
         p.style = p.style.adapted(to: tone)
         return p

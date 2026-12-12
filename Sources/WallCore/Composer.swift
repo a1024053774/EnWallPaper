@@ -43,6 +43,13 @@ public enum Composer {
     public static func render(image: CGImage, canvas: Canvas, fit: FitMode, style: GalleryStyle = .floater,
                               lighting: Lighting = .auto, scale: CGFloat = 1, caption: Caption?,
                               position: CaptionPosition, to directory: URL) throws -> URL {
+        try render(image: image, canvas: canvas, fit: fit, style: style, lighting: lighting, scale: scale,
+                   caption: caption, position: position, to: directory, hanging: nil)
+    }
+
+    static func render(image: CGImage, canvas: Canvas, fit: FitMode, style: GalleryStyle, lighting: Lighting,
+                       scale: CGFloat, caption: Caption?, position: CaptionPosition, to directory: URL,
+                       hanging: Curator.Hanging?) throws -> URL {
         let W = Int(canvas.size.width * canvas.scale), H = Int(canvas.size.height * canvas.scale)
         guard let ctx = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -66,7 +73,7 @@ public enum Composer {
         case .matte:
             // Hung on a gallery wall; the label is laid out beside the frame and never overlaps it.
             Gallery.render(image: image, in: ctx, bounds: bounds, canvas: canvas, style: style, lighting: lighting, scale: scale,
-                           caption: position == .off ? nil : caption, position: position)
+                           caption: position == .off ? nil : caption, position: position, hanging: hanging)
         }
 
         guard let out = ctx.makeImage() else { throw CocoaError(.fileWriteUnknown) }

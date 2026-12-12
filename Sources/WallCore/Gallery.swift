@@ -272,7 +272,8 @@ enum Texture {
 
 enum Gallery {
     static func render(image: CGImage, in ctx: CGContext, bounds: CGRect, canvas: Canvas, style: GalleryStyle,
-                       lighting requested: Lighting, scale: CGFloat = 1, caption: Caption?, position: CaptionPosition) {
+                       lighting requested: Lighting, scale: CGFloat = 1, caption: Caption?, position: CaptionPosition,
+                       hanging: Curator.Hanging? = nil) {
         let palette = Palette(image)
         var r = Recipe.make(style, palette: palette)
         // The size setting scales the style's limits; the hanger still keeps the work and label inside the wall.
@@ -284,6 +285,9 @@ enum Gallery {
                               height: bounds.height - canvas.bottomInset - canvas.topInset)
         let dark = r.wall.luminance < 0.18
         let ink = dark ? RGB(hex: 0xECE7DD) : RGB(hex: 0x1E1D1B)
+
+        // A printed label can disappear over shaded paper or the harbour water.
+        if hanging != nil && !dark { r.label = .ivoryCard }
 
         // Label is measured first so the hanging can make room for it.
         let label = caption.map { WallLabel($0, width: min(max(wallRect.width * 0.16, 210), 290) * min(u, 1.15), ink: ink,
@@ -309,6 +313,17 @@ enum Gallery {
         let short = min(hang.picture.width, hang.picture.height)
 
         drawWall(r, light: light, ctx: ctx, bounds: bounds, frame: hang.outer, u: u)
+        // Keep artwork-specific ink out of the shared base-wall cache. Only the
+        // background is printed, so the frame casts its shadow onto the pattern.
+        if let hanging, let root = Bundled.url("masterpieces")?.deletingLastPathComponent(),
+           let mural = try? ImageStore.cgImage(at: root.appendingPathComponent("Atmospheres/\(hanging.mural).jpg")) {
+            ctx.saveGState()
+            ctx.setAlpha(hanging.opacity)
+            let ratio = max(bounds.width / CGFloat(mural.width), bounds.height / CGFloat(mural.height))
+            let w = CGFloat(mural.width) * ratio, h = CGFloat(mural.height) * ratio
+            ctx.draw(mural, in: CGRect(x: bounds.midX - w / 2, y: bounds.midY - h / 2, width: w, height: h))
+            ctx.restoreGState()
+        }
         drawShadow(of: hang.outer, light: light, depth: r.panelDepth, ctx: ctx, u: u, dark: dark)
         let inside = drawFrame(r, outer: hang.outer, short: short, ctx: ctx, u: u)
         drawMatAndPicture(r, image: image, opening: inside, picture: hang.picture, ctx: ctx, u: u)

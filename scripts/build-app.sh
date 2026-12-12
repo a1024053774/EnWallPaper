@@ -41,6 +41,7 @@ cp "$BIN" "$APP/Contents/MacOS/EnWallPaper"
 cp "$BASE-universal/wallart" "$APP/Contents/Helpers/wallart"
 [[ -f Resources/AppIcon.icns ]] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 cp -R Resources/Previews "$APP/Contents/Resources/"   # pre-rendered walls and lights for the settings previews
+cp -R Sources/WallCore/Resources/Atmospheres "$APP/Contents/Resources/"
 cp Sources/WallCore/Resources/masterpieces.json "$APP/Contents/Resources/"
 # Local builds also carry the owner's extra catalogues kept beside the local sources.
 if (( ! PUBLIC )); then
