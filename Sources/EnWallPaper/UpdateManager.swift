@@ -39,13 +39,20 @@ final class UpdateManager: ObservableObject {
     private static let checkInterval: TimeInterval = 24 * 3600
     private static let timerInterval: TimeInterval = 6 * 3600
 
+    // A public ZIP cannot replace sources compiled only on this Mac.
+    #if LOCAL_SOURCES
+    let acceptsPublicUpdates = false
+    #else
+    let acceptsPublicUpdates = true
+    #endif
+
     private init() {
         automaticallyChecks = UserDefaults.standard.object(forKey: "updateAutomaticallyChecks") as? Bool ?? true
-        automaticallyInstalls = UserDefaults.standard.bool(forKey: "updateAutomaticallyInstalls")
+        automaticallyInstalls = acceptsPublicUpdates && UserDefaults.standard.bool(forKey: "updateAutomaticallyInstalls")
     }
 
     var currentVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.1"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.2"
     }
     var bundleID: String { Bundle.main.bundleIdentifier ?? "local.enwallpaper" }
 
@@ -105,7 +112,7 @@ final class UpdateManager: ObservableObject {
     /// Downloads, validates and stages an update, then hands the actual swap to a helper that waits for this app to
     /// quit. Validation is deliberately conservative because release builds are ad-hoc signed rather than notarized.
     func install(_ update: AppUpdate) async {
-        guard !busy else { return }
+        guard acceptsPublicUpdates, !busy else { return }
         guard let asset = update.assetURL else {
             NSWorkspace.shared.open(update.pageURL)
             return
