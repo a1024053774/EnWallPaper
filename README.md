@@ -6,7 +6,7 @@
 
 **0.2.2 · [扩展](https://a1024053774.github.io/EnWallPaper/extensions.html)**　打开应用的「扩展」→「下载并安装」→「浏览专辑」。点当前专辑名切换 16 个展厅。原版与重录版分开展示。试试《1989 (Taylor’s Version)》的海鸥与夜岸，或《Fortnight》的斜窗光。应用默认不下载扩展。也可[单独下载 ZIP](https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.2/Taylor-Swift-Gallery.zip)，参照[手动安装说明](https://a1024053774.github.io/EnWallPaper/extensions.html#install)操作。
 
-**[写真版预览](https://a1024053774.github.io/EnWallPaper/extensions.html)**　从《folklore》的雾林到《1989 (Taylor’s Version)》的海岸，用照片下方的箭头翻看内页。预览含 16 张封面、126 张内页和 17 面原创展墙，写真图录来自 [Taylor Swift Switzerland](https://taylorswiftswitzerland.ch/)。0.2.2 的下载仍为含演出照的原版图包。可运行 `python3 scripts/build-album-pack.py` 从当前源码生成写真版 ZIP。
+**[写真版图录](https://a1024053774.github.io/EnWallPaper/extensions.html)**　从《folklore》的雾林到《1989 (Taylor’s Version)》的海岸，用照片下方的箭头翻看内页。图包含 16 张封面、126 张内页和 17 面原创展墙，写真图录来自 [Taylor Swift Switzerland](https://taylorswiftswitzerland.ch/)。0.2.2 的下载仍为含演出照的原版图包。可运行 `python3 scripts/build-album-pack.py` 从当前源码生成写真版 ZIP。
 
 **画廊装裱**　选择「画廊装裱 → 墙面效果」。按作品推荐时，十幅名画各有日夜展墙。试试莫奈《睡莲》的水面、罂粟花田的树线和梵高夜间咖啡座的街灯。选「晕染」也可以让其他照片的边缘延展到墙上。
 
@@ -30,7 +30,7 @@
 | 摄影 | 维基共享资源每日图片 | 最近 8 天 |
 | 本地 | 文件夹 | 默认系统壁纸目录，可添加；每张图可编辑作者、名称、日期、出处和描述（存在本机，不改图片文件） |
 
-非官方粉丝扩展，与艺人或唱片公司无关联。素材来源于网络，版权归各自权利人所有，请遵守原站许可。原版图包按需在线读取 [官方档案](https://tserasarchive.taylorswift.com/1989tv)、[Cover Art Archive](https://coverartarchive.org/) 和 [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Taylor_Swift_Eras_Tour_TTPD_Set_Fortnight.jpg)。照片与唱片封面不随应用或扩展包分发，出处和署名见各图详情。
+非官方粉丝扩展，与艺人或唱片公司无关联。素材来源于网络，版权归各自权利人所有，请遵守原站许可。写真版按需在线读取 [Taylor Swift Switzerland](https://taylorswiftswitzerland.ch/) 和 [Cover Art Archive](https://coverartarchive.org/)。照片与唱片封面不随应用或扩展包分发，出处和署名见各图详情。
 
 所有来源都不需要账号或密钥。图片和文字的版权归各自的作者和机构，各来源的许可和使用方式见下文[「数据来源与版权」](#数据来源与版权)。
 
