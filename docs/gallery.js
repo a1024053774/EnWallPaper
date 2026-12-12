@@ -1,5 +1,30 @@
 import { setupDesk } from './desk.js';
 
+const scheme = document.querySelector('meta[name=color-scheme]');
+const theme = document.querySelector('.theme select');
+const system = matchMedia('(prefers-color-scheme: dark)');
+function describeSystem() {
+  theme.options[0].textContent = system.matches ? '跟随系统（深色）' : '跟随系统（浅色）';
+}
+describeSystem();
+system.addEventListener('change', describeSystem);
+theme.value = scheme.content;
+theme.parentElement.hidden = false;
+theme.onchange = () => {
+  scheme.content = theme.value;
+  changeEdition();
+  try {
+    if (theme.value === 'light dark') localStorage.removeItem('EnWallPaper.theme');
+    else localStorage.setItem('EnWallPaper.theme', theme.value);
+  } catch { /* Keep the choice for this page even if storage is blocked. */ }
+};
+window.addEventListener('storage', event => {
+  if (event.key === 'EnWallPaper.theme' || event.key === null) {
+    theme.value = scheme.content = event.newValue || 'light dark';
+    changeEdition();
+  }
+});
+
 const gallery = document.querySelector('.gallery');
 const track = gallery.querySelector('.track');
 const slides = [...track.children];
@@ -7,6 +32,25 @@ const markers = gallery.querySelector('.miniatures');
 const status = gallery.querySelector('[role=status]');
 const previewSlide = setupDesk(slides);
 let pending, previous, current;
+
+// Each cover is a complete WallCore render, including the cast shadow,
+// frame, light fixture and mural. The small framed images feed the controls.
+function changeEdition() {
+  const dark = theme.value === 'dark' || (theme.value === 'light dark' && system.matches);
+  gallery.dataset.edition = dark ? 'dark' : 'light';
+  for (const slide of slides) {
+    const [wall, light] = (dark ? slide.dataset.night : slide.dataset.day).split(' ');
+    slide.dataset.wall = wall;
+    slide.dataset.light = light;
+    const name = document.getElementById('wall-' + wall).labels[0].title;
+    const lamp = document.getElementById('light-' + light).labels[0].textContent;
+    slide.querySelector('figcaption span').textContent = name + ' · ' + lamp;
+    slide.style.setProperty('--cover', 'url(assets/gallery/' + slide.dataset.art + '-' + gallery.dataset.edition + '.webp)');
+  }
+  if (current) previewSlide(current);
+}
+changeEdition();
+system.addEventListener('change', changeEdition);
 
 const buttons = slides.map((slide) => {
   const button = document.createElement('button');
@@ -25,7 +69,6 @@ function highlight(slide) {
   current = slide;
   previewSlide(slide);
   for (const item of slides) item.inert = item !== slide;
-  gallery.dataset.tone = slide.dataset.tone;
   buttons.forEach((button, i) => {
     if (slide === slides[i]) button.setAttribute('aria-current', 'true');
     else button.removeAttribute('aria-current');

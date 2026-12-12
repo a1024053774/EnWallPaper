@@ -7,6 +7,7 @@ const selected = name => controls.querySelector('input[name="' + name + '"]:chec
 
 export function setupDesk(slides) {
   let customized = false;
+  let fixed = false;
   slides.forEach(slide => {
     const input = document.createElement('input');
     input.type = 'radio';
@@ -25,8 +26,10 @@ export function setupDesk(slides) {
     const slide = slides.find(s => s.dataset.art === selected('art').value);
     const wall = selected('wall'), light = selected('light');
     desk.dataset.wall = wall.value;
-    desk.dataset.tone = ['midnight','forest','walnut','oxblood','slate'].includes(wall.value) ? 'dark' : 'light';
+    desk.dataset.tone = ['midnight','forest','walnut','oxblood','slate','darkroom','rijks'].includes(wall.value) ? 'dark' : 'light';
     desk.dataset.light = mount.dataset.light = light.value;
+    desk.style.setProperty('--mural', 'url(assets/gallery/scene-' + slide.dataset.art + '.webp)');
+    desk.classList.toggle('curated', wall.value === slide.dataset.wall);
     const image = mount.querySelector('img');
     const artwork = slide.querySelector('img');
     if (image.src !== artwork.src) image.replaceWith(artwork.cloneNode());
@@ -39,20 +42,27 @@ export function setupDesk(slides) {
   function hang(slide) {
     document.getElementById('art-' + slide.dataset.art).checked = true;
     document.getElementById('wall-' + slide.dataset.wall).checked = true;
-    document.getElementById('light-' + slide.querySelector('.hanging').dataset.light).checked = true;
+    document.getElementById('light-' + slide.dataset.light).checked = true;
     display();
   }
-  controls.addEventListener('change', () => {
+  function refresh() {
     customized = true;
-    display();
+    if (fixed) display();
+    else hang(slides.find(s => s.dataset.art === selected('art').value));
+  }
+  controls.addEventListener('change', event => {
+    if (event.target.name !== 'art') fixed = true;
+    refresh();
   });
-  document.getElementById('restore').onclick = () => hang(slides.find(s => s.dataset.art === selected('art').value));
+  document.getElementById('restore').onclick = () => {
+    fixed = false;
+    refresh();
+  };
   function next(delta) {
-    customized = true;
     const choices = [...art.querySelectorAll('input')];
     const index = choices.indexOf(selected('art'));
     choices[(index + delta + choices.length) % choices.length].checked = true;
-    display();
+    refresh();
   }
   document.getElementById('shuffle').onclick = () => next(1 + Math.floor(Math.random() * (slides.length - 1)));
   const preview = document.getElementById('preview');
@@ -61,6 +71,7 @@ export function setupDesk(slides) {
     preview.setAttribute('aria-pressed', String(hidden));
     preview.querySelector('span').textContent = hidden ? '显示控件' : '隐藏控件';
   }
+  hide(false);
   preview.onclick = () => hide(!controls.hidden);
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -74,13 +85,14 @@ export function setupDesk(slides) {
     }
   });
   slides.forEach(slide => slide.querySelector('.try').onclick = () => {
-    customized = false;
+    customized = fixed = false;
     hang(slide);
     hide(false);
   });
   // Scrolling down follows the exhibition until the visitor makes a choice.
   return slide => {
     if (!customized) hang(slide);
+    else if (!fixed) refresh();
   };
 }
 
