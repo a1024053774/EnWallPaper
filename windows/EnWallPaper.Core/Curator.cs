@@ -77,9 +77,30 @@ public static class Curator
         return new Pick(GalleryStyle.Floater, Lighting.Wash, "default");
     }
 
-    /// The curator's pick, turned into a wall of the requested tone when it is not one already.
+    internal sealed record Hanging(GalleryStyle Style, Lighting Lighting, string Mural, double Opacity);
+
+    // Keep the seven catalogue editions in sync with WallCore/Themes.swift.
+    internal static Hanging? Edition(Artwork art, WallTone tone)
+    {
+        if (art.Source != SourceID.Masterpieces) return null;
+        var day = tone == WallTone.Light;
+        return art.Id switch
+        {
+            "wd:Q45585" => new Hanging(day ? GalleryStyle.Floater : GalleryStyle.Midnight, Lighting.Spot, "starry", day ? 0.13 : 0.38),
+            "wd:Q252485" => new Hanging(day ? GalleryStyle.Washi : GalleryStyle.Darkroom, day ? Lighting.SideWindow : Lighting.Vault, "wave", day ? 0.72 : 0.19),
+            "wd:Q328523" => new Hanging(day ? GalleryStyle.Sage : GalleryStyle.Slate, day ? Lighting.Hybrid : Lighting.PictureLight, "sunrise", day ? 0.66 : 0.38),
+            "wd:Q185372" => new Hanging(day ? GalleryStyle.Dove : GalleryStyle.Forest, day ? Lighting.SideWindow : Lighting.DarkSpot, "pearl", day ? 0.18 : 0.74),
+            "wd:Q1432536" => new Hanging(day ? GalleryStyle.WhiteCube : GalleryStyle.Forest, day ? Lighting.Vault : Lighting.Cove, "almond", day ? 0.68 : 0.24),
+            "wd:Q311243" => new Hanging(day ? GalleryStyle.Stone : GalleryStyle.Rijks, day ? Lighting.Cove : Lighting.Skylight, "fog", day ? 0.69 : 0.33),
+            "wd:Q698487" => new Hanging(day ? GalleryStyle.Linen : GalleryStyle.Walnut, day ? Lighting.PictureLight : Lighting.Candle, "kiss", day ? 0.23 : 0.66),
+            _ => null,
+        };
+    }
+
+    /// Prefer the work's own edition, then adapt the general recommendation to the wall tone.
     public static Pick Recommend(Artwork a, WallTone tone)
     {
+        if (Edition(a, tone) is { } scene) return new Pick(scene.Style, scene.Lighting, a.Title);
         var p = Recommend(a);
         return p with { Style = p.Style.AdaptedTo(tone) };
     }

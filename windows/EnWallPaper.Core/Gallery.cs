@@ -151,6 +151,9 @@ internal sealed class WallLabelBox : IDisposable
 public static class GalleryRenderer
 {
     public static void Render(SKCanvas canvas, SKBitmap art, CanvasSpec canvasSpec, GalleryStyle style, Lighting lighting, Caption caption, CaptionPosition position, double scale)
+        => Render(canvas, art, canvasSpec, style, lighting, caption, position, scale, null);
+
+    internal static void Render(SKCanvas canvas, SKBitmap art, CanvasSpec canvasSpec, GalleryStyle style, Lighting lighting, Caption caption, CaptionPosition position, double scale, Curator.Hanging? scene)
     {
         var bounds = new RectD(0, 0, canvasSpec.Size.Width, canvasSpec.Size.Height);
         var palette = new Palette(art);
@@ -164,7 +167,8 @@ public static class GalleryRenderer
         var dark = recipe.Wall.Luminance < .18;
 
         var labelWidth = Math.Min(Math.Max(wallRect.Width * .16, 210), 290) * Math.Min(u, 1.15);
-        using var label = position == CaptionPosition.Off ? null : new WallLabelBox(caption, labelWidth, recipe.Label, dark, u);
+        var material = scene != null && !dark ? LabelMaterial.IvoryCard : recipe.Label;
+        using var label = position == CaptionPosition.Off ? null : new WallLabelBox(caption, labelWidth, material, dark, u);
         var metrics = label == null ? null : new Hanger.LabelMetrics(label.Size.Width, label.Size.Height, label.CompactHeight);
         var aspect = (double)art.Width / art.Height;
 
@@ -184,10 +188,26 @@ public static class GalleryRenderer
         var shortSide = Math.Min(hanging.Picture.Width, hanging.Picture.Height);
 
         DrawWall(canvas, bounds, recipe, u);
+        if (scene != null) DrawMural(canvas, bounds, scene);
         DrawShadow(canvas, hanging.Outer, shortSide, bounds.Height);
         DrawFrameAndArt(canvas, art, hanging, recipe, u, bounds.Height);
         LightingRenderer.Draw(canvas, bounds, wallRect, hanging.Outer, lighting, u, IsDark(recipe.Wall));
         if (label != null && hanging.Label is { } lr) label.Draw(canvas, lr, bounds.Height, hanging.CompactLabel);
+    }
+
+    private static void DrawMural(SKCanvas canvas, RectD bounds, Curator.Hanging scene)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Resources", "Atmospheres", scene.Mural + ".jpg");
+        if (!File.Exists(path)) return;
+        using var mural = SKBitmap.Decode(path);
+        if (mural == null) return;
+        var scale = Math.Max(bounds.Width / mural.Width, bounds.Height / mural.Height);
+        var w = (float)(mural.Width * scale);
+        var h = (float)(mural.Height * scale);
+        var x = ((float)bounds.Width - w) / 2;
+        var y = ((float)bounds.Height - h) / 2;
+        using var paint = new SKPaint { Color = SKColors.White.WithAlpha((byte)Math.Round(scene.Opacity * 255)) };
+        canvas.DrawBitmap(mural, new SKRect(x, y, x + w, y + h), new SKSamplingOptions(SKCubicResampler.Mitchell), paint);
     }
 
     private static LabelMaterial LabelMaterialFor(GalleryStyle style) => style switch
