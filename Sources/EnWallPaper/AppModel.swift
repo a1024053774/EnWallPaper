@@ -524,6 +524,7 @@ final class AppModel: ObservableObject {
     private func hang(_ art: Artwork, on screens: Set<String>) async throws -> ApplyResult {
         var o = ApplyOptions()
         o.fit = fit; o.position = labelPosition; o.language = effectiveLabelLanguage; o.scale = artScale
+        o.curatedWall = wall(for: tone) == nil
         (o.style, o.lighting) = hanging(for: art)
         let r = try await Wallpaper.apply(art, options: o, to: screens)
         for s in screens { hung[s] = art }
