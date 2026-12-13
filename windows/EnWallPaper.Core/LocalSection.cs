@@ -82,7 +82,8 @@ internal sealed record LocalSection(string Id, string Title, SourceGroup Group, 
             var path = Path.Combine(folder.FullName, name);
             if ((File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
                 throw new InvalidDataException();
-            using var codec = SKCodec.Create(path);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var codec = SKCodec.Create(stream);
             if (codec?.EncodedFormat is not (SKEncodedImageFormat.Jpeg or SKEncodedImageFormat.Png)) throw new InvalidDataException();
             return path;
         }

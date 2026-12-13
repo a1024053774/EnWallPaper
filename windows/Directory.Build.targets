@@ -1,0 +1,12 @@
+<Project>
+  <!-- Portable release zips do not use debug symbols at runtime. Native Skia
+       symbols are especially large, and this C# app never loads the Visual
+       Basic runtime, so keep both out of publish output. -->
+  <Target Name="RemoveUnusedPublishedFiles" AfterTargets="Publish">
+    <ItemGroup>
+      <_PublishedUnusedFiles Include="$(PublishDir)**\*.pdb" />
+      <_PublishedUnusedFiles Include="$(PublishDir)Microsoft.VisualBasic*.dll" />
+    </ItemGroup>
+    <Delete Files="@(_PublishedUnusedFiles)" TreatErrorsAsWarnings="true" />
+  </Target>
+</Project>

@@ -84,8 +84,26 @@ jobs:
       - name: Publish self-contained x64
         run: dotnet publish windows/EnWallPaper.App/EnWallPaper.App.csproj --configuration Release -p:Platform=x64 -r win-x64 --self-contained true -o artifacts/publish
 
-      - name: Publish wallart into portable folder
-        run: dotnet publish windows/EnWallPaper.WallArt/EnWallPaper.WallArt.csproj --configuration Release -r win-x64 --self-contained true -o artifacts/publish
+      - name: Publish wallart helper
+        run: dotnet publish windows/EnWallPaper.WallArt/EnWallPaper.WallArt.csproj --configuration Release -r win-x64 --self-contained true -o artifacts/wallart-publish
+
+      - name: Copy wallart into portable folder
+        shell: pwsh
+        run: Copy-Item artifacts/wallart-publish/wallart.exe,artifacts/wallart-publish/wallart.dll,artifacts/wallart-publish/wallart.deps.json,artifacts/wallart-publish/wallart.runtimeconfig.json artifacts/publish/
+
+      - name: Validate portable payload
+        shell: pwsh
+        run: |
+          $bad = Get-ChildItem artifacts/publish -Recurse -Force -File | Where-Object {
+            $_.Extension -eq '.pdb' -or $_.Name -in @('onnxruntime.dll', 'DirectML.dll', 'Microsoft.Windows.Search.dll', 'Microsoft.Windows.Widgets.dll', 'Microsoft.VisualBasic.Core.dll')
+          }
+          if ($bad) { $bad.FullName | Write-Host; throw 'Portable payload contains debug or unused component files' }
+          $mui = Get-ChildItem artifacts/publish -Recurse -Force -Filter *.mui
+          if ($mui.Count -gt 8) { throw "Portable payload contains $($mui.Count) WinUI language resources" }
+          $files = Get-ChildItem artifacts/publish -Recurse -Force -File
+          $dirs = Get-ChildItem artifacts/publish -Recurse -Force -Directory
+          if ($files.Count -gt 400 -or $dirs.Count -gt 12) { throw "Portable payload grew to $($files.Count) files in $($dirs.Count) directories" }
+          if (!(Test-Path artifacts/publish/EnWallPaper.App.exe) -or !(Test-Path artifacts/publish/wallart.exe)) { throw 'Portable payload is missing an executable' }
 
       - name: Zip portable app
         shell: pwsh
