@@ -192,8 +192,7 @@ public sealed partial class ExhibitionPage : Page
             var visible = new List<(ExhibitPiece Piece, FrameworkElement Element)>();
             CollectPieces(Corridor, visible);
             var nearest = visible.Where(v => v.Piece.Art != null)
-                .Select(v => (Id: v.Piece.Art!.Id, Delta: v.Element.TransformToVisual(viewer)
-                    .TransformPoint(new Windows.Foundation.Point(v.Element.ActualWidth / 2, 0)).X - viewer.ViewportWidth / 2))
+                .Select(v => (Id: v.Piece.Art!.Id, Delta: FrameCenter(v.Element, v.Piece, viewer) - viewer.ViewportWidth / 2))
                 .OrderBy(v => Math.Abs(v.Delta)).FirstOrDefault();
             (anchor, displacement) = nearest;
         }
@@ -252,9 +251,8 @@ public sealed partial class ExhibitionPage : Page
             var anchorElement = realized[anchorIndex].Element;
             var anchorPieceIndex = PieceIndex(pieces, anchorPiece);
             if (anchorPieceIndex < 0) return;
-            var x = anchorElement.TransformToVisual(viewer).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
             var widthScale = anchorPiece.Width <= 0 ? 1 : anchorElement.ActualWidth / anchorPiece.Width;
-            var center = x + anchorPiece.CenterX * widthScale;
+            var center = FrameCenter(anchorElement, anchorPiece, viewer);
             var logicalDistance = index > anchorPieceIndex
                 ? pieces.Skip(anchorPieceIndex).Take(index - anchorPieceIndex).Sum(p => p.Width) * widthScale
                 : -pieces.Skip(index).Take(anchorPieceIndex - index).Sum(p => p.Width) * widthScale;
@@ -265,13 +263,18 @@ public sealed partial class ExhibitionPage : Page
         }
     }
 
+    private static double FrameCenter(FrameworkElement element, ExhibitPiece piece, ScrollViewer viewer) =>
+        element.TransformToVisual(viewer).TransformPoint(
+            new Windows.Foundation.Point(piece.CenterX * element.ActualWidth / piece.Width, 0)).X;
+
     private static void CollectPieces(DependencyObject root, List<(ExhibitPiece Piece, FrameworkElement Element)> found)
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
         {
             var child = VisualTreeHelper.GetChild(root, i);
-            if (child is FrameworkElement element && element.DataContext is ExhibitPiece piece) found.Add((piece, element));
-            CollectPieces(child, found);
+            if (child is ListViewItem { Content: ExhibitPiece piece, ActualWidth: > 0 } item)
+                found.Add((piece, item));
+            else CollectPieces(child, found);
         }
     }
 
