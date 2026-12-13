@@ -9,7 +9,8 @@ struct ExtensionsView: View {
     @StateObject private var failed = Box(false)
 
     @StateObject private var folderError = Box(false)
-    @StateObject private var copied = Box(false)
+    @StateObject private var copied = Box<String?>(nil)
+    @StateObject private var prompt = Box("snowPrompt")
     private let skill = URL(string: "https://github.com/a1024053774/EnWallPaper/blob/main/skills/enwallpaper-section/SKILL.md")!
 
     var body: some View {
@@ -71,11 +72,6 @@ struct ExtensionsView: View {
                     Spacer()
                     VStack(alignment: .leading, spacing: 12) {
                         Text(L.t("studioGuide")).font(Theme.serif(14)).lineSpacing(4)
-                        Button(L.t(copied.value ? "copiedStudio" : "copyStudio")) {
-                            NSPasteboard.general.clearContents()
-                            copied.value = NSPasteboard.general.setString(L.t("studioPrompt") + "\n" + skill.absoluteString
-                                + "\n" + LocalSection.directory.path, forType: .string)
-                        }.buttonStyle(InkButtonStyle())
                         Button(L.t("openStudio")) {
                             do {
                                 try FileManager.default.createDirectory(at: LocalSection.directory, withIntermediateDirectories: true)
@@ -91,8 +87,29 @@ struct ExtensionsView: View {
                         }
                     }.frame(width: 340)
                 }
+                DisclosureGroup(L.t("promptTitle")) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Picker(L.t("promptTitle"), selection: $prompt.value) {
+                            Text(L.t("snowTitle")).tag("snowPrompt")
+                            Text(L.t("coastTitle")).tag("studioPrompt")
+                            Text(L.t("editTitle")).tag("editPrompt")
+                        }.labelsHidden().pickerStyle(.segmented)
+                        Text(L.t(prompt.value)).font(Theme.serif(17)).lineSpacing(5)
+                            .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                        Button(L.t(copied.value == prompt.value ? "copiedStudio" : "copyStudio")) {
+                            let board = NSPasteboard.general
+                            board.clearContents()
+                            copied.value = board.setString(instructions(prompt.value), forType: .string) ? prompt.value : nil
+                        }.buttonStyle(InkButtonStyle())
+                    }.padding(.vertical, 12)
+                    .onChange(of: prompt.value) { _, _ in copied.value = nil }
+                }.font(Theme.serif(18, weight: .bold))
                 InkRule(weight: 0.7)
             }.padding(.vertical, 16)
         }
+    }
+
+    func instructions(_ key: String) -> String {
+        [L.t(key), L.t("promptTail"), skill.absoluteString, LocalSection.directory.path].joined(separator: "\n")
     }
 }
