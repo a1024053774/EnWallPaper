@@ -9,6 +9,7 @@ namespace EnWallPaper.App;
 public sealed class ArtworkItem : INotifyPropertyChanged
 {
     private BitmapImage? _thumb;
+    private bool _requested;
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public Artwork Art { get; }
@@ -18,7 +19,17 @@ public sealed class ArtworkItem : INotifyPropertyChanged
     public string? Summary => Art.Summary;
     public BitmapImage? Thumb
     {
-        get => _thumb;
+        get
+        {
+            if (!_requested)
+            {
+                _requested = true;
+                var remote = Art.ThumbUrl ?? Art.ImageUrl;
+                if (ThumbStore.Cached(remote) is { } cached) SetBitmap(cached);
+                else _ = LoadThumbAsync(remote);
+            }
+            return _thumb;
+        }
         private set
         {
             if (ReferenceEquals(_thumb, value)) return;
@@ -26,17 +37,7 @@ public sealed class ArtworkItem : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumb)));
         }
     }
-    public SolidColorBrush WallBrush { get; }
-
-    public ArtworkItem(Artwork art)
-    {
-        Art = art;
-        var remote = art.ThumbUrl ?? art.ImageUrl;
-        if (ThumbStore.Cached(remote) is { } cached) SetBitmap(cached);
-        else _ = LoadThumbAsync(remote);
-        var rgb = Rgb.Hex(Curator.Recommend(art).Style.Look().Wall);
-        WallBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(255, (byte)(rgb.R * 255), (byte)(rgb.G * 255), (byte)(rgb.B * 255)));
-    }
+    public ArtworkItem(Artwork art) => Art = art;
 
     private async Task LoadThumbAsync(Uri remote)
     {

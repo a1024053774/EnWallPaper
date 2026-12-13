@@ -8,6 +8,7 @@ public sealed record DisplayTarget(string Id, string Name, int Width, int Height
 /// Stateful wallpaper pipeline used by both the tray panel and the main window.
 public sealed class WallpaperController
 {
+    internal WallTone Tone => Settings.ToneOverride ?? (WindowsIntegration.IsLightTheme() ? WallTone.Light : WallTone.Dark);
     public AppSettings Settings { get; private set; } = SettingsStore.Load();
     public IReadOnlyList<Artwork> Artworks { get; private set; } = [];
     public HashSet<string> UserQids { get; private set; } = [];
@@ -15,7 +16,7 @@ public sealed class WallpaperController
     private readonly List<HistoryEntry> _history = HistoryStore.Load();
     private readonly Dictionary<string, HungEntry> _hung = HungStore.Load();
     private DateTime _artworksLoadedDate = DateTime.MinValue;
-    private bool _refreshingArtworks;
+    private int? _refreshingVersion;
 
     public IReadOnlyList<HistoryEntry> History => _history;
     public IReadOnlyDictionary<string, HungEntry> Hung => _hung;
@@ -154,9 +155,9 @@ public sealed class WallpaperController
 
     private async Task RefreshArtworksInBackgroundAsync()
     {
-        if (_refreshingArtworks) return;
-        _refreshingArtworks = true;
         var version = _sourceVersion;
+        if (_refreshingVersion == version) return;
+        _refreshingVersion = version;
         var settings = Settings;
         try
         {
@@ -173,7 +174,7 @@ public sealed class WallpaperController
         {
             // The cached list remains usable when the network or a source is unavailable.
         }
-        finally { _refreshingArtworks = false; }
+        finally { if (_refreshingVersion == version) _refreshingVersion = null; }
     }
 
     public async Task<IReadOnlyList<string>> ApplyAsync(Artwork? artwork = null, bool recordHistory = true)
@@ -201,7 +202,7 @@ public sealed class WallpaperController
         var largestOutput = targets.Select(d => Math.Max(d.Width, d.Height)).DefaultIfEmpty(2048).Max();
         using var bitmap = await ImageStore.BitmapAsync(art, maxPixel: largestOutput);
         var pick = Curator.Recommend(art);
-        var tone = WindowsIntegration.IsLightTheme() ? WallTone.Light : WallTone.Dark;
+        var tone = Tone;
         var fixedWall = tone == WallTone.Light ? Settings.LightWall : Settings.DarkWall;
         var finish = fixedWall != null && Settings.Finish == WallFinish.Recommended ? WallFinish.Original : Settings.Finish;
         var scene = Curator.Edition(art, tone);

@@ -15,7 +15,10 @@
             </Grid.ColumnDefinitions>
             <TextBox x:Name="SearchBox" PlaceholderText="搜索历史" TextChanged="FiltersChanged" />
             <ComboBox x:Name="SourceBox" Grid.Column="1" Header="来源" SelectionChanged="FiltersChanged" />
-            <Button Grid.Column="2" x:Name="ApplyButton" Content="设为壁纸" Click="ApplyClicked" VerticalAlignment="Bottom" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Bottom">
+                <Button x:Name="BrowseButton" Click="BrowseClicked" />
+                <Button x:Name="ApplyButton" Content="设为壁纸" Click="ApplyClicked" />
+            </StackPanel>
         </Grid>
         <Grid Grid.Row="1">
             <ListView x:Name="HistoryList" SelectionMode="Single" DoubleTapped="ItemDoubleTapped" Loaded="HistoryLoaded">
@@ -29,7 +32,7 @@
                         </Grid.ColumnDefinitions>
                         <Image Source="{Binding Thumb}" Height="72" Stretch="UniformToFill" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Title}" FontFamily="Georgia, SimSun" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding Meta}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding Day}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" FontSize="12" />
                         </StackPanel>

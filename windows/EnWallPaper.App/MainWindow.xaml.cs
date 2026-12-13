@@ -31,38 +31,101 @@ public sealed partial class MainWindow : Window
         if (storageWarning.Length > 0) SetStatus(storageWarning);
         if (Controller.Settings.OfflinePackWanted) OfflinePack.Shared.Start();
         UpdateCenter.Shared.Start();
-        _autoTimer.Tick += async (_, _) => await AutomaticTick();
+        Controller.CurrentChanged += () => DispatcherQueue.TryEnqueue(UpdateDateLine);
+        _autoTimer.Tick += async (_, _) => { UpdateDateLine(); await AutomaticTick(); };
         _autoTimer.Start();
     }
 
 
-    internal void BrowseAlbums() => Nav.SelectedItem = BrowseItem;
+    private string _tab = "browse";
+
+    private static Button InkLink(string label, bool active)
+    {
+        var button = new Button
+        {
+            Content = label, Padding = new Thickness(7, 4, 7, 4),
+            FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Georgia, SimSun"),
+            FontSize = 16, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            CornerRadius = new CornerRadius(0), Opacity = active ? 1 : 0.75,
+            BorderThickness = new Thickness(0, 0, 0, active ? 2 : 0)
+        };
+        button.SetBinding(Control.BorderBrushProperty, new Microsoft.UI.Xaml.Data.Binding
+        {
+            Source = button, Path = new PropertyPath("Foreground")
+        });
+        return button;
+    }
+
+    internal void TraySourceChanged()
+    {
+        if (_tab is "browse" or "exhibition" or "settings") Navigate(_tab);
+    }
+
+    internal void BrowseAlbums() => Navigate("browse");
+
+    private void UpdateDateLine()
+    {
+        var now = DateTime.Today;
+        Issue.Text = L10n.T("vol") + " · " + L10n.T("no").Replace("%d", now.DayOfYear.ToString());
+        DateLine.Text = now.ToString("D", System.Globalization.CultureInfo.GetCultureInfo(L10n.Chinese ? "zh-CN" : "en-US"));
+        Today.Text = Controller.Current is { } work ? L10n.T("onTheWall") + "   " + work.Title : "";
+    }
 
     public void ApplyLanguage(bool reload = true)
     {
         L10n.Chinese = Controller.Settings.ChineseInterface;
-        BrowseItem.Content = L10n.T("browse");
-        ExhibitionItem.Content = L10n.T("exhibition");
-        HistoryItem.Content = L10n.T("history");
-        ExtensionsItem.Content = L10n.T("extensions");
-        SettingsItem.Content = L10n.T("settings");
-        if (!reload) return;
-        var tag = (Nav.SelectedItem as NavigationViewItem)?.Tag as string ?? "browse";
-        var type = tag switch
-        {
-            "exhibition" => typeof(ExhibitionPage),
-            "history" => typeof(HistoryPage),
-            "extensions" => typeof(ExtensionsPage),
-            "settings" => typeof(SettingsPage),
-            _ => typeof(BrowsePage),
-        };
-        ContentFrame.Navigate(type, Controller);
+        PaperName.Text = L10n.T("paperName");
+        Motto.Text = L10n.T("paperMotto");
+        UpdateDateLine();
+        if (reload) Navigate(_tab);
+        else RefreshSections();
     }
 
-    private void NavSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    internal void RefreshSections()
     {
-        if (args.SelectedItem is not NavigationViewItem item) return;
-        var type = (item.Tag as string) switch
+        Tabs.Children.Clear();
+        foreach (var tab in new[] { "browse", "exhibition", "history", "extensions", "settings" })
+        {
+            var button = InkLink(L10n.T(tab), _tab == tab);
+            button.Click += (_, _) => Navigate(tab);
+            Tabs.Children.Add(button);
+        }
+        Sections.Children.Clear();
+        var settings = Controller.Settings;
+        void Add(string name, SourceID source, string? album = null)
+        {
+            var selected = settings.Source == source && settings.Album == album;
+            var button = InkLink(name, selected && _tab is "browse" or "exhibition");
+            button.Click += async (_, _) =>
+            {
+                var current = Controller.Settings;
+                if (current.Source != source || current.Album != album)
+                    await Controller.ChangeSettingsAsync(current with { Source = source, Album = album }, reloadSource: true);
+                Navigate("browse");
+            };
+            Sections.Children.Add(button);
+        }
+        foreach (var group in Enum.GetValues<SourceGroup>())
+        {
+            Sections.Children.Add(new TextBlock
+            {
+                Text = L10n.T(group switch { SourceGroup.Art => "art", SourceGroup.Photo => "photo", _ => "local" }),
+                VerticalAlignment = VerticalAlignment.Center, CharacterSpacing = 100, Opacity = 0.7,
+                Margin = new Thickness(Sections.Children.Count == 0 ? 0 : 20, 0, 4, 0), FontSize = 12
+            });
+            foreach (var section in LocalSection.Catalog.Sections.Where(s => s.Group == group))
+                Add(section.Title, SourceID.Local, section.Id);
+            if (group == SourceGroup.Photo && SwiftAlbum.All.FirstOrDefault() is { } first)
+                Add(L10n.T("swiftGallery"), SourceID.Local, SwiftAlbum.All.FirstOrDefault(a => a.Id == settings.Album)?.Id ?? first.Id);
+            foreach (var source in SourceIds.All.Where(s => s.Group() == group)) Add(L10n.Source(source), source);
+        }
+    }
+
+    internal void Navigate(string tab, HistoryEntry? focus = null)
+    {
+        _tab = tab;
+        var type = tab switch
         {
             "exhibition" => typeof(ExhibitionPage),
             "history" => typeof(HistoryPage),
@@ -70,7 +133,9 @@ public sealed partial class MainWindow : Window
             "settings" => typeof(SettingsPage),
             _ => typeof(BrowsePage),
         };
-        ContentFrame.Navigate(type, Controller);
+        RefreshSections();
+        ContentFrame.Navigate(type, (object?)focus ?? Controller);
+        ContentFrame.BackStack.Clear();
     }
 
     public async Task ApplyArtworkAsync(Artwork? artwork = null, bool recordHistory = true)
@@ -245,6 +310,7 @@ public sealed partial class MainWindow : Window
 
     public void SettingsChanged()
     {
+        RefreshSections();
         if (Controller.Settings.Interval != _lastInterval)
         {
             _lastAutomatic = DateTimeOffset.Now;

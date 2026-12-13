@@ -116,28 +116,47 @@ public sealed partial class ExhibitionPage : Page
     {
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
-        IReadOnlyList<Artwork> works;
-        try { works = await _controller.EnsureArtworksAsync(); }
+        try { await _controller.EnsureArtworksAsync(); }
         catch { return; }
 
-        _works = works;
+        if (_controller == null) return;
+        _controller.ArtworksChanged += CatalogueChanged;
+        _works = _controller.Artworks;
         for (var wait = 0; wait < 10 && ActualHeight <= 100; wait++) await Task.Delay(100);
         await Task.Delay(180);
         _lastHeight = ActualHeight;
-        var pieces = BuildPieces(works, PieceHeight());
+        if (_works == null) return;
+        var pieces = BuildPieces(_works, PieceHeight());
         Corridor.ItemsSource = pieces;
         await Task.Delay(250);
-        if (_controller.Current is { } current && pieces.FirstOrDefault(p => p.Art?.Id == current.Id) is { } piece)
-            await CenterOn(pieces, piece);    }
+        if (ReferenceEquals(Corridor.ItemsSource, pieces) && _controller?.Current is { } current && pieces.FirstOrDefault(p => p.Art?.Id == current.Id) is { } piece)
+            await CenterOn(pieces, piece);
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        if (_controller != null) _controller.ArtworksChanged -= CatalogueChanged;
+        _controller = null;
+        _works = null;
+        ++_resizeVersion;
+        base.OnNavigatedFrom(e);
+    }
+
+    private void CatalogueChanged() => DispatcherQueue.TryEnqueue(() =>
+    {
+        if (_controller == null || ReferenceEquals(_works, _controller.Artworks)) return;
+        _works = _controller.Artworks;
+        _ = RebuildAfterResizeAsync(++_resizeVersion, PieceHeight());
+    });
 
     private double PieceHeight()
     {
         var height = ActualHeight > 100 ? ActualHeight - 16 : 0;
         if (height <= 0 && (Application.Current as App)?.Main is { AppWindow: { } appWindow }) height = appWindow.Size.Height - 118;
-        return Math.Max(520, height);
+        return Math.Max(320, height);
     }
 
-    private static List<ExhibitPiece> BuildPieces(IReadOnlyList<Artwork> works, double height)
+    private List<ExhibitPiece> BuildPieces(IReadOnlyList<Artwork> works, double height)
     {
         var rooms = BuildRooms(works);
         var pieces = new List<ExhibitPiece>();
@@ -156,19 +175,37 @@ public sealed partial class ExhibitionPage : Page
         var oldHeight = _lastHeight;
         _lastHeight = e.NewSize.Height;
         var version = ++_resizeVersion;
-        _ = RebuildAfterResizeAsync(version, Math.Max(520, oldHeight - 16));
+        _ = RebuildAfterResizeAsync(version, Math.Max(320, oldHeight - 16));
     }
 
     private async Task RebuildAfterResizeAsync(int version, double oldHeight)
     {
-        var oldOffset = FindScrollViewer(Corridor)?.HorizontalOffset ?? 0;
         await Task.Delay(300);
         if (version != _resizeVersion || _works == null) return;
+        var viewer = FindScrollViewer(Corridor);
+        var oldOffset = viewer?.HorizontalOffset ?? 0;
+        // Preserve the work under the reader's gaze across inserts and resizing.
+        string? anchor = null;
+        double displacement = 0;
+        if (viewer != null && oldOffset > 0)
+        {
+            var visible = new List<(ExhibitPiece Piece, FrameworkElement Element)>();
+            CollectPieces(Corridor, visible);
+            var nearest = visible.Where(v => v.Piece.Art != null)
+                .Select(v => (Id: v.Piece.Art!.Id, Delta: FrameCenter(v.Element, v.Piece, viewer) - viewer.ViewportWidth / 2))
+                .OrderBy(v => Math.Abs(v.Delta)).FirstOrDefault();
+            (anchor, displacement) = nearest;
+        }
         var height = PieceHeight();
         var pieces = BuildPieces(_works, height);
         Corridor.ItemsSource = pieces;
         await Task.Delay(150);
         if (version != _resizeVersion || oldHeight <= 0) return;
+        if (anchor != null && pieces.FirstOrDefault(p => p.Art?.Id == anchor) is { } piece)
+        {
+            await CenterOn(pieces, piece, displacement);
+            return;
+        }
         FindScrollViewer(Corridor)?.ChangeView(Math.Max(0, oldOffset * height / oldHeight), null, null);
     }
 
@@ -181,13 +218,14 @@ public sealed partial class ExhibitionPage : Page
         return -1;
     }
 
-    private async Task CenterOn(List<ExhibitPiece> pieces, ExhibitPiece piece)
+    private async Task CenterOn(List<ExhibitPiece> pieces, ExhibitPiece piece, double displacement = 0)
     {
         var index = pieces.IndexOf(piece);
         if (index < 0) return;
         ScrollViewer? viewer = null;
         for (var attempt = 0; attempt < 20; attempt++)
         {
+            if (!ReferenceEquals(Corridor.ItemsSource, pieces)) return;
             viewer ??= FindScrollViewer(Corridor);
             if (viewer is not { ViewportWidth: > 0 })
             {
@@ -195,7 +233,7 @@ public sealed partial class ExhibitionPage : Page
                 await Task.Delay(100);
                 continue;
             }
-            var target = Math.Max(0, pieces.Take(index).Sum(p => p.Width) + piece.CenterX - viewer.ViewportWidth / 2);
+            var target = Math.Max(0, pieces.Take(index).Sum(p => p.Width) + piece.CenterX - viewer.ViewportWidth / 2 - displacement);
             viewer.ChangeView(target, null, null, true);
             await Task.Delay(100);
             if (FindScrollViewer(Corridor) != null) break;
@@ -203,6 +241,7 @@ public sealed partial class ExhibitionPage : Page
         if (viewer == null) return;
         for (var iteration = 0; iteration < 12; iteration++)
         {
+            if (!ReferenceEquals(Corridor.ItemsSource, pieces)) return;
             var realized = new List<(ExhibitPiece Piece, FrameworkElement Element)>();
             CollectPieces(Corridor, realized);
             if (realized.Count == 0) return;
@@ -212,26 +251,30 @@ public sealed partial class ExhibitionPage : Page
             var anchorElement = realized[anchorIndex].Element;
             var anchorPieceIndex = PieceIndex(pieces, anchorPiece);
             if (anchorPieceIndex < 0) return;
-            var x = anchorElement.TransformToVisual(viewer).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
             var widthScale = anchorPiece.Width <= 0 ? 1 : anchorElement.ActualWidth / anchorPiece.Width;
-            var center = x + anchorPiece.CenterX * widthScale;
+            var center = FrameCenter(anchorElement, anchorPiece, viewer);
             var logicalDistance = index > anchorPieceIndex
                 ? pieces.Skip(anchorPieceIndex).Take(index - anchorPieceIndex).Sum(p => p.Width) * widthScale
                 : -pieces.Skip(index).Take(anchorPieceIndex - index).Sum(p => p.Width) * widthScale;
-            var delta = center + logicalDistance - viewer.ViewportWidth / 2;
+            var delta = center + logicalDistance - viewer.ViewportWidth / 2 - displacement;
             if (Math.Abs(delta) < 2 && exactIndex >= 0) return;
             viewer.ChangeView(Math.Max(0, viewer.HorizontalOffset + delta), null, null, true);
             await Task.Delay(120);
         }
     }
 
+    private static double FrameCenter(FrameworkElement element, ExhibitPiece piece, ScrollViewer viewer) =>
+        element.TransformToVisual(viewer).TransformPoint(
+            new Windows.Foundation.Point(piece.CenterX * element.ActualWidth / piece.Width, 0)).X;
+
     private static void CollectPieces(DependencyObject root, List<(ExhibitPiece Piece, FrameworkElement Element)> found)
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
         {
             var child = VisualTreeHelper.GetChild(root, i);
-            if (child is FrameworkElement element && element.DataContext is ExhibitPiece piece) found.Add((piece, element));
-            CollectPieces(child, found);
+            if (child is ListViewItem { Content: ExhibitPiece piece, ActualWidth: > 0 } item)
+                found.Add((piece, item));
+            else CollectPieces(child, found);
         }
     }
 
@@ -248,14 +291,14 @@ public sealed partial class ExhibitionPage : Page
 
     private sealed record Room(string Title, string Subtitle, GalleryStyle Style, List<Artwork> Works);
 
-    private static List<Room> BuildRooms(IReadOnlyList<Artwork> works)
+    private List<Room> BuildRooms(IReadOnlyList<Artwork> works)
     {
         if (works.Count > 0 && LocalSection.For(works[0]) is { } section)
             return [new Room(section.Title, L10n.F("worksCount", works.Count),
-                WindowsIntegration.IsLightTheme() ? section.Day.Style : section.Night.Style, works.ToList())];
+                _controller!.Tone == WallTone.Light ? section.Day.Style : section.Night.Style, works.ToList())];
         if (works.Count > 0 && SwiftAlbum.For(works[0]) is { } album)
             return [new Room(album.Title, L10n.F("worksCount", works.Count),
-                WindowsIntegration.IsLightTheme() ? album.Day : album.Night, works.ToList())];
+                _controller!.Tone == WallTone.Light ? album.Day : album.Night, works.ToList())];
 
         IEnumerable<(string Title, List<Artwork> Works)> groups;
         if (works.Any(a => a.Source.Group() == SourceGroup.Art && a.Year != null))
@@ -272,7 +315,7 @@ public sealed partial class ExhibitionPage : Page
 
         return groups.Select(g =>
         {
-            var style = g.Works.Count == 0 ? GalleryStyle.Floater : g.Works.Select(a => Curator.Recommend(a).Style).GroupBy(s => s).OrderByDescending(x => x.Count()).First().Key;
+            var style = g.Works.Count == 0 ? GalleryStyle.Floater : g.Works.Select(a => Curator.Recommend(a, _controller!.Tone).Style).GroupBy(s => s).OrderByDescending(x => x.Count()).First().Key;
             return new Room(g.Title, L10n.F("worksCount", g.Works.Count), style, g.Works);
         }).ToList();
     }

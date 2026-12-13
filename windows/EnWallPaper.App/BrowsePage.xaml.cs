@@ -14,6 +14,7 @@ public sealed partial class BrowsePage : Page
     private IReadOnlyList<Artwork> _all = [];
     private readonly List<ArtworkItem> _visible = [];
     private bool _ready;
+    private Artwork? _historyArt;
     private Dictionary<Artwork, string>? _searchText;
     private int _searchIndexVersion;
     private int _filterVersion;
@@ -26,7 +27,8 @@ public sealed partial class BrowsePage : Page
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        _controller = (WallpaperController)e.Parameter;
+        var focus = e.Parameter as HistoryEntry;
+        _controller = focus == null ? (WallpaperController)e.Parameter : ((App)Application.Current).Main!.Controller;
         _controller.ArtworksChanged += ControllerArtworksChanged;
         AlbumBox.Header = L10n.T("album");
         AlbumBox.Items.Clear();
@@ -47,10 +49,10 @@ public sealed partial class BrowsePage : Page
             LoadStatus.Text = (L10n.T("sourceFailed")) + ex.Message;
             return;
         }
-        IndexSearchText();
-        FillFilters();
-        _ready = true;
-        ApplyFilters();
+        _historyArt = focus?.Art;
+        RefreshRows(_historyArt?.Id);
+        if (_historyArt?.Source is SourceID.Masterpieces or SourceID.Local || _controller.Settings.Album != null)
+            _historyArt = null;
         LoadStatus.Text = L10n.F("worksCount", _all.Count);
     }
 
@@ -67,6 +69,8 @@ public sealed partial class BrowsePage : Page
         if (!_ready || _controller == null || AlbumBox.SelectedItem is not ComboBoxItem { Tag: string album } ||
             _controller.Settings.Album == null || _controller.Settings.Album == album) return;
         await _controller.ChangeSettingsAsync(_controller.Settings with { Album = album }, reloadSource: true);
+        (Application.Current as App)?.Main?.RefreshSections();
+        _historyArt = null;
         SearchBox.Text = "";
         _all = [];
         ApplyFilters();
@@ -77,13 +81,29 @@ public sealed partial class BrowsePage : Page
     {
         DispatcherQueue.TryEnqueue(() =>
         {
-            if (_controller == null || !_ready) return;
+            if (_controller == null || !_ready || ReferenceEquals(_all, _controller.Artworks)) return;
+            var selected = (ItemsList.SelectedItem as ArtworkItem)?.Art.Id;
             _all = _controller.Artworks;
-            IndexSearchText();
-            FillFilters();
-            ApplyFilters();
+            RefreshRows(selected);
             LoadStatus.Text = L10n.F("worksCount", _all.Count);
         });
+    }
+
+    private void RefreshRows(string? selected)
+    {
+        // A rotating source can drop yesterday's work while its history entry is still open.
+        if (_historyArt is { } work && !_all.Any(a => a.Id == work.Id))
+            _all = _all.Prepend(work).ToArray();
+        _ready = false;
+        IndexSearchText();
+        FillFilters();
+        _ready = true;
+        ApplyFilters();
+        if (selected != null && _visible.FirstOrDefault(i => i.Art.Id == selected) is { } row)
+        {
+            ItemsList.SelectedItem = row;
+            ItemsList.ScrollIntoView(row);
+        }
     }
 
     private void FillFilters()
@@ -164,7 +184,7 @@ public sealed partial class BrowsePage : Page
             return haystack.Contains(normalizedQuery);
         }
         _visible.Clear();
-        _visible.AddRange(_all.Where(Match).Take(300).Select(a => new ArtworkItem(a)));
+        _visible.AddRange(_all.Where(Match).Select(a => new ArtworkItem(a)));
         ItemsList.ItemsSource = null;
         ItemsList.ItemsSource = _visible;
         if (_visible.Count > 0) ItemsList.SelectedIndex = 0;
@@ -177,7 +197,19 @@ public sealed partial class BrowsePage : Page
 
     private void Show(ArtworkItem? item)
     {
-        HeroImage.Source = item?.Thumb;
+        HeroImage.DataContext = item;
+        var page = item?.Art.PageUrl;
+        SourceLink.Visibility = page?.Scheme is "https" or "http" ? Visibility.Visible : Visibility.Collapsed;
+        if (SourceLink.Visibility == Visibility.Visible) SourceLink.NavigateUri = page;
+        SourceLink.Content = L10n.T("openSource");
+        Suggestion.Text = "";
+        if (item != null && _controller != null)
+        {
+            var pick = Curator.Recommend(item.Art, _controller.Tone);
+            var scene = Curator.Edition(item.Art, _controller.Tone);
+            Suggestion.Text = L10n.T("recommended") + "  ·  " + L10n.Style(scene?.Style ?? pick.Style)
+                + "  ·  " + L10n.Lighting(scene?.Lighting ?? pick.Lighting);
+        }
         HeroTitle.Text = item?.Title ?? (L10n.T("noResult"));
         HeroMeta.Text = item?.Meta ?? "";
         HeroSummary.Text = item?.Summary ?? "";

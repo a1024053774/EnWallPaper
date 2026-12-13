@@ -6,7 +6,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="180" />
+            <RowDefinition Height="154" />
         </Grid.RowDefinitions>
         <Grid Grid.Row="0" ColumnSpacing="10">
             <Grid.ColumnDefinitions>
@@ -36,14 +36,17 @@
                 <ColumnDefinition Width="2*" />
                 <ColumnDefinition Width="1*" />
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                <Image x:Name="HeroImage" Stretch="Uniform" />
+            <Border Grid.Column="0" Padding="14" BorderThickness="1" BorderBrush="{ThemeResource TextFillColorSecondaryBrush}">
+                <Image x:Name="HeroImage" Source="{Binding Thumb}" Stretch="Uniform" />
             </Border>
             <ScrollViewer Grid.Column="1">
                 <StackPanel Spacing="12">
-                    <TextBlock x:Name="HeroTitle" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock x:Name="HeroTitle" FontFamily="Georgia, SimSun" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" />
                     <TextBlock x:Name="HeroMeta" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                     <TextBlock x:Name="HeroSummary" TextWrapping="Wrap" LineHeight="24" />
+                    <Border Height="1" Background="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <TextBlock x:Name="Suggestion" FontFamily="Georgia, SimSun" TextWrapping="Wrap" />
+                    <HyperlinkButton x:Name="SourceLink" Visibility="Collapsed" />
                     <Button x:Name="EditNoteButton" Content="编辑信息" Click="EditNoteClicked" HorizontalAlignment="Left" Visibility="Collapsed" />
                     <Button x:Name="RemoveUserButton" Content="移除自加作品" Click="RemoveUserClicked" HorizontalAlignment="Left" Visibility="Collapsed" />
                     <TextBlock x:Name="LoadStatus" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
@@ -60,7 +63,7 @@
             <ListView.ItemTemplate>
                 <DataTemplate>
                     <StackPanel Width="180" Margin="0,0,12,0">
-                        <Image Source="{Binding Thumb}" Height="110" Stretch="UniformToFill" />
+                        <Image Source="{Binding Thumb}" Height="95" Stretch="UniformToFill" />
                         <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding Artist}" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
                     </StackPanel>
