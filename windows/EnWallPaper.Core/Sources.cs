@@ -533,6 +533,11 @@ public static class NatGeo
     private static async Task<JsonNode> StateAsync(string path, CancellationToken cancellationToken)
     {
         var html = await Http.TextAsync(new Uri(Base + path), cancellationToken);
+        return ParseState(html);
+    }
+
+    internal static JsonNode ParseState(string html)
+    {
         var start = html.IndexOf("window['__natgeo__']=", StringComparison.Ordinal);
         if (start < 0) throw new SourceException("National Geographic");
         start += "window['__natgeo__']=".Length;

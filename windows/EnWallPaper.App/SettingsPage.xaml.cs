@@ -78,6 +78,8 @@ public sealed partial class SettingsPage : Page
         UpdateSourceControls();
         UpdateLocalFoldersText();
         FillCachePanel();
+        NatGeoArchive.Shared.Changed += ArchiveChanged;
+        UpdateArchive();
         OfflinePack.Shared.Changed += OfflineChanged;
         OfflinePack.Shared.Refresh();
         UpdateOfflineStatus();
@@ -88,6 +90,7 @@ public sealed partial class SettingsPage : Page
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
+        NatGeoArchive.Shared.Changed -= ArchiveChanged;
         OfflinePack.Shared.Changed -= OfflineChanged;
         UpdateCenter.Shared.Changed -= UpdateCenterChanged;
         if (_controller != null) _controller.TargetChanged -= TargetChanged;
@@ -163,6 +166,23 @@ public sealed partial class SettingsPage : Page
         CaptionLanguageCombo.Items.Clear();
         CaptionLanguageCombo.Items.Add(new ComboBoxItem { Content = L10n.T("original"), Tag = CaptionLanguage.Original });
         CaptionLanguageCombo.Items.Add(new ComboBoxItem { Content = "简体中文", Tag = CaptionLanguage.ZhHans });
+    }
+
+    private void ArchiveChanged() => DispatcherQueue.TryEnqueue(UpdateArchive);
+
+    private void UpdateArchive()
+    {
+        var archive = NatGeoArchive.Shared;
+        ArchiveStatus.Text = L10n.F("archiveStatus", archive.Read, archive.Saved.Count)
+            + (archive.Error is { } error ? " · " + error : "");
+        ArchiveButton.Content = L10n.T(archive.Complete ? "archiveDone" : archive.Running ? "archivePause" : "archiveGrow");
+        ArchiveButton.IsEnabled = !archive.Complete;
+    }
+
+    private async void ArchiveClicked(object sender, RoutedEventArgs e)
+    {
+        if (NatGeoArchive.Shared.Running) NatGeoArchive.Shared.Pause();
+        else if (_controller != null) await _controller.CollectArchiveAsync();
     }
 
     private void OfflineChanged() => DispatcherQueue.TryEnqueue(UpdateOfflineStatus);

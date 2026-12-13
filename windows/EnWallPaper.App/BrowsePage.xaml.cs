@@ -46,9 +46,15 @@ public sealed partial class BrowsePage : Page
         }
         catch (Exception ex)
         {
+            if (focus != null)
+            {
+                _all = [focus.Art];
+                RefreshRows(focus.Art.Id);
+            }
             LoadStatus.Text = (L10n.T("sourceFailed")) + ex.Message;
             return;
         }
+        if (_controller.Settings.Source == SourceID.NatGeo) _ = _controller.CollectArchiveAsync();
         _historyArt = focus?.Art;
         RefreshRows(_historyArt?.Id);
         if (_historyArt?.Source is SourceID.Masterpieces or SourceID.Local || _controller.Settings.Album != null)
@@ -110,16 +116,24 @@ public sealed partial class BrowsePage : Page
     {
         static void Fill(ComboBox box, IEnumerable<string?> values, string first)
         {
+            var previous = box.SelectedIndex > 0 ? box.SelectedItem as string : null;
             box.Items.Clear();
             box.Items.Add(first);
-            foreach (var v in values.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct().OrderBy(v => v).Take(200)) box.Items.Add(v);
-            box.SelectedIndex = 0;
+            foreach (var v in values.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct().OrderBy(v => v)) box.Items.Add(v);
+            box.SelectedIndex = previous != null && box.Items.Contains(previous) ? box.Items.IndexOf(previous) : 0;
         }
         Fill(GenreBox, _all.Select(a => a.Genre == null ? null : L10n.Genre(a.Genre)), L10n.T("allSubjects"));
         Fill(MovementBox, _all.Select(a => a.Movement), L10n.T("allMovements"));
-        Fill(ArtistBox, _all.Select(a => a.ArtistZh ?? a.Artist), L10n.T("allPainters"));
+        Fill(ArtistBox, _all.Select(ArtistLabel), L10n.T("allPainters"));
         Fill(CenturyBox, _all.Select(Century), L10n.T("allCenturies"));
         Fill(CountryBox, _all.SelectMany(Countries.Of).Distinct().Select(id => Countries.Label(id, L10n.Chinese)), L10n.T("map.all"));
+        MapToggle.Content = L10n.T("map");
+        MapToggle.Visibility = CountryBox.Items.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        if (MapToggle.IsChecked == true)
+        {
+            MapToggle.IsChecked = MapToggle.Visibility == Visibility.Visible;
+            ShowAtlas();
+        }
         var album = _controller?.Settings.Album;
         AlbumBox.Visibility = album != null && SwiftAlbum.All.Any(a => a.Id == album)
             ? Visibility.Visible : Visibility.Collapsed;
@@ -173,7 +187,7 @@ public sealed partial class BrowsePage : Page
         {
             if (Selected(GenreBox) is { } g && (a.Genre == null || L10n.Genre(a.Genre) != g)) return false;
             if (Selected(MovementBox) is { } m && a.Movement != m) return false;
-            if (Selected(ArtistBox) is { } artist && (a.ArtistZh ?? a.Artist) != artist) return false;
+            if (Selected(ArtistBox) is { } artist && ArtistLabel(a) != artist) return false;
             if (Selected(CenturyBox) is { } century && Century(a) != century) return false;
             if (Selected(CountryBox) is { } country && !Countries.Of(a).Select(id => Countries.Label(id, L10n.Chinese)).Contains(country)) return false;
             if (UserOnlyButton.IsChecked == true && (a.Source != SourceID.Masterpieces || _controller == null || !_controller.UserQids.Contains(WallpaperController.QidOf(a)))) return false;

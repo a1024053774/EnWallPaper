@@ -226,6 +226,8 @@ public static class SourceRuntime
         // Cached catalogues can be several megabytes. Decode them and the replacement catalogue away from the UI
         // thread; awaiting still yields cache-first behaviour rather than blocking the first frame.
         var cached = key == null ? [] : await Task.Run(() => ListCache.Load(key), cancellationToken);
+        IReadOnlyList<Artwork> IncludeArchive(IReadOnlyList<Artwork> works) =>
+            settings.Source == SourceID.NatGeo ? NatGeoArchive.Shared.Include(works) : works;
         try
         {
             var fresh = await Task.Run(async () =>
@@ -234,11 +236,12 @@ public static class SourceRuntime
                 if (key != null) ListCache.Save(loaded, key);
                 return loaded;
             }, cancellationToken);
-            return fresh;
+            return IncludeArchive(fresh);
         }
-        catch when (cached.Count > 0)
+        catch when (!cancellationToken.IsCancellationRequested && (cached.Count > 0 ||
+            (settings.Source == SourceID.NatGeo && NatGeoArchive.Shared.Saved.Count > 0)))
         {
-            return cached;
+            return IncludeArchive(cached);
         }
     }
 }

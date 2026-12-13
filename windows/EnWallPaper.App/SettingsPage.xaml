@@ -21,6 +21,7 @@
             <ComboBox x:Name="BingMonthCombo" Header="Bing 月份" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="UiLanguageCombo" Header="界面语言" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
             <ComboBox x:Name="CaptionLanguageCombo" Header="介绍语言" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
+            <TextBlock x:Name="CaptionNote" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <TextBlock x:Name="DisplayTitle" FontFamily="Georgia, SimSun" FontSize="23" FontWeight="SemiBold" />
             <Border Height="5" BorderThickness="0,2,0,1" BorderBrush="{ThemeResource TextFillColorPrimaryBrush}" />
             <Grid ColumnSpacing="22">
@@ -67,6 +68,8 @@
             <TextBox x:Name="SaveFolderBox" Header="保存位置" TextChanged="SaveFolderChanged" />
             <Button x:Name="AddFolderButton" Content="添加…" Click="AddLocalFolderClicked" />
             <TextBlock x:Name="LocalFoldersText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            <TextBlock x:Name="ArchiveStatus" TextWrapping="Wrap" />
+            <Button x:Name="ArchiveButton" Click="ArchiveClicked" />
             <TextBlock x:Name="OfflineStatus" FontWeight="SemiBold" TextWrapping="Wrap" />
             <Grid ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
@@ -78,8 +81,6 @@
             </Grid>
             <StackPanel x:Name="CachePanel" Spacing="6" />
             <Button x:Name="ApplyNowButton" Content="现在换一幅" Click="ApplyClicked" />
-            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                x:Name="CaptionNote" Text="展签使用作品原文或目录中已有的中文标题。" />
         </StackPanel>
     </ScrollViewer>
 </Page>
