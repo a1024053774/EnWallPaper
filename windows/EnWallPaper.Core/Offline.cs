@@ -72,6 +72,8 @@ public static class ThumbStore
 
     /// Thumbnails are small but user catalogues can grow without a natural end. Keep the cache bounded; the most
     /// recent entries survive so active browsing and a partially completed offline pack are not pulled out underfoot.
+    internal static string OfflineIndex => Path.Combine(AppPaths.Thumbs, "offline.txt");
+
     private static void PruneIfDue()
     {
         if (Interlocked.Increment(ref _sincePrune) < 25) return;
@@ -81,7 +83,10 @@ public static class ThumbStore
             if (!Directory.Exists(AppPaths.Thumbs)) return;
             const long maximumBytes = 512L << 20;
             const int maximumCount = 3000;
+            // Explicit downloads survive routine browsing. Clearing thumbnails removes the index too.
+            var saved = File.Exists(OfflineIndex) ? File.ReadAllLines(OfflineIndex).ToHashSet() : [];
             var files = Directory.EnumerateFiles(AppPaths.Thumbs, "*.jpg")
+                .Where(file => !saved.Contains(Path.GetFileName(file)))
                 .Select(f => (File: f, Size: new FileInfo(f).Length, Modified: File.GetLastWriteTimeUtc(f)))
                 .OrderByDescending(f => f.Modified)
                 .ToArray();
@@ -242,6 +247,17 @@ public sealed class OfflinePack
     private async Task RunAsync(CancellationToken cancellationToken)
     {
         var urls = Urls();
+        try
+        {
+            AtomicFiles.WriteAllText(ThumbStore.OfflineIndex,
+                string.Join("\n", urls.Select(u => Path.GetFileName(ThumbStore.PathFor(u)))));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            lock (_gate) { Running = false; Failed = urls.Length; }
+            Changed?.Invoke();
+            return;
+        }
         lock (_gate)
         {
             Total = urls.Length;

@@ -78,7 +78,6 @@ public sealed partial class SettingsPage : Page
         UpdateSourceControls();
         UpdateLocalFoldersText();
         FillCachePanel();
-        CaptionNote.Text = L10n.T("captionData");
         NatGeoArchive.Shared.Changed += ArchiveChanged;
         UpdateArchive();
         OfflinePack.Shared.Changed += OfflineChanged;

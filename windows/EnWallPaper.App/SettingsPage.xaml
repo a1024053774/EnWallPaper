@@ -81,8 +81,6 @@
             </Grid>
             <StackPanel x:Name="CachePanel" Spacing="6" />
             <Button x:Name="ApplyNowButton" Content="现在换一幅" Click="ApplyClicked" />
-            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                x:Name="CaptionNote" Text="展签使用作品原文或目录中已有的中文标题。" />
         </StackPanel>
     </ScrollViewer>
 </Page>

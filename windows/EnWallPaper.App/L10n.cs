@@ -238,7 +238,6 @@ public static class L10n
         ["archiveGrow"] = ("继续收集", "Collect more"),
         ["archivePause"] = ("暂停收集", "Pause collection"),
         ["archiveDone"] = ("已收集完毕", "Collection complete"),
-        ["captionData"] = ("中文展签优先使用馆藏中文名，缺少译名时保留原文。", "Chinese labels use catalogue translations when available, otherwise the original text."),
         ["offlinePackStatus"] = ("离线包：{0}/{1}，失败 {2}", "Offline pack: {0}/{1}, failed {2}"),
         ["downloadingSuffix"] = ("，下载中", ", downloading"),
         ["allCenturies"] = ("全部世纪", "All centuries"),

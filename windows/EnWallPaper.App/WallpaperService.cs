@@ -160,7 +160,7 @@ public sealed class WallpaperController
         await archive.GrowAsync();
         if (before == archive.Saved.Count) return;
         OfflinePack.Shared.Refresh();
-        if (Settings.Source != SourceID.NatGeo) return;
+        if (Settings.Source != SourceID.NatGeo || Artworks.Count == 0) return;
         Artworks = archive.Include(Artworks);
         ArtworksChanged?.Invoke();
     }
@@ -422,6 +422,7 @@ public sealed class WallpaperController
         if (reloadSource)
         {
             _sourceVersion++;
+            _artworksLoadedDate = DateTime.MinValue;
             Artworks = [];
         }
         if (targetChanged)

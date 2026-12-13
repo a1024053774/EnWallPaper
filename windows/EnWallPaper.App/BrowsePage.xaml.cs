@@ -46,6 +46,11 @@ public sealed partial class BrowsePage : Page
         }
         catch (Exception ex)
         {
+            if (focus != null)
+            {
+                _all = [focus.Art];
+                RefreshRows(focus.Art.Id);
+            }
             LoadStatus.Text = (L10n.T("sourceFailed")) + ex.Message;
             return;
         }
@@ -110,10 +115,11 @@ public sealed partial class BrowsePage : Page
     {
         static void Fill(ComboBox box, IEnumerable<string?> values, string first)
         {
+            var previous = box.SelectedIndex > 0 ? box.SelectedItem as string : null;
             box.Items.Clear();
             box.Items.Add(first);
             foreach (var v in values.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct().OrderBy(v => v)) box.Items.Add(v);
-            box.SelectedIndex = 0;
+            box.SelectedIndex = previous != null && box.Items.Contains(previous) ? box.Items.IndexOf(previous) : 0;
         }
         Fill(GenreBox, _all.Select(a => a.Genre == null ? null : L10n.Genre(a.Genre)), L10n.T("allSubjects"));
         Fill(MovementBox, _all.Select(a => a.Movement), L10n.T("allMovements"));
