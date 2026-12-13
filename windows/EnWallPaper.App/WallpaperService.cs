@@ -16,7 +16,7 @@ public sealed class WallpaperController
     private readonly List<HistoryEntry> _history = HistoryStore.Load();
     private readonly Dictionary<string, HungEntry> _hung = HungStore.Load();
     private DateTime _artworksLoadedDate = DateTime.MinValue;
-    private bool _refreshingArtworks;
+    private int? _refreshingVersion;
 
     public IReadOnlyList<HistoryEntry> History => _history;
     public IReadOnlyDictionary<string, HungEntry> Hung => _hung;
@@ -167,9 +167,9 @@ public sealed class WallpaperController
 
     private async Task RefreshArtworksInBackgroundAsync()
     {
-        if (_refreshingArtworks) return;
-        _refreshingArtworks = true;
         var version = _sourceVersion;
+        if (_refreshingVersion == version) return;
+        _refreshingVersion = version;
         var settings = Settings;
         try
         {
@@ -186,7 +186,7 @@ public sealed class WallpaperController
         {
             // The cached list remains usable when the network or a source is unavailable.
         }
-        finally { _refreshingArtworks = false; }
+        finally { if (_refreshingVersion == version) _refreshingVersion = null; }
     }
 
     public async Task<IReadOnlyList<string>> ApplyAsync(Artwork? artwork = null, bool recordHistory = true)

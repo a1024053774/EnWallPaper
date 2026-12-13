@@ -116,25 +116,44 @@ public sealed partial class ExhibitionPage : Page
     {
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
-        IReadOnlyList<Artwork> works;
-        try { works = await _controller.EnsureArtworksAsync(); }
+        try { await _controller.EnsureArtworksAsync(); }
         catch { return; }
 
-        _works = works;
+        if (_controller == null) return;
+        _controller.ArtworksChanged += CatalogueChanged;
+        _works = _controller.Artworks;
         for (var wait = 0; wait < 10 && ActualHeight <= 100; wait++) await Task.Delay(100);
         await Task.Delay(180);
         _lastHeight = ActualHeight;
-        var pieces = BuildPieces(works, PieceHeight());
+        if (_works == null) return;
+        var pieces = BuildPieces(_works, PieceHeight());
         Corridor.ItemsSource = pieces;
         await Task.Delay(250);
-        if (_controller.Current is { } current && pieces.FirstOrDefault(p => p.Art?.Id == current.Id) is { } piece)
-            await CenterOn(pieces, piece);    }
+        if (_controller?.Current is { } current && pieces.FirstOrDefault(p => p.Art?.Id == current.Id) is { } piece)
+            await CenterOn(pieces, piece);
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        if (_controller != null) _controller.ArtworksChanged -= CatalogueChanged;
+        _controller = null;
+        _works = null;
+        ++_resizeVersion;
+        base.OnNavigatedFrom(e);
+    }
+
+    private void CatalogueChanged() => DispatcherQueue.TryEnqueue(() =>
+    {
+        if (_controller == null || ReferenceEquals(_works, _controller.Artworks)) return;
+        _works = _controller.Artworks;
+        _ = RebuildAfterResizeAsync(++_resizeVersion, PieceHeight());
+    });
 
     private double PieceHeight()
     {
         var height = ActualHeight > 100 ? ActualHeight - 16 : 0;
         if (height <= 0 && (Application.Current as App)?.Main is { AppWindow: { } appWindow }) height = appWindow.Size.Height - 118;
-        return Math.Max(520, height);
+        return Math.Max(320, height);
     }
 
     private List<ExhibitPiece> BuildPieces(IReadOnlyList<Artwork> works, double height)
@@ -156,7 +175,7 @@ public sealed partial class ExhibitionPage : Page
         var oldHeight = _lastHeight;
         _lastHeight = e.NewSize.Height;
         var version = ++_resizeVersion;
-        _ = RebuildAfterResizeAsync(version, Math.Max(520, oldHeight - 16));
+        _ = RebuildAfterResizeAsync(version, Math.Max(320, oldHeight - 16));
     }
 
     private async Task RebuildAfterResizeAsync(int version, double oldHeight)
