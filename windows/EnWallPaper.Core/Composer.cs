@@ -21,7 +21,8 @@ public static class ImageStore
         try
         {
             if (!File.Exists(path) || new FileInfo(path).Length == 0) return false;
-            using var codec = SKCodec.Create(path);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var codec = SKCodec.Create(stream);
             return codec != null;
         }
         catch { return false; }
@@ -148,7 +149,8 @@ public static class ColorManagement
     /// This avoids materialising a multi-hundred-megapixel scan before drawing it onto a few-megapixel wallpaper.
     public static SKBitmap DecodeSrgb(string path, int? maxPixel = null)
     {
-        using var codec = SKCodec.Create(path) ?? throw new SourceException("Could not decode image");
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var codec = SKCodec.Create(stream) ?? throw new SourceException("Could not decode image");
         return DecodeSrgb(codec, maxPixel);
     }
 

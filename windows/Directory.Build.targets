@@ -1,0 +1,10 @@
+<Project>
+  <!-- Portable release zips do not use debug symbols at runtime. Native Skia
+       symbols are especially large, so keep them out of publish output. -->
+  <Target Name="RemoveUnusedPublishedFiles" AfterTargets="Publish">
+    <ItemGroup>
+      <_PublishedUnusedFiles Include="$(PublishDir)**\*.pdb" />
+    </ItemGroup>
+    <Delete Files="@(_PublishedUnusedFiles)" TreatErrorsAsWarnings="true" />
+  </Target>
+</Project>

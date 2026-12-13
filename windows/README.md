@@ -18,7 +18,7 @@ Select Gallery Matte and a wall finish. Try the ten day and night scenes, extend
 
 ### Install and run
 
-1. Download [EnWallPaper 0.2.4 for Windows x64](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.4/EnWallPaper-windows-x64.zip).
+1. Download [EnWallPaper 0.2.5 for Windows x64](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.5/EnWallPaper-windows-x64.zip).
 2. Extract it to a dedicated, empty folder you control, for example `%LOCALAPPDATA%\Programs\EnWallPaper`.
 3. Run `EnWallPaper.App.exe`. The app starts in the system tray; use the tray icon for the quick panel, or open the main window for Browse, History, Exhibition, Extensions and Settings.
 4. `wallart.exe` is the optional command-line tool for adding, listing and removing user catalog works.
@@ -34,7 +34,7 @@ Open **Settings → Updates** to control updates. Automatic checking and downloa
 
 Windows cannot replace a running self-contained executable in place, so there is no true hot update. The app downloads the update in the background, verifies its size and GitHub SHA-256 digest when available, extracts one staged copy under `%LOCALAPPDATA%\EnWallPaper\updates`, then exits and restarts while a small helper copies the files. Install the app in a user-writable folder; a protected folder such as `Program Files` can make the copy fail. Keep personal files outside the installation folder. The updater replaces the entire directory. Builds after 0.1.4 retain a sibling `.backup-*` folder if the new package omits any old paths.
 
-The keyless feed is GitHub Releases. A Windows update release must be a stable (non-draft, non-prerelease) release with an asset named exactly `EnWallPaper-windows-x64.zip`, and the app version in `EnWallPaper.App.csproj` must be increased for that release. The supported publishing path is to push a tag such as `windows-v0.2.4`; the Windows workflow builds the zip and creates the stable release with the correctly named asset. The numeric version is compared. Because macOS releases share this repository, the checker scans recent releases for the Windows asset instead of assuming the newest release is for Windows.
+The keyless feed is GitHub Releases. A Windows update release must be a stable (non-draft, non-prerelease) release with an asset named exactly `EnWallPaper-windows-x64.zip`, and the app version in `EnWallPaper.App.csproj` must be increased for that release. The supported publishing path is to push a tag such as `windows-v0.2.5`; the Windows workflow builds the zip and creates the stable release with the correctly named asset. The numeric version is compared. Because macOS releases share this repository, the checker scans recent releases for the Windows asset instead of assuming the newest release is for Windows.
 
 Use the masthead to switch sections. In Extensions → Section studio, expand AI prompt examples and copy one with the Skill URL and local folder. In Browse, Map filters works by country or painter. Opening National Geographic starts a batch of up to 40 archive pages. Pause or resume in Settings. The offline pack includes collected thumbnails.
 
@@ -65,7 +65,7 @@ Use the masthead to switch sections. In Extensions → Section studio, expand AI
 
 可从画报报头切换栏目，在「扩展 → 栏目编辑室」展开并复制布展提示词。浏览页可按地图选画。打开国家地理后，每批最多收集 40 页往期，在设置里可暂停、续收或下载离线缩略图。
 
-1. 下载 [Windows 0.2.4 x64 便携版](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.4/EnWallPaper-windows-x64.zip)。
+1. 下载 [Windows 0.2.5 x64 便携版](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.5/EnWallPaper-windows-x64.zip)。
 2. 解压到单独的、可写的空目录，例如 `%LOCALAPPDATA%\Programs\EnWallPaper`。
 3. 运行 `EnWallPaper.App.exe`。应用会进入系统托盘；托盘图标打开快捷面板，主窗口里有浏览、历史、展厅、扩展和设置。
 4. `wallart.exe` 是可选命令行工具，用来添加、列出和移除用户目录里的作品。
@@ -81,7 +81,7 @@ Use the masthead to switch sections. In Extensions → Section studio, expand AI
 
 Windows 不能原地替换正在运行的自包含程序，所以没有真正的热更新。应用会在后台下载更新，尽可能校验大小和 GitHub SHA-256 摘要，在 `%LOCALAPPDATA%\EnWallPaper\updates` 下只保留一份解压好的待安装副本，然后退出并由一个小助手复制文件、重新启动。请把应用安装到用户可写目录；放在 `Program Files` 这类受保护目录可能导致复制失败。更新时会替换整个安装目录，请勿混放个人文件。0.1.4 之后的构建在新包缺少旧目录中的路径时，会在同级保留 `.backup-*` 备份。
 
-更新源是不需要账号或密钥的 GitHub Releases。发布 Windows 更新时，必须建稳定版（非 draft、非 prerelease）Release，附带名称正好是 `EnWallPaper-windows-x64.zip` 的资产，并在 `EnWallPaper.App.csproj` 里提高应用版本号。支持的发布方式是推送 `windows-v0.2.4` 这样的标签；Windows 工作流会构建 zip 并创建名称正确的稳定 Release。比较标签中的数字版本。因为 macOS 和 Windows 共用这个仓库，检查器会在最近 Release 里寻找 Windows 资产，而不是直接假设最新 Release 是 Windows 版。
+更新源是不需要账号或密钥的 GitHub Releases。发布 Windows 更新时，必须建稳定版（非 draft、非 prerelease）Release，附带名称正好是 `EnWallPaper-windows-x64.zip` 的资产，并在 `EnWallPaper.App.csproj` 里提高应用版本号。支持的发布方式是推送 `windows-v0.2.5` 这样的标签；Windows 工作流会构建 zip 并创建名称正确的稳定 Release。比较标签中的数字版本。因为 macOS 和 Windows 共用这个仓库，检查器会在最近 Release 里寻找 Windows 资产，而不是直接假设最新 Release 是 Windows 版。
 
 ### 当前 Windows 版的已知限制
 
