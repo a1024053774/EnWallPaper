@@ -136,7 +136,7 @@ public sealed class WallpaperController
         if (!refresh && Artworks.Count == 0 && key != null && await Task.Run(() => ListCache.Load(key)) is { Count: > 0 } cached)
         {
             if (version != _sourceVersion) return Artworks;
-            Artworks = cached;
+            Artworks = Settings.Source == SourceID.NatGeo ? NatGeoArchive.Shared.Include(cached) : cached;
             _artworksLoadedDate = DateTime.Now;
             _ = RefreshArtworksInBackgroundAsync();
             return Artworks;
@@ -151,6 +151,18 @@ public sealed class WallpaperController
             ArtworksChanged?.Invoke();
         }
         return Artworks;
+    }
+
+    internal async Task CollectArchiveAsync()
+    {
+        var archive = NatGeoArchive.Shared;
+        var before = archive.Saved.Count;
+        await archive.GrowAsync();
+        if (before == archive.Saved.Count) return;
+        OfflinePack.Shared.Refresh();
+        if (Settings.Source != SourceID.NatGeo) return;
+        Artworks = archive.Include(Artworks);
+        ArtworksChanged?.Invoke();
     }
 
     private async Task RefreshArtworksInBackgroundAsync()

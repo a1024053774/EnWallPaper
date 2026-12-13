@@ -193,7 +193,7 @@ public sealed class OfflinePack
     private static Uri[] Urls()
     {
         var seen = new HashSet<string>();
-        return Masterpieces.Load().Select(a => a.ThumbUrl ?? a.ImageUrl)
+        return Masterpieces.Load().Concat(NatGeoArchive.Shared.Saved).Select(a => a.ThumbUrl ?? a.ImageUrl)
             .Where(u => u != null && seen.Add(u!.ToString())).Cast<Uri>().ToArray();
     }
 

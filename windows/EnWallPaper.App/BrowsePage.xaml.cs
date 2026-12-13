@@ -49,6 +49,7 @@ public sealed partial class BrowsePage : Page
             LoadStatus.Text = (L10n.T("sourceFailed")) + ex.Message;
             return;
         }
+        if (_controller.Settings.Source == SourceID.NatGeo) _ = _controller.CollectArchiveAsync();
         _historyArt = focus?.Art;
         RefreshRows(_historyArt?.Id);
         LoadStatus.Text = L10n.F("worksCount", _all.Count);
