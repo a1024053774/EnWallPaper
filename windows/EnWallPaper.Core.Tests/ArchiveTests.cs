@@ -39,4 +39,32 @@ public class ArchiveTests
         }
         finally { dir.Delete(true); }
     }
+
+    [Fact]
+    public async Task GoneAndEmptyChildMapsDoNotStrandLaterCollections()
+    {
+        var dir = Directory.CreateTempSubdirectory("wall-maps-");
+        try
+        {
+            var archive = new NatGeoArchive(Path.Combine(dir.FullName, "archive.json"));
+            var seen = new List<string>();
+            Task<string> Fetch(Uri url, CancellationToken token)
+            {
+                seen.Add(url.AbsolutePath);
+                return Task.FromResult(url.AbsolutePath switch
+                {
+                    "/sitemaps/sitemap.xml" => "<sitemapindex><loc>https://www.nationalgeographic.com/sitemaps/gone.xml</loc><loc>https://www.nationalgeographic.com/sitemaps/empty.xml</loc><loc>https://www.nationalgeographic.com/sitemaps/latest.xml</loc></sitemapindex>",
+                    "/sitemaps/gone.xml" => throw new SourceException("HTTP 410 for www.nationalgeographic.com"),
+                    "/sitemaps/empty.xml" => "<urlset />",
+                    "/sitemaps/latest.xml" => "<urlset><loc>https://www.nationalgeographic.com/photo-of-the-day/photo/last</loc></urlset>",
+                    _ => "window['__natgeo__']={\"page\":{\"content\":{\"mediaspotlight\":[]}}};</script>"
+                });
+            }
+            await archive.CollectAsync(Fetch, TimeSpan.Zero, default);
+            Assert.Equal("/photo-of-the-day/photo/last", seen.Last());
+            Assert.Equal(1, archive.Read);
+            Assert.True(archive.Complete);
+        }
+        finally { dir.Delete(true); }
+    }
 }

@@ -76,6 +76,16 @@ internal sealed class NatGeoArchive
 
     internal async Task CollectAsync(Func<Uri, CancellationToken, Task<string>> read, TimeSpan pause, CancellationToken token)
     {
+        async Task<string?> ReadEntry(Uri uri)
+        {
+            try { return await read(uri, token); }
+            catch (SourceException ex) when (ex.Message.StartsWith("HTTP 404 ") || ex.Message.StartsWith("HTTP 410 "))
+            {
+                // A removed child must not strand later pages. Transient errors keep the cursor in place.
+                return null;
+            }
+        }
+
         var stop = Math.Min(Read + 40, PageLimit);
         while (!Complete && Read < stop)
         {
@@ -86,14 +96,18 @@ internal sealed class NatGeoArchive
             {
                 var url = state.PendingMaps[0];
                 if (!url.StartsWith(Maps, StringComparison.Ordinal)) throw new SourceException("Invalid sitemap");
-                var xml = await read(new Uri(url), token);
-                var links = XDocument.Parse(xml).Descendants().Where(e => e.Name.LocalName == "loc")
-                    .Select(e => e.Value.Trim()).Distinct().ToArray();
-                if (links.Length == 0) throw new SourceException("Empty sitemap");
+                var root = url == Maps + "sitemap.xml";
+                var xml = root ? await read(new Uri(url), token) : await ReadEntry(new Uri(url));
+                var document = xml == null ? null : XDocument.Parse(xml);
+                if (document != null && document.Root?.Name.LocalName is not ("urlset" or "sitemapindex"))
+                    throw new SourceException("Invalid sitemap");
+                var links = document?.Descendants().Where(e => e.Name.LocalName == "loc")
+                    .Select(e => e.Value.Trim()).Distinct().ToArray() ?? [];
+                if (root && links.Length == 0) throw new SourceException("Empty sitemap");
                 var pages = links.Where(l => l.StartsWith(Photos, StringComparison.Ordinal)).ToArray();
                 Random.Shared.Shuffle(pages);
                 var maps = state.PendingMaps.Skip(1);
-                if (url == Maps + "sitemap.xml")
+                if (root)
                     maps = links.Where(l => l.StartsWith(Maps, StringComparison.Ordinal) && l != url);
                 next = state with { PendingMaps = maps.ToArray(), Pages = state.Pages.Concat(pages).Distinct().Take(PageLimit).ToArray() };
             }
@@ -102,12 +116,8 @@ internal sealed class NatGeoArchive
                 var url = state.Pages[Read];
                 if (!url.StartsWith(Photos, StringComparison.Ordinal)) throw new SourceException("Invalid photo page");
                 var page = new Uri(url);
-                Artwork[] found;
-                try { found = Parse(await read(page, token), page).ToArray(); }
-                catch (SourceException ex) when (ex.Message.StartsWith("HTTP 404 ") || ex.Message.StartsWith("HTTP 410 "))
-                {
-                    found = [];
-                }
+                var html = await ReadEntry(page);
+                var found = html == null ? Enumerable.Empty<Artwork>() : Parse(html, page);
                 next = state with { Next = Read + 1, Works = state.Works.Concat(found).DistinctBy(a => a.ImageUrl).Take(PhotoLimit).ToArray() };
             }
             AtomicFiles.WriteAllText(_path, JsonSerializer.Serialize(next, AppPaths.JsonOptions));
