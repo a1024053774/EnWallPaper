@@ -231,7 +231,8 @@ public sealed class TrayPanelWindow : Window
         if ((Application.Current as App)?.Main is { } main)
         {
             main.SettingsChanged();
-            if (!reloadSource) main.RequestRedraw();
+            if (reloadSource) main.BrowseAlbums();
+            else main.RequestRedraw();
         }
     }
 

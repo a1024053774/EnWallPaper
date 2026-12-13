@@ -14,6 +14,7 @@ public sealed partial class BrowsePage : Page
     private IReadOnlyList<Artwork> _all = [];
     private readonly List<ArtworkItem> _visible = [];
     private bool _ready;
+    private Artwork? _historyArt;
     private Dictionary<Artwork, string>? _searchText;
     private int _searchIndexVersion;
     private int _filterVersion;
@@ -48,22 +49,8 @@ public sealed partial class BrowsePage : Page
             LoadStatus.Text = (L10n.T("sourceFailed")) + ex.Message;
             return;
         }
-        IndexSearchText();
-        FillFilters();
-        _ready = true;
-        ApplyFilters();
-        if (focus != null && _visible.FirstOrDefault(i => i.Art.Id == focus.Art.Id) is { } row)
-        {
-            ItemsList.SelectedItem = row;
-            ItemsList.ScrollIntoView(row);
-        }
-        else if (focus != null)
-        {
-            _visible.Insert(0, new ArtworkItem(focus.Art));
-            ItemsList.ItemsSource = null;
-            ItemsList.ItemsSource = _visible;
-            ItemsList.SelectedIndex = 0;
-        }
+        _historyArt = focus?.Art;
+        RefreshRows(_historyArt?.Id);
         LoadStatus.Text = L10n.F("worksCount", _all.Count);
     }
 
@@ -80,6 +67,7 @@ public sealed partial class BrowsePage : Page
         if (!_ready || _controller == null || AlbumBox.SelectedItem is not ComboBoxItem { Tag: string album } ||
             _controller.Settings.Album == null || _controller.Settings.Album == album) return;
         await _controller.ChangeSettingsAsync(_controller.Settings with { Album = album }, reloadSource: true);
+        _historyArt = null;
         SearchBox.Text = "";
         _all = [];
         ApplyFilters();
@@ -90,13 +78,29 @@ public sealed partial class BrowsePage : Page
     {
         DispatcherQueue.TryEnqueue(() =>
         {
-            if (_controller == null || !_ready) return;
+            if (_controller == null || !_ready || ReferenceEquals(_all, _controller.Artworks)) return;
+            var selected = (ItemsList.SelectedItem as ArtworkItem)?.Art.Id;
             _all = _controller.Artworks;
-            IndexSearchText();
-            FillFilters();
-            ApplyFilters();
+            RefreshRows(selected);
             LoadStatus.Text = L10n.F("worksCount", _all.Count);
         });
+    }
+
+    private void RefreshRows(string? selected)
+    {
+        // A rotating source can drop yesterday's work while its history entry is still open.
+        if (_historyArt is { } work && !_all.Any(a => a.Id == work.Id))
+            _all = _all.Prepend(work).ToArray();
+        _ready = false;
+        IndexSearchText();
+        FillFilters();
+        _ready = true;
+        ApplyFilters();
+        if (selected != null && _visible.FirstOrDefault(i => i.Art.Id == selected) is { } row)
+        {
+            ItemsList.SelectedItem = row;
+            ItemsList.ScrollIntoView(row);
+        }
     }
 
     private void FillFilters()
