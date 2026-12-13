@@ -129,7 +129,7 @@ public sealed partial class ExhibitionPage : Page
         var pieces = BuildPieces(_works, PieceHeight());
         Corridor.ItemsSource = pieces;
         await Task.Delay(250);
-        if (_controller?.Current is { } current && pieces.FirstOrDefault(p => p.Art?.Id == current.Id) is { } piece)
+        if (ReferenceEquals(Corridor.ItemsSource, pieces) && _controller?.Current is { } current && pieces.FirstOrDefault(p => p.Art?.Id == current.Id) is { } piece)
             await CenterOn(pieces, piece);
     }
 
@@ -188,6 +188,11 @@ public sealed partial class ExhibitionPage : Page
         Corridor.ItemsSource = pieces;
         await Task.Delay(150);
         if (version != _resizeVersion || oldHeight <= 0) return;
+        if (_controller?.Current is { } current && pieces.FirstOrDefault(p => p.Art?.Id == current.Id) is { } piece)
+        {
+            await CenterOn(pieces, piece);
+            return;
+        }
         FindScrollViewer(Corridor)?.ChangeView(Math.Max(0, oldOffset * height / oldHeight), null, null);
     }
 
@@ -207,6 +212,7 @@ public sealed partial class ExhibitionPage : Page
         ScrollViewer? viewer = null;
         for (var attempt = 0; attempt < 20; attempt++)
         {
+            if (!ReferenceEquals(Corridor.ItemsSource, pieces)) return;
             viewer ??= FindScrollViewer(Corridor);
             if (viewer is not { ViewportWidth: > 0 })
             {
