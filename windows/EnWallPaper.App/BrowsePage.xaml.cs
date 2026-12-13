@@ -75,6 +75,7 @@ public sealed partial class BrowsePage : Page
         if (!_ready || _controller == null || AlbumBox.SelectedItem is not ComboBoxItem { Tag: string album } ||
             _controller.Settings.Album == null || _controller.Settings.Album == album) return;
         await _controller.ChangeSettingsAsync(_controller.Settings with { Album = album }, reloadSource: true);
+        (Application.Current as App)?.Main?.RefreshSections();
         _historyArt = null;
         SearchBox.Text = "";
         _all = [];

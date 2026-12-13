@@ -180,17 +180,31 @@ public sealed partial class ExhibitionPage : Page
 
     private async Task RebuildAfterResizeAsync(int version, double oldHeight)
     {
-        var oldOffset = FindScrollViewer(Corridor)?.HorizontalOffset ?? 0;
         await Task.Delay(300);
         if (version != _resizeVersion || _works == null) return;
+        var viewer = FindScrollViewer(Corridor);
+        var oldOffset = viewer?.HorizontalOffset ?? 0;
+        // Preserve the work under the reader's gaze across inserts and resizing.
+        string? anchor = null;
+        double displacement = 0;
+        if (viewer != null && oldOffset > 0)
+        {
+            var visible = new List<(ExhibitPiece Piece, FrameworkElement Element)>();
+            CollectPieces(Corridor, visible);
+            var nearest = visible.Where(v => v.Piece.Art != null)
+                .Select(v => (Id: v.Piece.Art!.Id, Delta: v.Element.TransformToVisual(viewer)
+                    .TransformPoint(new Windows.Foundation.Point(v.Element.ActualWidth / 2, 0)).X - viewer.ViewportWidth / 2))
+                .MinBy(v => Math.Abs(v.Delta));
+            (anchor, displacement) = nearest;
+        }
         var height = PieceHeight();
         var pieces = BuildPieces(_works, height);
         Corridor.ItemsSource = pieces;
         await Task.Delay(150);
         if (version != _resizeVersion || oldHeight <= 0) return;
-        if (_controller?.Current is { } current && pieces.FirstOrDefault(p => p.Art?.Id == current.Id) is { } piece)
+        if (anchor != null && pieces.FirstOrDefault(p => p.Art?.Id == anchor) is { } piece)
         {
-            await CenterOn(pieces, piece);
+            await CenterOn(pieces, piece, displacement);
             return;
         }
         FindScrollViewer(Corridor)?.ChangeView(Math.Max(0, oldOffset * height / oldHeight), null, null);
@@ -205,7 +219,7 @@ public sealed partial class ExhibitionPage : Page
         return -1;
     }
 
-    private async Task CenterOn(List<ExhibitPiece> pieces, ExhibitPiece piece)
+    private async Task CenterOn(List<ExhibitPiece> pieces, ExhibitPiece piece, double displacement = 0)
     {
         var index = pieces.IndexOf(piece);
         if (index < 0) return;
@@ -220,7 +234,7 @@ public sealed partial class ExhibitionPage : Page
                 await Task.Delay(100);
                 continue;
             }
-            var target = Math.Max(0, pieces.Take(index).Sum(p => p.Width) + piece.CenterX - viewer.ViewportWidth / 2);
+            var target = Math.Max(0, pieces.Take(index).Sum(p => p.Width) + piece.CenterX - viewer.ViewportWidth / 2 - displacement);
             viewer.ChangeView(target, null, null, true);
             await Task.Delay(100);
             if (FindScrollViewer(Corridor) != null) break;
@@ -228,6 +242,7 @@ public sealed partial class ExhibitionPage : Page
         if (viewer == null) return;
         for (var iteration = 0; iteration < 12; iteration++)
         {
+            if (!ReferenceEquals(Corridor.ItemsSource, pieces)) return;
             var realized = new List<(ExhibitPiece Piece, FrameworkElement Element)>();
             CollectPieces(Corridor, realized);
             if (realized.Count == 0) return;
@@ -243,7 +258,7 @@ public sealed partial class ExhibitionPage : Page
             var logicalDistance = index > anchorPieceIndex
                 ? pieces.Skip(anchorPieceIndex).Take(index - anchorPieceIndex).Sum(p => p.Width) * widthScale
                 : -pieces.Skip(index).Take(anchorPieceIndex - index).Sum(p => p.Width) * widthScale;
-            var delta = center + logicalDistance - viewer.ViewportWidth / 2;
+            var delta = center + logicalDistance - viewer.ViewportWidth / 2 - displacement;
             if (Math.Abs(delta) < 2 && exactIndex >= 0) return;
             viewer.ChangeView(Math.Max(0, viewer.HorizontalOffset + delta), null, null, true);
             await Task.Delay(120);
