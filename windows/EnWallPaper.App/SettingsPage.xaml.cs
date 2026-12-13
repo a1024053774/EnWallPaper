@@ -39,6 +39,13 @@ public sealed partial class SettingsPage : Page
         FillEnums(LightingCombo, Enum.GetValues<Lighting>());
         FillEnums(CaptionCombo, Enum.GetValues<CaptionPosition>());
         FillEnums(IntervalCombo, Enum.GetValues<ChangeInterval>());
+        DisplayTitle.Text = L10n.T("display");
+        ToneCombo.Header = L10n.T("tone");
+        ToneCombo.Items.Clear();
+        ToneCombo.Items.Add(new ComboBoxItem { Content = L10n.T("tone.system") });
+        ToneCombo.Items.Add(new ComboBoxItem { Content = L10n.T("tone.light"), Tag = WallTone.Light });
+        ToneCombo.Items.Add(new ComboBoxItem { Content = L10n.T("tone.dark"), Tag = WallTone.Dark });
+        SelectTag(ToneCombo, _controller.Settings.ToneOverride);
         FillWalls(LightWallCombo);
         FillWalls(DarkWallCombo);
         var s = _controller.Settings;
@@ -75,6 +82,8 @@ public sealed partial class SettingsPage : Page
         OfflinePack.Shared.Refresh();
         UpdateOfflineStatus();
         _loading = false;
+        var preview = _controller.Tone == WallTone.Light ? LightWallCombo : DarkWallCombo;
+        if (preview.SelectedItem != null) PreviewPointerEntered(preview.SelectedItem, null!);
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -238,7 +247,14 @@ public sealed partial class SettingsPage : Page
 
     private void PreviewPointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
-        if (sender is not ComboBoxItem { Tag: not null } item) return;
+        if (sender is not ComboBoxItem item) return;
+        if (item.Tag == null || item.Tag is Lighting.Auto)
+        {
+            var dark = ReferenceEquals(item, DarkWallCombo.SelectedItem);
+            var sample = dark ? "midnight" : "floater";
+            StylePreview.Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Previews", $"wall-{sample}.jpg")));
+            return;
+        }
         var prefix = item.Tag is Lighting ? "light" : "wall";
         var name = item.Tag.ToString()!.ToLowerInvariant();
         var path = Path.Combine(AppContext.BaseDirectory, "Previews", $"{prefix}-{name}.jpg");
@@ -264,11 +280,11 @@ public sealed partial class SettingsPage : Page
         }
     }
 
-    private static void FillWalls(ComboBox box)
+    private void FillWalls(ComboBox box)
     {
         box.Items.Clear();
         box.Items.Add(new ComboBoxItem { Content = L10n.T("style.curated"), Tag = null });
-        foreach (var style in Enum.GetValues<GalleryStyle>()) box.Items.Add(new ComboBoxItem { Content = L10n.Style(style), Tag = style });
+        foreach (var style in GalleryStyles.Styles(box == LightWallCombo ? WallTone.Light : WallTone.Dark)) box.Items.Add(new ComboBoxItem { Content = L10n.Style(style), Tag = style });
     }
 
     private async void SettingChanged(object sender, SelectionChangedEventArgs e)
@@ -291,6 +307,7 @@ public sealed partial class SettingsPage : Page
         else if (box == AlbumCombo && old.Album != null && box.SelectedItem is ComboBoxItem { Tag: string album })
             next = old with { Album = album };
         else if (box == FitCombo) next = old with { Fit = EnumValue(FitCombo, old.Fit) };
+        else if (box == ToneCombo) next = old with { ToneOverride = (ToneCombo.SelectedItem as ComboBoxItem)?.Tag as WallTone? };
         else if (box == LightWallCombo) next = old with { LightWall = WallValue(LightWallCombo) };
         else if (box == DarkWallCombo) next = old with { DarkWall = WallValue(DarkWallCombo) };
         else if (box == FinishCombo) next = old with { Finish = EnumValue(FinishCombo, old.Finish) };

@@ -8,6 +8,7 @@ public sealed record DisplayTarget(string Id, string Name, int Width, int Height
 /// Stateful wallpaper pipeline used by both the tray panel and the main window.
 public sealed class WallpaperController
 {
+    internal WallTone Tone => Settings.ToneOverride ?? (WindowsIntegration.IsLightTheme() ? WallTone.Light : WallTone.Dark);
     public AppSettings Settings { get; private set; } = SettingsStore.Load();
     public IReadOnlyList<Artwork> Artworks { get; private set; } = [];
     public HashSet<string> UserQids { get; private set; } = [];
@@ -201,7 +202,7 @@ public sealed class WallpaperController
         var largestOutput = targets.Select(d => Math.Max(d.Width, d.Height)).DefaultIfEmpty(2048).Max();
         using var bitmap = await ImageStore.BitmapAsync(art, maxPixel: largestOutput);
         var pick = Curator.Recommend(art);
-        var tone = WindowsIntegration.IsLightTheme() ? WallTone.Light : WallTone.Dark;
+        var tone = Tone;
         var fixedWall = tone == WallTone.Light ? Settings.LightWall : Settings.DarkWall;
         var finish = fixedWall != null && Settings.Finish == WallFinish.Recommended ? WallFinish.Original : Settings.Finish;
         var scene = Curator.Edition(art, tone);

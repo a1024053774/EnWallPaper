@@ -26,7 +26,8 @@ public sealed partial class BrowsePage : Page
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        _controller = (WallpaperController)e.Parameter;
+        var focus = e.Parameter as HistoryEntry;
+        _controller = focus == null ? (WallpaperController)e.Parameter : ((App)Application.Current).Main!.Controller;
         _controller.ArtworksChanged += ControllerArtworksChanged;
         AlbumBox.Header = L10n.T("album");
         AlbumBox.Items.Clear();
@@ -51,6 +52,18 @@ public sealed partial class BrowsePage : Page
         FillFilters();
         _ready = true;
         ApplyFilters();
+        if (focus != null && _visible.FirstOrDefault(i => i.Art.Id == focus.Art.Id) is { } row)
+        {
+            ItemsList.SelectedItem = row;
+            ItemsList.ScrollIntoView(row);
+        }
+        else if (focus != null)
+        {
+            _visible.Insert(0, new ArtworkItem(focus.Art));
+            ItemsList.ItemsSource = null;
+            ItemsList.ItemsSource = _visible;
+            ItemsList.SelectedIndex = 0;
+        }
         LoadStatus.Text = L10n.F("worksCount", _all.Count);
     }
 
@@ -164,7 +177,7 @@ public sealed partial class BrowsePage : Page
             return haystack.Contains(normalizedQuery);
         }
         _visible.Clear();
-        _visible.AddRange(_all.Where(Match).Take(300).Select(a => new ArtworkItem(a)));
+        _visible.AddRange(_all.Where(Match).Select(a => new ArtworkItem(a)));
         ItemsList.ItemsSource = null;
         ItemsList.ItemsSource = _visible;
         if (_visible.Count > 0) ItemsList.SelectedIndex = 0;
@@ -177,7 +190,19 @@ public sealed partial class BrowsePage : Page
 
     private void Show(ArtworkItem? item)
     {
-        HeroImage.Source = item?.Thumb;
+        HeroImage.DataContext = item;
+        var page = item?.Art.PageUrl;
+        SourceLink.Visibility = page?.Scheme is "https" or "http" ? Visibility.Visible : Visibility.Collapsed;
+        if (SourceLink.Visibility == Visibility.Visible) SourceLink.NavigateUri = page;
+        SourceLink.Content = L10n.T("openSource");
+        Suggestion.Text = "";
+        if (item != null && _controller != null)
+        {
+            var pick = Curator.Recommend(item.Art, _controller.Tone);
+            var scene = Curator.Edition(item.Art, _controller.Tone);
+            Suggestion.Text = L10n.T("recommended") + "  ·  " + L10n.Style(scene?.Style ?? pick.Style)
+                + "  ·  " + L10n.Lighting(scene?.Lighting ?? pick.Lighting);
+        }
         HeroTitle.Text = item?.Title ?? (L10n.T("noResult"));
         HeroMeta.Text = item?.Meta ?? "";
         HeroSummary.Text = item?.Summary ?? "";

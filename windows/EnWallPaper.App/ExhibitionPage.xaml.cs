@@ -137,7 +137,7 @@ public sealed partial class ExhibitionPage : Page
         return Math.Max(520, height);
     }
 
-    private static List<ExhibitPiece> BuildPieces(IReadOnlyList<Artwork> works, double height)
+    private List<ExhibitPiece> BuildPieces(IReadOnlyList<Artwork> works, double height)
     {
         var rooms = BuildRooms(works);
         var pieces = new List<ExhibitPiece>();
@@ -248,14 +248,14 @@ public sealed partial class ExhibitionPage : Page
 
     private sealed record Room(string Title, string Subtitle, GalleryStyle Style, List<Artwork> Works);
 
-    private static List<Room> BuildRooms(IReadOnlyList<Artwork> works)
+    private List<Room> BuildRooms(IReadOnlyList<Artwork> works)
     {
         if (works.Count > 0 && LocalSection.For(works[0]) is { } section)
             return [new Room(section.Title, L10n.F("worksCount", works.Count),
-                WindowsIntegration.IsLightTheme() ? section.Day.Style : section.Night.Style, works.ToList())];
+                _controller!.Tone == WallTone.Light ? section.Day.Style : section.Night.Style, works.ToList())];
         if (works.Count > 0 && SwiftAlbum.For(works[0]) is { } album)
             return [new Room(album.Title, L10n.F("worksCount", works.Count),
-                WindowsIntegration.IsLightTheme() ? album.Day : album.Night, works.ToList())];
+                _controller!.Tone == WallTone.Light ? album.Day : album.Night, works.ToList())];
 
         IEnumerable<(string Title, List<Artwork> Works)> groups;
         if (works.Any(a => a.Source.Group() == SourceGroup.Art && a.Year != null))
@@ -272,7 +272,7 @@ public sealed partial class ExhibitionPage : Page
 
         return groups.Select(g =>
         {
-            var style = g.Works.Count == 0 ? GalleryStyle.Floater : g.Works.Select(a => Curator.Recommend(a).Style).GroupBy(s => s).OrderByDescending(x => x.Count()).First().Key;
+            var style = g.Works.Count == 0 ? GalleryStyle.Floater : g.Works.Select(a => Curator.Recommend(a, _controller!.Tone).Style).GroupBy(s => s).OrderByDescending(x => x.Count()).First().Key;
             return new Room(g.Title, L10n.F("worksCount", g.Works.Count), style, g.Works);
         }).ToList();
     }

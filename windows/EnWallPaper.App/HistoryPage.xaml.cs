@@ -24,6 +24,7 @@ public sealed partial class HistoryPage : Page
         SourceBox.Items.Clear();
         SearchBox.PlaceholderText = L10n.T("searchHistory");
         SourceBox.Header = L10n.T("sources");
+        BrowseButton.Content = L10n.T("browse");
         ApplyButton.Content = L10n.T("setWallpaper");
         SourceBox.Items.Add(L10n.T("all"));
         foreach (var s in _controller.History.Select(h => Section(h.Art)).Distinct().Order()) SourceBox.Items.Add(s);
@@ -116,6 +117,18 @@ public sealed partial class HistoryPage : Page
         }
         StickyHeaderText.Text = current;
         StickyHeader.Visibility = _groupShapes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private async void BrowseClicked(object sender, RoutedEventArgs e)
+    {
+        if (HistoryList.SelectedItem is not Row row || _controller == null) return;
+        var art = row.Entry.Art;
+        var album = LocalSection.For(art)?.Id ?? SwiftAlbum.For(art)?.Id;
+        await _controller.ChangeSettingsAsync(_controller.Settings with
+        {
+            Source = album == null ? art.Source : SourceID.Local, Album = album
+        }, reloadSource: true);
+        (Application.Current as App)?.Main?.Navigate("browse", row.Entry);
     }
 
     private async void ApplyClicked(object sender, RoutedEventArgs e) => await ApplySelected();

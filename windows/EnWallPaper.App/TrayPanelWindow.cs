@@ -193,7 +193,7 @@ public sealed class TrayPanelWindow : Window
     {
         var box = new ComboBox { Header = label, HorizontalAlignment = HorizontalAlignment.Stretch };
         if (selected == null) box.PlaceholderText = L10n.T("unavailableSection");
-        foreach (var value in values) box.Items.Add(new ComboBoxItem { Content = value is SourceID id ? L10n.Source(id) : value.ToString(), Tag = value });
+        foreach (var value in values) box.Items.Add(new ComboBoxItem { Content = value switch { SourceID id => L10n.Source(id), Lighting lamp => L10n.Lighting(lamp), FitMode fit => L10n.Fit(fit), _ => value.ToString() }, Tag = value });
         box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, selected));
         box.SelectionChanged += async (_, _) =>
         {
@@ -206,7 +206,7 @@ public sealed class TrayPanelWindow : Window
     {
         var box = new ComboBox { Header = label, HorizontalAlignment = HorizontalAlignment.Stretch };
         box.Items.Add(new ComboBoxItem { Content = L10n.T("style.curated"), Tag = null });
-        foreach (var value in Enum.GetValues<GalleryStyle>()) box.Items.Add(new ComboBoxItem { Content = value.ToString(), Tag = value });
+        foreach (var value in GalleryStyles.Styles(light ? WallTone.Light : WallTone.Dark)) box.Items.Add(new ComboBoxItem { Content = L10n.Style(value), Tag = value });
         var current = light ? _controller.Settings.LightWall : _controller.Settings.DarkWall;
         box.SelectedItem = current is { } selectedWall
             ? box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, selectedWall))

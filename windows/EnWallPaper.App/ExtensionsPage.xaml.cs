@@ -19,7 +19,11 @@ public sealed partial class ExtensionsPage : Page
         Studio.Text = L10n.T("studio");
         StudioIntro.Text = L10n.T("studioIntro");
         StudioGuide.Text = L10n.T("studioGuide");
-        CopyPrompt.Content = L10n.T("copyStudio");
+        Examples.Header = L10n.T("promptTitle");
+        Prompts.Items.Clear();
+        foreach (var (title, key) in new[] { ("snowTitle", "snowPrompt"), ("coastTitle", "studioPrompt"), ("editTitle", "editPrompt") })
+            Prompts.Items.Add(new ComboBoxItem { Content = L10n.T(title), Tag = key });
+        Prompts.SelectedIndex = 0;
         FolderButton.Content = L10n.T("openStudio");
         SkillLink.Content = L10n.T("studioDocs");
         SectionsList.Children.Clear();
@@ -40,10 +44,17 @@ public sealed partial class ExtensionsPage : Page
         RefreshAlbums();
     }
 
+    private void ChoosePrompt(object sender, SelectionChangedEventArgs e)
+    {
+        if (Prompts.SelectedItem is not ComboBoxItem { Tag: string key }) return;
+        PromptText.Text = L10n.T(key);
+        CopyPrompt.Content = L10n.T("copyStudio");
+    }
+
     private void CopyInstructions(object sender, RoutedEventArgs e)
     {
         var data = new Windows.ApplicationModel.DataTransfer.DataPackage();
-        data.SetText(L10n.T("studioPrompt") + "\n" + SkillLink.NavigateUri + "\n" + LocalSection.Root);
+        data.SetText(PromptText.Text + "\n" + L10n.T("promptTail") + "\n" + SkillLink.NavigateUri + "\n" + LocalSection.Root);
         Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);
         CopyPrompt.Content = L10n.T("copiedStudio");
     }
@@ -100,6 +111,7 @@ public sealed partial class ExtensionsPage : Page
         {
             await AlbumPack.DownloadAsync();
             RefreshAlbums();
+            (Application.Current as App)?.Main?.RefreshSections();
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or SourceException or HttpRequestException
             or OperationCanceledException or UnauthorizedAccessException or System.Text.Json.JsonException)
