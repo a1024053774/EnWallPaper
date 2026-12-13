@@ -57,6 +57,8 @@ public sealed record AppSettings
     [System.Text.Json.Serialization.JsonInclude]
     internal Dictionary<string, string> AlbumFolders { get; init; } = new();
     public FitMode Fit { get; init; } = FitMode.Matte;
+    [System.Text.Json.Serialization.JsonInclude]
+    internal WallTone? ToneOverride { get; init; }
     public GalleryStyle? LightWall { get; init; }
     public GalleryStyle? DarkWall { get; init; }
     [System.Text.Json.Serialization.JsonInclude]
