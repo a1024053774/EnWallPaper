@@ -57,6 +57,11 @@ public sealed partial class MainWindow : Window
         return button;
     }
 
+    internal void TraySourceChanged()
+    {
+        if (_tab is "browse" or "exhibition" or "settings") Navigate(_tab);
+    }
+
     internal void BrowseAlbums() => Navigate("browse");
 
     private void UpdateDateLine()
