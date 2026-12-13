@@ -194,7 +194,7 @@ public sealed partial class ExhibitionPage : Page
             var nearest = visible.Where(v => v.Piece.Art != null)
                 .Select(v => (Id: v.Piece.Art!.Id, Delta: v.Element.TransformToVisual(viewer)
                     .TransformPoint(new Windows.Foundation.Point(v.Element.ActualWidth / 2, 0)).X - viewer.ViewportWidth / 2))
-                .MinBy(v => Math.Abs(v.Delta));
+                .OrderBy(v => Math.Abs(v.Delta)).FirstOrDefault();
             (anchor, displacement) = nearest;
         }
         var height = PieceHeight();
