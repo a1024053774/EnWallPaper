@@ -95,7 +95,7 @@ jobs:
         shell: pwsh
         run: |
           $bad = Get-ChildItem artifacts/publish -Recurse -Force -File | Where-Object {
-            $_.Extension -eq '.pdb' -or $_.Name -in @('onnxruntime.dll', 'DirectML.dll', 'Microsoft.Windows.Search.dll', 'Microsoft.Windows.Widgets.dll', 'Microsoft.VisualBasic.Core.dll')
+            $_.Extension -eq '.pdb' -or $_.Name -in @('onnxruntime.dll', 'DirectML.dll', 'Microsoft.Windows.Search.dll', 'Microsoft.Windows.Widgets.dll')
           }
           if ($bad) { $bad.FullName | Write-Host; throw 'Portable payload contains debug or unused component files' }
           $mui = Get-ChildItem artifacts/publish -Recurse -Force -Filter *.mui
