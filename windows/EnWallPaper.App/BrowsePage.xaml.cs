@@ -51,6 +51,8 @@ public sealed partial class BrowsePage : Page
         }
         _historyArt = focus?.Art;
         RefreshRows(_historyArt?.Id);
+        if (_historyArt?.Source is SourceID.Masterpieces or SourceID.Local || _controller.Settings.Album != null)
+            _historyArt = null;
         LoadStatus.Text = L10n.F("worksCount", _all.Count);
     }
 
