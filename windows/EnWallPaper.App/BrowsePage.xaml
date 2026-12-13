@@ -28,10 +28,13 @@
             <ComboBox x:Name="CenturyBox" Grid.Column="4" Header="世纪" SelectionChanged="FiltersChanged" />
             <ComboBox x:Name="CountryBox" Grid.Column="5" Header="国家" SelectionChanged="FiltersChanged" />
             <ToggleButton Grid.Column="6" x:Name="UserOnlyButton" Content="自加" Click="UserOnlyClicked" VerticalAlignment="Bottom" Visibility="Collapsed" />
-            <Button Grid.Column="7" x:Name="ApplyButton" Content="设为壁纸" Click="ApplyClicked" VerticalAlignment="Bottom" />
+            <StackPanel Grid.Column="7" Orientation="Horizontal" VerticalAlignment="Bottom" Spacing="6">
+                <ToggleButton x:Name="MapToggle" Visibility="Collapsed" Click="ToggleMap" />
+                <Button x:Name="ApplyButton" Content="设为壁纸" Click="ApplyClicked" />
+            </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1" ColumnSpacing="18">
+        <Grid x:Name="Article" Grid.Row="1" ColumnSpacing="18">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2*" />
                 <ColumnDefinition Width="1*" />
@@ -70,5 +73,22 @@
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
+        <Grid Grid.Row="1" Grid.RowSpan="2" x:Name="Atlas" ColumnSpacing="16" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="260" />
+            </Grid.ColumnDefinitions>
+            <Viewbox>
+                <Canvas x:Name="MapSheet" Width="890" Height="500" />
+            </Viewbox>
+            <ScrollViewer Grid.Column="1">
+                <StackPanel Spacing="10">
+                    <TextBlock x:Name="MapHint" TextWrapping="Wrap" FontFamily="Georgia, SimSun" FontSize="17" />
+                    <ComboBox x:Name="MapCountries" HorizontalAlignment="Stretch" SelectionChanged="PickCountry" />
+                    <TextBlock x:Name="PainterCount" />
+                    <StackPanel x:Name="Painters" Spacing="5" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
     </Grid>
 </Page>

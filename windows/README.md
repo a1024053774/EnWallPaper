@@ -36,11 +36,12 @@ Windows cannot replace a running self-contained executable in place, so there is
 
 The keyless feed is GitHub Releases. A Windows update release must be a stable (non-draft, non-prerelease) release with an asset named exactly `EnWallPaper-windows-x64.zip`, and the app version in `EnWallPaper.App.csproj` must be increased for that release. The supported publishing path is to push a tag such as `windows-v0.2.3`; the Windows workflow builds the zip and creates the stable release with the correctly named asset. The numeric version is compared. Because macOS releases share this repository, the checker scans recent releases for the Windows asset instead of assuming the newest release is for Windows.
 
+Use the masthead to switch sections. In Extensions → Section studio, expand AI prompt examples and copy one with the Skill URL and local folder. In Browse, Map filters works by country or painter. Opening National Geographic starts a batch of up to 40 archive pages. Pause or resume in Settings. The offline pack includes collected thumbnails.
+
 ### Known limitations in this port
 
 - Labels are not machine-translated offline. Works that already have Chinese metadata show it; other labels remain in the source language.
-- The macOS map view is not present.
-- National Geographic archive collection is not present.
+- The offline atlas uses a European inset and cross-region links. It does not use MapKit.
 - There is no signed installer, code signature or Store package yet; use the portable x64 zip.
 - Very high-resolution scans are limited by decoder memory and the same 300-megapixel guard used by the catalog loader.
 
@@ -83,7 +84,6 @@ Windows 不能原地替换正在运行的自包含程序，所以没有真正的
 ### 当前 Windows 版的已知限制
 
 - 展签不做系统离线机器翻译；目录自带中文元数据的作品会显示中文，其余展签保留原文。
-- 没有 macOS 版的地图视图。
-- 没有国家地理往期收集。
+- 离线地图使用欧洲示意图和跨区索引，不提供 MapKit 的连续缩放。
 - 还没有签名安装包、代码签名或商店包；请使用 portable x64 zip。
 - 超大扫描件受解码内存和目录加载器 300 百万像素上限限制。
