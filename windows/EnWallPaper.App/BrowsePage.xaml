@@ -30,7 +30,7 @@
                     </StackPanel>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Spacing="14">
-                    <Button x:Name="PageModeButton" Style="{StaticResource QuietButtonStyle}" />
+                    <Button x:Name="PageModeButton" Style="{StaticResource QuietButtonStyle}" Click="PageModeClicked" />
                     <Button x:Name="GalleryModeButton" Style="{StaticResource QuietButtonStyle}" Click="GalleryModeClicked" />
                     <ToggleButton x:Name="MapToggle" Visibility="Collapsed" Click="ToggleMap" MinWidth="0" MinHeight="0" Padding="0,2" Background="Transparent" BorderThickness="0" FontFamily="Georgia, SimSun" FontSize="13" Foreground="{ThemeResource MutedInkBrush}" />
                     <Button x:Name="RefreshButton" Style="{StaticResource QuietButtonStyle}" Click="RefreshClicked" />
@@ -84,15 +84,46 @@
                         <TextBlock x:Name="HeroMeta" FontFamily="Georgia, SimSun" FontSize="13" FontStyle="Italic" Foreground="{ThemeResource MutedInkBrush}" TextWrapping="Wrap" />
                         <Rectangle Fill="{ThemeResource InkBrush}" Height="0.7" Margin="0,2" />
                         <Border x:Name="CuratorBox" BorderThickness="0.8" BorderBrush="{ThemeResource InkBrush}" Padding="10,7">
-                            <StackPanel>
-                                <TextBlock x:Name="CuratorKicker" Style="{StaticResource KickerTextStyle}" FontSize="8.5" />
-                                <TextBlock x:Name="Suggestion" FontFamily="Georgia, SimSun" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource InkBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="64" Height="36" BorderThickness="1" BorderBrush="{ThemeResource HairlineBrush}" VerticalAlignment="Top">
+                                    <Image x:Name="CuratorSwatch" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock x:Name="CuratorKicker" Style="{StaticResource KickerTextStyle}" FontSize="8.5" />
+                                    <TextBlock x:Name="Suggestion" FontFamily="Georgia, SimSun" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource InkBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
                         </Border>
-                        <TextBlock x:Name="HeroSummary" Style="{StaticResource SerifBodyTextStyle}" LineHeight="20" />
+                        <Grid x:Name="SummaryGrid" ColumnSpacing="14" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="1" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="HeroSummary" Style="{StaticResource SerifBodyTextStyle}" LineHeight="20" />
+                            <Rectangle x:Name="SummaryDivider" Grid.Column="1" Fill="{ThemeResource HairlineBrush}" Visibility="Collapsed" />
+                            <TextBlock x:Name="HeroSummaryRight" Grid.Column="2" Style="{StaticResource SerifBodyTextStyle}" LineHeight="20" Visibility="Collapsed" />
+                        </Grid>
                         <StackPanel x:Name="FactPanel" Spacing="6" Visibility="Collapsed">
                             <TextBlock x:Name="FactTitle" Style="{StaticResource KickerTextStyle}" FontSize="9.5" />
-                            <TextBlock x:Name="FactText" FontFamily="Georgia, SimSun" FontSize="12.5" LineHeight="19" Foreground="{ThemeResource InkBrush}" TextWrapping="Wrap" />
+                            <ItemsControl x:Name="FactList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,5">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="64" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Key}" FontFamily="Georgia, SimSun" FontSize="12" Foreground="{ThemeResource MutedInkBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="Georgia, SimSun" FontSize="12.5" Foreground="{ThemeResource InkBrush}" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                         <TextBlock x:Name="CreditText" Style="{StaticResource KickerTextStyle}" FontSize="9" />
                         <TextBlock x:Name="LoadStatus" Style="{StaticResource NoteTextStyle}" />
