@@ -357,6 +357,7 @@ public sealed partial class BrowsePage : Page
         if (SourceLink.Visibility == Visibility.Visible) SourceLink.NavigateUri = page;
         SourceLink.Content = L10n.T("openSource");
         Suggestion.Text = "";
+        CuratorBox.Visibility = item == null ? Visibility.Collapsed : Visibility.Visible;
         if (item != null && _controller != null)
         {
             var pick = Curator.Recommend(item.Art, _controller.Tone);
