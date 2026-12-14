@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Navigation;
+using Windows.System;
 
 namespace EnWallPaper.App;
 
@@ -11,6 +12,7 @@ public sealed partial class HistoryPage : Page
 {
     private WallpaperController? _controller;
     private List<(string Name, int Count)> _groupShapes = [];
+    private int _clickVersion;
 
     public HistoryPage()
     {
@@ -137,7 +139,10 @@ public sealed partial class HistoryPage : Page
 
     private async void HistoryItemClicked(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is Row row) await BrowseRow(row);
+        if (e.ClickedItem is not Row row) return;
+        var version = ++_clickVersion;
+        await Task.Delay(300);
+        if (version == _clickVersion) await BrowseRow(row);
     }
 
     private async Task BrowseRow(Row row)
@@ -160,7 +165,26 @@ public sealed partial class HistoryPage : Page
     }
 
     private async void ApplyClicked(object sender, RoutedEventArgs e) => await ApplySelected();
-    private async void ItemDoubleTapped(object sender, DoubleTappedRoutedEventArgs e) => await ApplySelected();
+
+    private async void ItemDoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        _clickVersion++;
+        await ApplySelected();
+    }
+
+    private async void HistoryKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != VirtualKey.Delete || HistoryList.SelectedItem is not Row row || _controller == null) return;
+        e.Handled = true;
+        await DeleteRow(row);
+    }
+
+    private async Task DeleteRow(Row row)
+    {
+        if (_controller == null) return;
+        await _controller.DeleteHistoryAsync(row.Entry);
+        ApplyFilters();
+    }
 
     private async Task ApplySelected()
     {
@@ -183,7 +207,7 @@ public sealed partial class HistoryPage : Page
         }
         menu.Items.Add(new MenuFlyoutSeparator());
         var delete = new MenuFlyoutItem { Text = L10n.T("delete") };
-        delete.Click += async (_, _) => { await _controller.DeleteHistoryAsync(row.Entry); ApplyFilters(); };
+        delete.Click += async (_, _) => await DeleteRow(row);
         menu.Items.Add(delete);
         menu.ShowAt(element, e.GetPosition(element));
         e.Handled = true;
@@ -191,10 +215,6 @@ public sealed partial class HistoryPage : Page
 
     private async void DeleteClicked(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: Row row } && _controller != null)
-        {
-            await _controller.DeleteHistoryAsync(row.Entry);
-            ApplyFilters();
-        }
+        if (sender is Button { Tag: Row row } && _controller != null) await DeleteRow(row);
     }
 }

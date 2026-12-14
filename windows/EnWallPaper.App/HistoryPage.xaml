@@ -30,7 +30,7 @@
         </Grid>
         <Rectangle Grid.Row="1" Fill="{ThemeResource InkBrush}" Height="0.7" />
         <Grid Grid.Row="2">
-            <ListView x:Name="HistoryList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="HistoryItemClicked" DoubleTapped="ItemDoubleTapped" Loaded="HistoryLoaded" Padding="0,0,0,28">
+            <ListView x:Name="HistoryList" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="HistoryItemClicked" DoubleTapped="ItemDoubleTapped" KeyDown="HistoryKeyDown" Loaded="HistoryLoaded" Padding="0,0,0,28">
                 <ListView.ItemsPanel>
                     <ItemsPanelTemplate>
                         <ItemsWrapGrid Orientation="Horizontal" />
