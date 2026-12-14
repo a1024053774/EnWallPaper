@@ -271,7 +271,8 @@ public sealed partial class SettingsPage : Page
             return;
         }
         var prefix = item.Tag is Lighting ? "light" : "wall";
-        var name = item.Tag.ToString()!.ToLowerInvariant();
+        var enumName = item.Tag.ToString()!;
+        var name = string.Concat(enumName.Select((c, i) => i == 0 ? char.ToLowerInvariant(c) : c));
         var path = Path.Combine(AppContext.BaseDirectory, "Assets", "Previews", $"{prefix}-{name}.jpg");
         if (File.Exists(path)) StylePreview.Source = new BitmapImage(new Uri(path));
     }

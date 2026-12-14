@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:EnWallPaper.App">
     <ScrollViewer Padding="0" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Width="760" MaxWidth="760" Margin="56,34,0,40" HorizontalAlignment="Left" Spacing="40">
+        <StackPanel MaxWidth="760" Margin="56,34,56,40" HorizontalAlignment="Stretch" Spacing="40">
             <StackPanel>
                 <TextBlock x:Name="DisplayTitle" Style="{StaticResource SectionTitleTextStyle}" />
                 <StackPanel Margin="0,8,0,0" Spacing="2">
