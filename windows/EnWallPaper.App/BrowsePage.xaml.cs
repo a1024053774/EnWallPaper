@@ -30,15 +30,23 @@ public sealed partial class BrowsePage : Page
         var focus = e.Parameter as HistoryEntry;
         _controller = focus == null ? (WallpaperController)e.Parameter : ((App)Application.Current).Main!.Controller;
         _controller.ArtworksChanged += ControllerArtworksChanged;
-        AlbumBox.Header = L10n.T("album");
         AlbumBox.Items.Clear();
         foreach (var album in SwiftAlbum.All)
             AlbumBox.Items.Add(new ComboBoxItem { Content = album.Title, Tag = album.Id });
         SearchBox.PlaceholderText = L10n.T("searchArtistsAndWorks");
-        GenreBox.Header = L10n.T("genre"); MovementBox.Header = L10n.T("movement"); ArtistBox.Header = L10n.T("artist"); CenturyBox.Header = L10n.T("era"); CountryBox.Header = L10n.T("country");
         ApplyButton.Content = L10n.T("setWallpaper");
         UserOnlyButton.Content = L10n.T("userAdded");
         RemoveUserButton.Content = L10n.T("removeUserAdded");
+        EditNoteButton.Content = L10n.T("editInfo");
+        PreviousButton.Content = "← " + L10n.T("previous");
+        NextButton.Content = L10n.T("next") + " →";
+        PageModeButton.Content = L10n.T("pageMode");
+        GalleryModeButton.Content = L10n.T("galleryMode");
+        RefreshButton.Content = L10n.T("refresh");
+        ClearFiltersButton.Content = L10n.T("clear");
+        MoreWorksText.Text = L10n.T("moreWorks").ToUpperInvariant();
+        CuratorKicker.Text = L10n.T("curatorNote").ToUpperInvariant();
+        KeyHint.Text = L10n.T("browseHint");
         LoadStatus.Text = L10n.T("loading") + "…";
         try
         {
@@ -59,7 +67,8 @@ public sealed partial class BrowsePage : Page
         RefreshRows(_historyArt?.Id);
         if (_historyArt?.Source is SourceID.Masterpieces or SourceID.Local || _controller.Settings.Album != null)
             _historyArt = null;
-        LoadStatus.Text = L10n.F("worksCount", _all.Count);
+        LoadStatus.Text = "";
+        UpdateSectionHeader();
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -91,7 +100,8 @@ public sealed partial class BrowsePage : Page
             var selected = (ItemsList.SelectedItem as ArtworkItem)?.Art.Id;
             _all = _controller.Artworks;
             RefreshRows(selected);
-            LoadStatus.Text = L10n.F("worksCount", _all.Count);
+            LoadStatus.Text = "";
+            UpdateSectionHeader();
         });
     }
 
@@ -110,6 +120,64 @@ public sealed partial class BrowsePage : Page
             ItemsList.SelectedItem = row;
             ItemsList.ScrollIntoView(row);
         }
+    }
+
+    private void UpdateSectionHeader()
+    {
+        if (_controller == null) return;
+        var settings = _controller.Settings;
+        var title = settings.Album is { } album
+            ? LocalSection.Catalog.Sections.FirstOrDefault(s => s.Id == album)?.Title
+              ?? SwiftAlbum.All.FirstOrDefault(a => a.Id == album)?.Title
+              ?? L10n.Source(settings.Source)
+            : L10n.Source(settings.Source);
+        SectionTitle.Text = title;
+        CountText.Text = "( " + L10n.F("worksCount", _visible.Count) + " )";
+        SourceNote.Text = settings.Album == null ? L10n.Source(settings.Source) : L10n.T("customSection");
+        KeyHint.Visibility = _visible.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        PageModeButton.BorderThickness = new Thickness(0, 0, 0, 1);
+        PageModeButton.Margin = new Thickness(0);
+        GalleryModeButton.BorderThickness = new Thickness(0);
+        GalleryModeButton.Margin = new Thickness(0, 0, 0, 1);
+    }
+
+    private void GalleryModeClicked(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current is App app) app.Main?.Navigate("exhibition");
+    }
+
+    private async void RefreshClicked(object sender, RoutedEventArgs e)
+    {
+        if (_controller == null) return;
+        LoadStatus.Text = L10n.T("loading") + "…";
+        try
+        {
+            _all = await _controller.EnsureArtworksAsync(refresh: true);
+            RefreshRows((ItemsList.SelectedItem as ArtworkItem)?.Art.Id);
+            LoadStatus.Text = "";
+        }
+        catch (Exception ex)
+        {
+            LoadStatus.Text = L10n.T("sourceFailed") + ex.Message;
+        }
+    }
+
+    private void ClearFiltersClicked(object sender, RoutedEventArgs e)
+    {
+        SearchBox.Text = "";
+        UserOnlyButton.IsChecked = false;
+        GenreBox.SelectedIndex = MovementBox.SelectedIndex = ArtistBox.SelectedIndex = CenturyBox.SelectedIndex = CountryBox.SelectedIndex = 0;
+        ApplyFilters();
+    }
+
+    private void PreviousClicked(object sender, RoutedEventArgs e)
+    {
+        if (ItemsList.SelectedIndex > 0) ItemsList.SelectedIndex--;
+    }
+
+    private void NextClicked(object sender, RoutedEventArgs e)
+    {
+        if (ItemsList.SelectedIndex < _visible.Count - 1) ItemsList.SelectedIndex++;
     }
 
     private void FillFilters()
@@ -203,6 +271,9 @@ public sealed partial class BrowsePage : Page
         ItemsList.ItemsSource = _visible;
         if (_visible.Count > 0) ItemsList.SelectedIndex = 0;
         else Show(null);
+        UpdateSectionHeader();
+        var filtered = query.Length > 0 || UserOnlyButton.IsChecked == true || new[] { GenreBox, MovementBox, ArtistBox, CenturyBox, CountryBox }.Any(b => b.SelectedIndex > 0);
+        ClearFiltersButton.Visibility = filtered ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static string? Century(Artwork a) => a.Year == null ? null : L10n.F("centuryShort", (a.Year.Value - 1) / 100 + 1);
@@ -221,12 +292,31 @@ public sealed partial class BrowsePage : Page
         {
             var pick = Curator.Recommend(item.Art, _controller.Tone);
             var scene = Curator.Edition(item.Art, _controller.Tone);
-            Suggestion.Text = L10n.T("recommended") + "  ·  " + L10n.Style(scene?.Style ?? pick.Style)
-                + "  ·  " + L10n.Lighting(scene?.Lighting ?? pick.Lighting);
+            Suggestion.Text = L10n.Style(scene?.Style ?? pick.Style)
+                + " · " + L10n.Lighting(scene?.Lighting ?? pick.Lighting);
         }
         HeroTitle.Text = item?.Title ?? (L10n.T("noResult"));
         HeroMeta.Text = item?.Meta ?? "";
         HeroSummary.Text = item?.Summary ?? "";
+        HeroKicker.Text = item == null ? "" : string.Join(" · ", new[]
+        {
+            item.Art.Movement,
+            item.Art.Genre == null ? null : L10n.Genre(item.Art.Genre),
+            item.Art.Year == null ? null : L10n.F("centuryLong", (item.Art.Year.Value - 1) / 100 + 1),
+        }.Where(x => !string.IsNullOrWhiteSpace(x))).ToUpperInvariant();
+        HeroCaption.Text = item == null ? "" : L10n.T("figure") + " — " + string.Join(" · ", new[] { item.Title, item.Art.Date, item.Art.Credit }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        FactTitle.Text = L10n.T("factFile").ToUpperInvariant();
+        var facts = item == null ? [] : new[]
+        {
+            (L10n.T("artist"), item.Artist),
+            (L10n.T("year"), item.Art.Date),
+            (L10n.T("movement"), item.Art.Movement),
+            (L10n.T("genre"), item.Art.Genre == null ? null : L10n.Genre(item.Art.Genre)),
+            (L10n.T("collection"), item.Art.Credit),
+        }.Where(x => !string.IsNullOrWhiteSpace(x.Item2)).Select(x => x.Item1 + "    " + x.Item2).ToArray();
+        FactText.Text = string.Join("\n", facts);
+        FactPanel.Visibility = item != null && string.IsNullOrWhiteSpace(item.Summary) && facts.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        CreditText.Text = item?.Art.Credit?.ToUpperInvariant() ?? "";
         EditNoteButton.Visibility = item?.Art.ImageUrl.IsFile == true ? Visibility.Visible : Visibility.Collapsed;
         RemoveUserButton.Visibility = item != null && _controller != null && item.Art.Source == SourceID.Masterpieces && _controller.UserQids.Contains(WallpaperController.QidOf(item.Art)) ? Visibility.Visible : Visibility.Collapsed;
     }

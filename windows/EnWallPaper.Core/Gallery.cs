@@ -264,7 +264,7 @@ public static class GalleryRenderer
 
     private static void DrawMural(SKCanvas canvas, RectD bounds, string muralName, double opacity)
     {
-        var root = muralName.StartsWith("ts-", StringComparison.Ordinal) ? AlbumPack.Root : Path.Combine(AppContext.BaseDirectory, "Resources");
+        var root = muralName.StartsWith("ts-", StringComparison.Ordinal) ? AlbumPack.Root : Path.Combine(AppContext.BaseDirectory, "Assets", "Resources");
         DrawWallpaper(canvas, bounds, Path.Combine(root, "Atmospheres", muralName + ".jpg"), opacity);
     }
 

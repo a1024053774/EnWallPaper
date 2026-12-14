@@ -99,7 +99,9 @@ jobs:
           }
           if ($bad) { $bad.FullName | Write-Host; throw 'Portable payload contains debug or unused component files' }
           $mui = Get-ChildItem artifacts/publish -Recurse -Force -Filter *.mui
-          if ($mui.Count -gt 8) { throw "Portable payload contains $($mui.Count) WinUI language resources" }
+          if ($mui.Count -gt 4) { throw "Portable payload contains $($mui.Count) WinUI language resources" }
+          if ((Test-Path artifacts/publish/en-GB) -or (Test-Path artifacts/publish/zh-TW)) { throw "Portable payload contains unsupported WinUI language folders" }
+          if ((Test-Path artifacts/publish/Resources) -or (Test-Path artifacts/publish/Previews)) { throw "Portable payload leaves app assets at the top level" }
           $files = Get-ChildItem artifacts/publish -Recurse -Force -File
           $dirs = Get-ChildItem artifacts/publish -Recurse -Force -Directory
           if ($files.Count -gt 400 -or $dirs.Count -gt 12) { throw "Portable payload grew to $($files.Count) files in $($dirs.Count) directories" }

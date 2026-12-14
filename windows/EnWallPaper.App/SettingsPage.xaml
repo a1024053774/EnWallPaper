@@ -1,86 +1,172 @@
 <Page
     x:Class="EnWallPaper.App.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <ScrollViewer Padding="24">
-        <StackPanel MaxWidth="840" Spacing="16">
-            <TextBlock x:Name="TitleText" FontFamily="Georgia, SimSun" Text="设置" FontSize="28" FontWeight="SemiBold" />
-            <Border Height="5" BorderThickness="0,2,0,1" BorderBrush="{ThemeResource TextFillColorPrimaryBrush}" />
-            <ComboBox x:Name="TargetCombo" Header="应用到" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-            <TextBlock x:Name="TargetNote" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-            <ComboBox x:Name="SourceCombo" Header="来源" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-            <StackPanel x:Name="AlbumPanel" Visibility="Collapsed" Spacing="8">
-                <ComboBox x:Name="AlbumCombo" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-                <TextBlock x:Name="AlbumPath" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <Button x:Name="AlbumAdd" Click="AddLocalFolderClicked" />
-                    <Button x:Name="AlbumRemove" Click="UnlinkAlbumFolder" />
-                </StackPanel>
-            </StackPanel>
-            <ComboBox x:Name="BingMarketCombo" Header="Bing 地区" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-            <ComboBox x:Name="BingMonthCombo" Header="Bing 月份" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-            <ComboBox x:Name="UiLanguageCombo" Header="界面语言" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-            <ComboBox x:Name="CaptionLanguageCombo" Header="介绍语言" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-            <TextBlock x:Name="CaptionNote" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            <TextBlock x:Name="DisplayTitle" FontFamily="Georgia, SimSun" FontSize="23" FontWeight="SemiBold" />
-            <Border Height="5" BorderThickness="0,2,0,1" BorderBrush="{ThemeResource TextFillColorPrimaryBrush}" />
-            <Grid ColumnSpacing="22">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Spacing="10">
-                    <ComboBox x:Name="ToneCombo" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-                    <ComboBox x:Name="FitCombo" Header="画面" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-                    <ComboBox x:Name="LightWallCombo" Header="浅色展墙" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-                    <ComboBox x:Name="DarkWallCombo" Header="深色展墙" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-                    <ComboBox x:Name="FinishCombo" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-                    <ComboBox x:Name="LightingCombo" Header="打光" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-                    <ComboBox x:Name="CaptionCombo" Header="介绍位置" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-                </StackPanel>
-                <Viewbox Grid.Column="1" VerticalAlignment="Center" StretchDirection="DownOnly">
-                    <Border Width="360" Height="232" HorizontalAlignment="Left" CornerRadius="0" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1">
-                        <Image x:Name="StylePreview" Stretch="UniformToFill" />
-                    </Border>
-                </Viewbox>
-            </Grid>
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:EnWallPaper.App">
+    <ScrollViewer Padding="0" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Width="760" MaxWidth="760" Margin="56,34,0,40" HorizontalAlignment="Left" Spacing="40">
             <StackPanel>
-                <TextBlock x:Name="ScaleText" Text="画作大小" />
-                <Slider x:Name="ScaleSlider" Minimum="0.6" Maximum="1.25" StepFrequency="0.1" ValueChanged="ScaleChanged" PointerPressed="ScalePointerPressed" PointerReleased="ScalePointerReleased" PointerCaptureLost="ScalePointerReleased" />
+                <TextBlock x:Name="DisplayTitle" Style="{StaticResource SectionTitleTextStyle}" />
+                <StackPanel Margin="0,8,0,0" Spacing="2">
+                    <Rectangle Height="2" Fill="{ThemeResource InkBrush}" />
+                    <Rectangle Height="0.7" Fill="{ThemeResource InkBrush}" />
+                </StackPanel>
+                <local:SettingsRow x:Name="TargetRow" TitleKey="applyTo" NoteKey="newWallpapersAutomaticChanges">
+                    <ComboBox x:Name="TargetCombo" Width="220" SelectionChanged="SettingChanged" />
+                </local:SettingsRow>
+                <TextBlock x:Name="TargetNote" Visibility="Collapsed" />
+                <local:SettingsRow TitleKey="schedule">
+                    <ComboBox x:Name="IntervalCombo" Width="220" SelectionChanged="SettingChanged" />
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="fit">
+                    <ComboBox x:Name="FitCombo" Width="220" SelectionChanged="SettingChanged" />
+                </local:SettingsRow>
+                <local:SettingsRow x:Name="ScaleRow" TitleKey="artScale">
+                    <Slider x:Name="ScaleSlider" Width="260" Minimum="0.6" Maximum="1.25" StepFrequency="0.1" ValueChanged="ScaleChanged" PointerPressed="ScalePointerPressed" PointerReleased="ScalePointerReleased" PointerCaptureLost="ScalePointerReleased" />
+                </local:SettingsRow>
+                <TextBlock x:Name="ScaleText" Visibility="Collapsed" />
+                <local:SettingsRow TitleKey="tone">
+                    <ComboBox x:Name="ToneCombo" Width="220" SelectionChanged="SettingChanged" />
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="wall.light">
+                    <StackPanel Width="220" Spacing="10">
+                        <ComboBox x:Name="LightWallCombo" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
+                        <Border Height="142" BorderBrush="{ThemeResource HairlineBrush}" BorderThickness="1">
+                            <Image x:Name="StylePreview" Stretch="UniformToFill" />
+                        </Border>
+                    </StackPanel>
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="wall.dark">
+                    <ComboBox x:Name="DarkWallCombo" Width="220" SelectionChanged="SettingChanged" />
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="finish">
+                    <ComboBox x:Name="FinishCombo" Width="220" SelectionChanged="SettingChanged" />
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="lighting">
+                    <ComboBox x:Name="LightingCombo" Width="220" SelectionChanged="SettingChanged" />
+                </local:SettingsRow>
             </StackPanel>
-            <ComboBox x:Name="IntervalCombo" Header="自动更换" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
-            <ToggleSwitch x:Name="StartupToggle" Header="登录时启动" Toggled="StartupToggled" />
-            <TextBlock x:Name="UpdateTitle" Text="更新" FontWeight="SemiBold" />
-            <ToggleSwitch x:Name="AutoUpdateToggle" Header="自动检查并下载更新" Toggled="AutoUpdateToggled" />
-            <ToggleSwitch x:Name="AutoInstallToggle" Header="准备好后自动重启安装" Toggled="AutoInstallToggled" />
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Button x:Name="CheckUpdateButton" Content="检查更新" Click="CheckUpdateClicked" />
-                <Button x:Name="DownloadUpdateButton" Grid.Column="1" Content="下载更新" Click="DownloadUpdateClicked" Visibility="Collapsed" />
-                <Button x:Name="InstallUpdateButton" Grid.Column="2" Content="重启并安装" Click="InstallUpdateClicked" Visibility="Collapsed" />
-            </Grid>
-            <ProgressBar x:Name="UpdateProgress" Minimum="0" Maximum="100" Visibility="Collapsed" />
-            <TextBlock x:Name="UpdateStatusText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-            <TextBox x:Name="SaveFolderBox" Header="保存位置" TextChanged="SaveFolderChanged" />
-            <Button x:Name="AddFolderButton" Content="添加…" Click="AddLocalFolderClicked" />
-            <TextBlock x:Name="LocalFoldersText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-            <TextBlock x:Name="ArchiveStatus" TextWrapping="Wrap" />
-            <Button x:Name="ArchiveButton" Click="ArchiveClicked" />
-            <TextBlock x:Name="OfflineStatus" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition />
-                    <ColumnDefinition />
-                </Grid.ColumnDefinitions>
-                <Button x:Name="StartOfflineButton" Content="下载离线包" Click="StartOfflineClicked" />
-                <Button x:Name="StopOfflineButton" Grid.Column="1" Content="暂停" Click="StopOfflineClicked" />
-            </Grid>
-            <StackPanel x:Name="CachePanel" Spacing="6" />
-            <Button x:Name="ApplyNowButton" Content="现在换一幅" Click="ApplyClicked" />
+
+            <StackPanel>
+                <TextBlock x:Name="LabelTitle" Style="{StaticResource SectionTitleTextStyle}" />
+                <StackPanel Margin="0,8,0,0" Spacing="2">
+                    <Rectangle Height="2" Fill="{ThemeResource InkBrush}" />
+                    <Rectangle Height="0.7" Fill="{ThemeResource InkBrush}" />
+                </StackPanel>
+                <local:SettingsRow TitleKey="labelPosition">
+                    <ComboBox x:Name="CaptionCombo" Width="220" SelectionChanged="SettingChanged" />
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="labelLanguage">
+                    <StackPanel Width="220" Spacing="6">
+                        <ComboBox x:Name="CaptionLanguageCombo" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
+                        <TextBlock x:Name="CaptionNote" Style="{StaticResource NoteTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </local:SettingsRow>
+            </StackPanel>
+
+            <StackPanel x:Name="SourceSection">
+                <TextBlock x:Name="SourceTitle" Style="{StaticResource SectionTitleTextStyle}" />
+                <StackPanel Margin="0,8,0,0" Spacing="2">
+                    <Rectangle Height="2" Fill="{ThemeResource InkBrush}" />
+                    <Rectangle Height="0.7" Fill="{ThemeResource InkBrush}" />
+                </StackPanel>
+                <local:SettingsRow x:Name="SourceRow" TitleKey="sources" Visibility="Collapsed">
+                    <ComboBox x:Name="SourceCombo" Width="220" SelectionChanged="SettingChanged" />
+                </local:SettingsRow>
+                <local:SettingsRow x:Name="BingMarketRow" TitleKey="bingMarket">
+                    <ComboBox x:Name="BingMarketCombo" Width="220" SelectionChanged="SettingChanged" />
+                </local:SettingsRow>
+                <local:SettingsRow x:Name="BingMonthRow" TitleKey="bingMonth">
+                    <ComboBox x:Name="BingMonthCombo" Width="220" SelectionChanged="SettingChanged" />
+                </local:SettingsRow>
+                <local:SettingsRow x:Name="AlbumRow" TitleKey="album">
+                    <StackPanel x:Name="AlbumPanel" Width="300" Spacing="8" Visibility="Collapsed">
+                        <ComboBox x:Name="AlbumCombo" HorizontalAlignment="Stretch" SelectionChanged="SettingChanged" />
+                        <TextBlock x:Name="AlbumPath" TextWrapping="Wrap" Style="{StaticResource NoteTextStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Button x:Name="AlbumAdd" Style="{StaticResource QuietButtonStyle}" Click="AddLocalFolderClicked" />
+                            <Button x:Name="AlbumRemove" Style="{StaticResource QuietButtonStyle}" Click="UnlinkAlbumFolder" />
+                        </StackPanel>
+                    </StackPanel>
+                </local:SettingsRow>
+            </StackPanel>
+
+            <StackPanel>
+                <TextBlock x:Name="OfflineTitle" Style="{StaticResource SectionTitleTextStyle}" />
+                <StackPanel Margin="0,8,0,0" Spacing="2">
+                    <Rectangle Height="2" Fill="{ThemeResource InkBrush}" />
+                    <Rectangle Height="0.7" Fill="{ThemeResource InkBrush}" />
+                </StackPanel>
+                <local:SettingsRow TitleKey="archiveTitle">
+                    <StackPanel Width="300" Spacing="8">
+                        <TextBlock x:Name="ArchiveStatus" Style="{StaticResource NoteTextStyle}" TextWrapping="Wrap" />
+                        <Button x:Name="ArchiveButton" Style="{StaticResource QuietButtonStyle}" HorizontalAlignment="Left" Click="ArchiveClicked" />
+                    </StackPanel>
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="offlinePackTitle">
+                    <StackPanel Width="300" Spacing="8">
+                        <TextBlock x:Name="OfflineStatus" Style="{StaticResource NoteTextStyle}" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <Button x:Name="StartOfflineButton" Style="{StaticResource QuietButtonStyle}" Click="StartOfflineClicked" />
+                            <Button x:Name="StopOfflineButton" Style="{StaticResource QuietButtonStyle}" Click="StopOfflineClicked" />
+                        </StackPanel>
+                    </StackPanel>
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="cache">
+                    <StackPanel x:Name="CachePanel" Width="330" Spacing="8" />
+                </local:SettingsRow>
+            </StackPanel>
+
+            <StackPanel>
+                <TextBlock x:Name="UpdateTitle" Style="{StaticResource SectionTitleTextStyle}" />
+                <StackPanel Margin="0,8,0,0" Spacing="2">
+                    <Rectangle Height="2" Fill="{ThemeResource InkBrush}" />
+                    <Rectangle Height="0.7" Fill="{ThemeResource InkBrush}" />
+                </StackPanel>
+                <local:SettingsRow TitleKey="automaticUpdates">
+                    <ToggleSwitch x:Name="AutoUpdateToggle" Toggled="AutoUpdateToggled" />
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="automaticInstallUpdates" NoteKey="automaticInstallNote">
+                    <ToggleSwitch x:Name="AutoInstallToggle" Toggled="AutoInstallToggled" />
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="updateStatusTitle">
+                    <StackPanel Width="330" Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <Button x:Name="CheckUpdateButton" Style="{StaticResource QuietButtonStyle}" Click="CheckUpdateClicked" />
+                            <Button x:Name="DownloadUpdateButton" Style="{StaticResource QuietButtonStyle}" Click="DownloadUpdateClicked" Visibility="Collapsed" />
+                            <Button x:Name="InstallUpdateButton" Style="{StaticResource QuietButtonStyle}" Click="InstallUpdateClicked" Visibility="Collapsed" />
+                        </StackPanel>
+                        <ProgressBar x:Name="UpdateProgress" Minimum="0" Maximum="100" Height="2" Visibility="Collapsed" />
+                        <TextBlock x:Name="UpdateStatusText" Style="{StaticResource NoteTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </local:SettingsRow>
+            </StackPanel>
+
+            <StackPanel>
+                <TextBlock x:Name="GeneralTitle" Style="{StaticResource SectionTitleTextStyle}" />
+                <StackPanel Margin="0,8,0,0" Spacing="2">
+                    <Rectangle Height="2" Fill="{ThemeResource InkBrush}" />
+                    <Rectangle Height="0.7" Fill="{ThemeResource InkBrush}" />
+                </StackPanel>
+                <local:SettingsRow TitleKey="uiLanguage">
+                    <ComboBox x:Name="UiLanguageCombo" Width="220" SelectionChanged="SettingChanged" />
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="saveFolder">
+                    <TextBox x:Name="SaveFolderBox" Width="280" FontFamily="Georgia, SimSun" FontSize="12.5" TextChanged="SaveFolderChanged" />
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="localFolders">
+                    <StackPanel Width="330" Spacing="8">
+                        <Button x:Name="AddFolderButton" Style="{StaticResource QuietButtonStyle}" HorizontalAlignment="Left" Click="AddLocalFolderClicked" />
+                        <TextBlock x:Name="LocalFoldersText" Style="{StaticResource NoteTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="launchAtLogin">
+                    <ToggleSwitch x:Name="StartupToggle" Toggled="StartupToggled" />
+                </local:SettingsRow>
+                <local:SettingsRow TitleKey="setWallpaper">
+                    <Button x:Name="ApplyNowButton" Style="{StaticResource QuietButtonStyle}" Click="ApplyClicked" />
+                </local:SettingsRow>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </Page>

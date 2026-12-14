@@ -20,10 +20,12 @@ Select Gallery Matte and a wall finish. Try the ten day and night scenes, extend
 
 1. Download [EnWallPaper 0.2.5 for Windows x64](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.5/EnWallPaper-windows-x64.zip).
 2. Extract it to a dedicated, empty folder you control, for example `%LOCALAPPDATA%\Programs\EnWallPaper`.
-3. Run `EnWallPaper.App.exe`. The app starts in the system tray; use the tray icon for the quick panel, or open the main window for Browse, History, Exhibition, Extensions and Settings.
+3. Run `EnWallPaper.App.exe`. The app starts in the system tray; use the tray icon for the quick panel, or open the main window for Browse, History, Extensions and Settings. Browse can switch between the page and gallery views.
 4. `wallart.exe` is the optional command-line tool for adding, listing and removing user catalog works.
 
 The build is unsigned. SmartScreen or another Windows security prompt may ask for confirmation on first run. The app writes settings and history under `%APPDATA%\EnWallPaper`, and caches under `%LOCALAPPDATA%\EnWallPaper`.
+
+Application-owned images and catalogues are grouped under `Assets` in the portable directory. The remaining `en-us` and `zh-CN` folders are not app data: Windows App SDK requires those native MUI resource folders beside `Microsoft.ui.xaml.dll`, and moving them makes the unpackaged app fail to start. They are limited to the two interface languages the app ships.
 
 
 ### Updates
@@ -67,10 +69,12 @@ Use the masthead to switch sections. In Extensions → Section studio, expand AI
 
 1. 下载 [Windows 0.2.5 x64 便携版](https://github.com/a1024053774/EnWallPaper/releases/download/windows-v0.2.5/EnWallPaper-windows-x64.zip)。
 2. 解压到单独的、可写的空目录，例如 `%LOCALAPPDATA%\Programs\EnWallPaper`。
-3. 运行 `EnWallPaper.App.exe`。应用会进入系统托盘；托盘图标打开快捷面板，主窗口里有浏览、历史、展厅、扩展和设置。
+3. 运行 `EnWallPaper.App.exe`。应用会进入系统托盘；托盘图标打开快捷面板，主窗口里有浏览、历史、扩展和设置。浏览页可切换版面与展厅视图。
 4. `wallart.exe` 是可选命令行工具，用来添加、列出和移除用户目录里的作品。
 
 当前构建没有代码签名，首次运行时 SmartScreen 或 Windows 安全提示可能要求确认。设置和历史写在 `%APPDATA%\EnWallPaper`，缓存写在 `%LOCALAPPDATA%\EnWallPaper`。
+
+应用自己的图片和目录数据统一放在便携目录的 `Assets` 下。剩下的 `en-us`、`zh-CN` 不是应用数据，而是 Windows App SDK 的原生 MUI 语言资源；按 Windows 的加载规则它们必须留在 `Microsoft.ui.xaml.dll` 旁，移走后未打包应用无法启动。现已裁剪到应用实际提供的两种界面语言。
 
 
 ### 更新

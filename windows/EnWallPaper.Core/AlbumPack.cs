@@ -9,7 +9,7 @@ internal static class AlbumPack
     private static readonly Uri Asset = new("https://github.com/a1024053774/EnWallPaper/releases/download/v0.2.2/Taylor-Swift-Gallery.zip");
     private static string Target => Path.Combine(AppPaths.RoamingData, "Extensions", "TaylorSwift");
     // Development builds include the catalogue for local rendering. Portable releases exclude it.
-    private static string Resources => Path.Combine(AppContext.BaseDirectory, "Resources");
+    private static string Resources => Path.Combine(AppContext.BaseDirectory, "Assets", "Resources");
     internal static string Root => File.Exists(Path.Combine(Resources, "albums.json")) ? Resources : Target;
     // Manual extraction can leave partial files. Keep Browse available without overwriting user data.
     private static readonly Lazy<SwiftAlbum[]> Catalogue = new(() =>

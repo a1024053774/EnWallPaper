@@ -21,7 +21,7 @@ public class LocalSectionTests
             void Add(string name, string config)
             {
                 var folder = root.CreateSubdirectory(name).FullName;
-                var source = Path.Combine(AppContext.BaseDirectory, "Resources", "Atmospheres");
+                var source = Path.Combine(AppContext.BaseDirectory, "Assets", "Resources", "Atmospheres");
                 File.Copy(Path.Combine(source, "wave.jpg"), Path.Combine(folder, "01.jpg"));
                 File.Copy(Path.Combine(source, "sunrise.jpg"), Path.Combine(folder, "02.jpg"));
                 File.WriteAllText(Path.Combine(folder, "section.json"), config);

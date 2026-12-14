@@ -109,6 +109,9 @@ public sealed partial class ExhibitionPage : Page
         InitializeComponent();
         PlaqueApplyButton.Content = L10n.T("setWallpaper");
         PlaqueCloseButton.Content = L10n.T("close");
+        PageModeButton.Content = L10n.T("pageMode");
+        GalleryModeButton.Content = L10n.T("galleryMode");
+        GalleryModeButton.BorderThickness = new Thickness(0, 0, 0, 1);
         SizeChanged += ExhibitionSizeChanged;
     }
 
@@ -116,6 +119,13 @@ public sealed partial class ExhibitionPage : Page
     {
         base.OnNavigatedTo(e);
         _controller = (WallpaperController)e.Parameter;
+        var settings = _controller.Settings;
+        SectionTitle.Text = settings.Album is { } album
+            ? LocalSection.Catalog.Sections.FirstOrDefault(s => s.Id == album)?.Title
+              ?? SwiftAlbum.All.FirstOrDefault(a => a.Id == album)?.Title
+              ?? L10n.Source(settings.Source)
+            : L10n.Source(settings.Source);
+        SectionSubtitle.Text = L10n.T("galleryMode");
         try { await _controller.EnsureArtworksAsync(); }
         catch { return; }
 
@@ -151,7 +161,7 @@ public sealed partial class ExhibitionPage : Page
 
     private double PieceHeight()
     {
-        var height = ActualHeight > 100 ? ActualHeight - 16 : 0;
+        var height = ActualHeight > 100 ? ActualHeight - 86 : 0;
         if (height <= 0 && (Application.Current as App)?.Main is { AppWindow: { } appWindow }) height = appWindow.Size.Height - 118;
         return Math.Max(320, height);
     }
@@ -365,6 +375,11 @@ public sealed partial class ExhibitionPage : Page
         var g = (rgb >> 8) & 255;
         var b = rgb & 255;
         return (r * 299 + g * 587 + b * 114) / 1000 < 115;
+    }
+
+    private void PageModeClicked(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current is App app) app.Main?.Navigate("browse");
     }
 
     private void PieceClicked(object sender, ItemClickEventArgs e)
