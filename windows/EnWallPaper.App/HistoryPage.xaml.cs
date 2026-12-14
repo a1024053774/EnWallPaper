@@ -19,6 +19,12 @@ public sealed partial class HistoryPage : Page
         InitializeComponent();
     }
 
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        _clickVersion++;
+        base.OnNavigatedFrom(e);
+    }
+
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
