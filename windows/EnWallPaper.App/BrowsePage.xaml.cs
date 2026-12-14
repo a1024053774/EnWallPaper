@@ -24,7 +24,7 @@ public sealed partial class BrowsePage : Page
     private string? _loadedSourceKey;
     private static BrowseSnapshot? _snapshot;
 
-    private sealed record BrowseSnapshot(string SourceKey, string Query, bool UserOnly, string? Genre, string? Movement, string? Artist, string? Century, string? Country, string? SelectedId, bool MapOpen);
+    private sealed record BrowseSnapshot(string SourceKey, string Query, bool UserOnly, string? Genre, string? Movement, string? Artist, string? Century, string? Country, string? SelectedId, bool MapOpen, string? MapCountry);
 
     public BrowsePage()
     {
@@ -87,7 +87,8 @@ public sealed partial class BrowsePage : Page
         {
             _snapshot = new BrowseSnapshot(_loadedSourceKey ?? SourceKey(_controller), SearchBox.Text, UserOnlyButton.IsChecked == true,
                 SelectedKey(GenreBox), SelectedKey(MovementBox), SelectedKey(ArtistBox), SelectedKey(CenturyBox), SelectedKey(CountryBox),
-                (ItemsList.SelectedItem as ArtworkItem)?.Art.Id, MapToggle.IsChecked == true);
+                (ItemsList.SelectedItem as ArtworkItem)?.Art.Id, MapToggle.IsChecked == true,
+                (MapCountries.SelectedItem as ComboBoxItem)?.Tag as string);
             _controller.ArtworksChanged -= ControllerArtworksChanged;
         }
         _ready = false;
@@ -224,7 +225,12 @@ public sealed partial class BrowsePage : Page
             ItemsList.ScrollIntoView(row);
         }
         MapToggle.IsChecked = state.MapOpen && MapToggle.Visibility == Visibility.Visible;
-        if (MapToggle.IsChecked == true) ShowAtlas();
+        if (MapToggle.IsChecked == true)
+        {
+            ShowAtlas();
+            if (state.MapCountry != null)
+                MapCountries.SelectedItem = MapCountries.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, state.MapCountry));
+        }
     }
 
     private static string? SelectedKey(ComboBox box) =>
