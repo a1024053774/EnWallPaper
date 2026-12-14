@@ -21,9 +21,10 @@ public sealed partial class BrowsePage : Page
     private int _searchIndexVersion;
     private int _filterVersion;
     private bool _suspendFilters;
+    private string? _loadedSourceKey;
     private static BrowseSnapshot? _snapshot;
 
-    private sealed record BrowseSnapshot(string SourceKey, string Query, bool UserOnly, int Genre, int Movement, int Artist, int Century, int Country, string? SelectedId);
+    private sealed record BrowseSnapshot(string SourceKey, string Query, bool UserOnly, string? Genre, string? Movement, string? Artist, string? Century, string? Country, string? SelectedId, bool MapOpen);
 
     public BrowsePage()
     {
@@ -35,6 +36,7 @@ public sealed partial class BrowsePage : Page
         base.OnNavigatedTo(e);
         var focus = e.Parameter as HistoryEntry;
         _controller = focus == null ? (WallpaperController)e.Parameter : ((App)Application.Current).Main!.Controller;
+        _loadedSourceKey = SourceKey(_controller);
         _controller.ArtworksChanged += ControllerArtworksChanged;
         AlbumBox.Items.Clear();
         foreach (var album in SwiftAlbum.All)
@@ -83,9 +85,9 @@ public sealed partial class BrowsePage : Page
     {
         if (_controller != null)
         {
-            _snapshot = new BrowseSnapshot(SourceKey(_controller), SearchBox.Text, UserOnlyButton.IsChecked == true,
-                GenreBox.SelectedIndex, MovementBox.SelectedIndex, ArtistBox.SelectedIndex, CenturyBox.SelectedIndex, CountryBox.SelectedIndex,
-                (ItemsList.SelectedItem as ArtworkItem)?.Art.Id);
+            _snapshot = new BrowseSnapshot(_loadedSourceKey ?? SourceKey(_controller), SearchBox.Text, UserOnlyButton.IsChecked == true,
+                SelectedKey(GenreBox), SelectedKey(MovementBox), SelectedKey(ArtistBox), SelectedKey(CenturyBox), SelectedKey(CountryBox),
+                (ItemsList.SelectedItem as ArtworkItem)?.Art.Id, MapToggle.IsChecked == true);
             _controller.ArtworksChanged -= ControllerArtworksChanged;
         }
         _ready = false;
@@ -98,6 +100,7 @@ public sealed partial class BrowsePage : Page
         if (!_ready || _controller == null || AlbumBox.SelectedItem is not ComboBoxItem { Tag: string album } ||
             _controller.Settings.Album == null || _controller.Settings.Album == album) return;
         await _controller.ChangeSettingsAsync(_controller.Settings with { Album = album }, reloadSource: true);
+        _loadedSourceKey = SourceKey(_controller);
         (Application.Current as App)?.Main?.RefreshSections();
         _historyArt = null;
         SearchBox.Text = "";
@@ -204,16 +207,15 @@ public sealed partial class BrowsePage : Page
 
     private void RestoreBrowseState()
     {
-        if (_controller == null || _snapshot is not { } state || state.SourceKey != SourceKey(_controller)) return;
-        static int Clamp(int index, ComboBox box) => Math.Clamp(index, 0, Math.Max(0, box.Items.Count - 1));
+        if (_controller == null || _snapshot is not { } state || state.SourceKey != (_loadedSourceKey ?? SourceKey(_controller))) return;
         _suspendFilters = true;
         SearchBox.Text = state.Query;
         UserOnlyButton.IsChecked = state.UserOnly;
-        GenreBox.SelectedIndex = Clamp(state.Genre, GenreBox);
-        MovementBox.SelectedIndex = Clamp(state.Movement, MovementBox);
-        ArtistBox.SelectedIndex = Clamp(state.Artist, ArtistBox);
-        CenturyBox.SelectedIndex = Clamp(state.Century, CenturyBox);
-        CountryBox.SelectedIndex = Clamp(state.Country, CountryBox);
+        SelectKey(GenreBox, state.Genre);
+        SelectKey(MovementBox, state.Movement);
+        SelectKey(ArtistBox, state.Artist);
+        SelectKey(CenturyBox, state.Century);
+        SelectKey(CountryBox, state.Country);
         _suspendFilters = false;
         ApplyFilters();
         if (state.SelectedId != null && _visible.FirstOrDefault(i => i.Art.Id == state.SelectedId) is { } row)
@@ -221,23 +223,36 @@ public sealed partial class BrowsePage : Page
             ItemsList.SelectedItem = row;
             ItemsList.ScrollIntoView(row);
         }
+        MapToggle.IsChecked = state.MapOpen && MapToggle.Visibility == Visibility.Visible;
+        if (MapToggle.IsChecked == true) ShowAtlas();
+    }
+
+    private static string? SelectedKey(ComboBox box) =>
+        box.SelectedIndex > 0 && box.SelectedItem is ComboBoxItem { Tag: string key } ? key : null;
+
+    private static void SelectKey(ComboBox box, string? key)
+    {
+        box.SelectedItem = key == null ? null : box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, key));
+        if (box.SelectedItem == null) box.SelectedIndex = 0;
     }
 
     private void FillFilters()
     {
-        static void Fill(ComboBox box, IEnumerable<string?> values, string first)
+        static void Fill(ComboBox box, IEnumerable<(string? Key, string? Label)> values, string first)
         {
-            var previous = box.SelectedIndex > 0 ? box.SelectedItem as string : null;
+            var previous = SelectedKey(box);
             box.Items.Clear();
-            box.Items.Add(first);
-            foreach (var v in values.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct().OrderBy(v => v)) box.Items.Add(v);
-            box.SelectedIndex = previous != null && box.Items.Contains(previous) ? box.Items.IndexOf(previous) : 0;
+            box.Items.Add(new ComboBoxItem { Content = first, Tag = "" });
+            foreach (var value in values.Where(v => !string.IsNullOrWhiteSpace(v.Key) && !string.IsNullOrWhiteSpace(v.Label))
+                         .GroupBy(v => v.Key!).Select(g => g.First()).OrderBy(v => v.Label))
+                box.Items.Add(new ComboBoxItem { Content = value.Label, Tag = value.Key });
+            SelectKey(box, previous);
         }
-        Fill(GenreBox, _all.Select(a => a.Genre == null ? null : L10n.Genre(a.Genre)), L10n.T("allSubjects"));
-        Fill(MovementBox, _all.Select(a => a.Movement), L10n.T("allMovements"));
-        Fill(ArtistBox, _all.Select(ArtistLabel), L10n.T("allPainters"));
-        Fill(CenturyBox, _all.Select(Century), L10n.T("allCenturies"));
-        Fill(CountryBox, _all.SelectMany(Countries.Of).Distinct().Select(id => Countries.Label(id, L10n.Chinese)), L10n.T("map.all"));
+        Fill(GenreBox, _all.Select(a => (a.Genre, a.Genre == null ? null : L10n.Genre(a.Genre))), L10n.T("allSubjects"));
+        Fill(MovementBox, _all.Select(a => (a.Movement, a.Movement)), L10n.T("allMovements"));
+        Fill(ArtistBox, _all.Select(a => (ArtistKey(a), ArtistLabel(a))), L10n.T("allPainters"));
+        Fill(CenturyBox, _all.Select(a => (CenturyKey(a), Century(a))), L10n.T("allCenturies"));
+        Fill(CountryBox, _all.SelectMany(Countries.Of).Distinct().Select(id => ((string?)id, (string?)Countries.Label(id, L10n.Chinese))), L10n.T("map.all"));
         MapToggle.Content = L10n.T("map");
         MapToggle.Visibility = CountryBox.Items.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         if (MapToggle.IsChecked == true)
@@ -292,16 +307,16 @@ public sealed partial class BrowsePage : Page
     private void ApplyFilters()
     {
         if (!_ready || _controller == null) return;
-        string? Selected(ComboBox box) => box.SelectedIndex > 0 ? box.SelectedItem as string : null;
+        string? Selected(ComboBox box) => SelectedKey(box);
         var query = SearchBox.Text.Trim();
         var normalizedQuery = query.Length == 0 ? "" : PainterNames.RemoveDiacritics(query).ToLowerInvariant();
         bool Match(Artwork a)
         {
-            if (Selected(GenreBox) is { } g && (a.Genre == null || L10n.Genre(a.Genre) != g)) return false;
+            if (Selected(GenreBox) is { } g && a.Genre != g) return false;
             if (Selected(MovementBox) is { } m && a.Movement != m) return false;
-            if (Selected(ArtistBox) is { } artist && ArtistLabel(a) != artist) return false;
-            if (Selected(CenturyBox) is { } century && Century(a) != century) return false;
-            if (Selected(CountryBox) is { } country && !Countries.Of(a).Select(id => Countries.Label(id, L10n.Chinese)).Contains(country)) return false;
+            if (Selected(ArtistBox) is { } artist && ArtistKey(a) != artist) return false;
+            if (Selected(CenturyBox) is { } century && CenturyKey(a) != century) return false;
+            if (Selected(CountryBox) is { } country && !Countries.Of(a).Contains(country)) return false;
             if (UserOnlyButton.IsChecked == true && (a.Source != SourceID.Masterpieces || _controller == null || !_controller.UserQids.Contains(WallpaperController.QidOf(a)))) return false;
             if (query.Length == 0) return true;
             var haystack = _searchText != null && _searchText.TryGetValue(a, out var indexed)
@@ -320,7 +335,11 @@ public sealed partial class BrowsePage : Page
         ClearFiltersButton.Visibility = filtered ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private static string? CenturyKey(Artwork a) => a.Year == null ? null : ((a.Year.Value - 1) / 100 + 1).ToString();
+
     private static string? Century(Artwork a) => a.Year == null ? null : L10n.F("centuryShort", (a.Year.Value - 1) / 100 + 1);
+
+    private static string? ArtistKey(Artwork art) => art.Artist ?? art.ArtistZh;
 
     private void SelectionChanged(object sender, SelectionChangedEventArgs e) => Show(ItemsList.SelectedItem as ArtworkItem);
 
