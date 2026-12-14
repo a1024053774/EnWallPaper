@@ -228,8 +228,8 @@ public sealed partial class BrowsePage : Page
         if (MapToggle.IsChecked == true)
         {
             ShowAtlas();
-            if (state.MapCountry != null)
-                MapCountries.SelectedItem = MapCountries.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, state.MapCountry));
+            if (state.MapCountry != null && MapCountries.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, state.MapCountry)) is { } country)
+                MapCountries.SelectedItem = country;
         }
     }
 
