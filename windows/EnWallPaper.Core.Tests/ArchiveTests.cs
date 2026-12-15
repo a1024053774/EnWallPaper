@@ -67,4 +67,29 @@ public class ArchiveTests
         }
         finally { dir.Delete(true); }
     }
+
+    [Fact]
+    public async Task InvalidControlCharactersInChildSitemapMetadataAreIgnored()
+    {
+        var dir = Directory.CreateTempSubdirectory("wall-map-controls-");
+        try
+        {
+            var archive = new NatGeoArchive(Path.Combine(dir.FullName, "archive.json"));
+            const string strip = """
+                window['__natgeo__']={"page":{"content":{"mediaspotlight":[{"src":"https://example.org/sea.jpg?w=300","ttl":"Tides","crdt":"Photograph by Lin","dsc":"A boat in the ocean just before sunrise."}]}}};</script>
+                """;
+            Task<string> Fetch(Uri url, CancellationToken token) => Task.FromResult(url.AbsolutePath switch
+            {
+                "/sitemaps/sitemap.xml" => "<sitemapindex><loc>https://www.nationalgeographic.com/sitemaps/items.1.xml</loc></sitemapindex>",
+                "/sitemaps/items.1.xml" => "<urlset xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\"><url><loc>https://www.nationalgeographic.com/photo-of-the-day/photo/one</loc><image:title>under\u0002stand</image:title></url></urlset>",
+                _ => strip
+            });
+            await archive.CollectAsync(Fetch, TimeSpan.Zero, default);
+            Assert.Equal(1, archive.Read);
+            var photo = Assert.Single(archive.Saved);
+            Assert.Equal("Tides", photo.Title);
+            Assert.True(archive.Complete);
+        }
+        finally { dir.Delete(true); }
+    }
 }

@@ -98,7 +98,7 @@ internal sealed class NatGeoArchive
                 if (!url.StartsWith(Maps, StringComparison.Ordinal)) throw new SourceException("Invalid sitemap");
                 var root = url == Maps + "sitemap.xml";
                 var xml = root ? await read(new Uri(url), token) : await ReadEntry(new Uri(url));
-                var document = xml == null ? null : XDocument.Parse(xml);
+                var document = xml == null ? null : XDocument.Parse(WithoutInvalidXmlControlCharacters(xml));
                 if (document != null && document.Root?.Name.LocalName is not ("urlset" or "sitemapindex"))
                     throw new SourceException("Invalid sitemap");
                 var links = document?.Descendants().Where(e => e.Name.LocalName == "loc")
@@ -125,6 +125,12 @@ internal sealed class NatGeoArchive
             Changed?.Invoke();
             await Task.Delay(pause, token);
         }
+    }
+
+    private static string WithoutInvalidXmlControlCharacters(string xml)
+    {
+        static bool Invalid(char c) => c < 0x20 && c is not '\t' and not '\r' and not '\n';
+        return xml.Any(Invalid) ? new string(xml.Where(c => !Invalid(c)).ToArray()) : xml;
     }
 
     private static IEnumerable<Artwork> Parse(string html, Uri page)
