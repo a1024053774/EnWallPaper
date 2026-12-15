@@ -74,15 +74,16 @@ public sealed partial class BrowsePage
             MapSheet.Children.Add(marker);
         }
         MapCountries.SelectedItem = MapCountries.Items.OfType<ComboBoxItem>().FirstOrDefault(i =>
-            Countries.Label((string)i.Tag, L10n.Chinese) == CountryBox.SelectedItem as string) ?? MapCountries.Items.FirstOrDefault();
+            Equals(i.Tag, SelectedKey(CountryBox))) ?? MapCountries.Items.FirstOrDefault();
     }
 
     private void PickCountry(object sender, SelectionChangedEventArgs e)
     {
         Painters.Children.Clear();
         if (MapCountries.SelectedItem is not ComboBoxItem { Tag: string id }) return;
-        var painters = _all.Where(a => Countries.Of(a).Contains(id)).GroupBy(ArtistLabel)
-            .Where(g => !string.IsNullOrEmpty(g.Key)).OrderByDescending(g => g.Count()).ToArray();
+        var painters = _all.Where(a => Countries.Of(a).Contains(id) && ArtistKey(a) != null).GroupBy(ArtistKey)
+            .Select(g => (Key: g.Key!, Label: ArtistLabel(g.First()), Count: g.Count()))
+            .OrderByDescending(p => p.Count).ToArray();
         PainterCount.Text = painters.Length + " " + L10n.T("map.painters");
         void Entry(string title, string? painter)
         {
@@ -93,9 +94,9 @@ public sealed partial class BrowsePage
                 SearchBox.Text = "";
                 UserOnlyButton.IsChecked = false;
                 GenreBox.SelectedIndex = MovementBox.SelectedIndex = CenturyBox.SelectedIndex = 0;
-                CountryBox.SelectedItem = Countries.Label(id, L10n.Chinese);
+                SelectKey(CountryBox, id);
                 if (painter == null) ArtistBox.SelectedIndex = 0;
-                else ArtistBox.SelectedItem = painter;
+                else SelectKey(ArtistBox, painter);
                 MapToggle.IsChecked = false;
                 ShowAtlas();
                 _ready = true;
@@ -104,7 +105,7 @@ public sealed partial class BrowsePage
             Painters.Children.Add(link);
         }
         Entry(L10n.T("map.seeAll"), null);
-        foreach (var group in painters) Entry(group.Key + "  ·  " + group.Count(), group.Key);
+        foreach (var painter in painters) Entry(painter.Label + "  ·  " + painter.Count, painter.Key);
     }
 
     private static string? ArtistLabel(Artwork art) => L10n.Chinese ? art.ArtistZh ?? art.Artist : art.Artist;

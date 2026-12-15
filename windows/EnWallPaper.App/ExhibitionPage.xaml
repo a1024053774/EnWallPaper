@@ -14,9 +14,9 @@
                     <Rectangle Canvas.Top="{x:Bind WallHeight}" Width="{x:Bind Width}" Height="{x:Bind FloorHeight}" Fill="{x:Bind FloorBrush}" Margin="0,3,0,0"/>
                     <StackPanel Canvas.Left="64" Canvas.Top="{x:Bind SignTop}" Width="242">
                         <TextBlock Text="{x:Bind RoomNumber}" FontSize="11" FontWeight="SemiBold" CharacterSpacing="300" Foreground="{x:Bind InkBrush}"/>
-                        <TextBlock Text="{x:Bind Title}" FontFamily="Georgia" FontSize="40" FontWeight="Bold" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{x:Bind InkBrush}"/>
+                        <TextBlock Text="{x:Bind Title}" FontFamily="Georgia, SimSun" FontSize="40" FontWeight="Bold" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{x:Bind InkBrush}"/>
                         <Rectangle Width="60" Height="2" Fill="{x:Bind InkBrush}" HorizontalAlignment="Left" Margin="0,10"/>
-                        <TextBlock Text="{x:Bind Subtitle}" FontFamily="Georgia" FontStyle="Italic" FontSize="14" Opacity=".75" Foreground="{x:Bind InkBrush}"/>
+                        <TextBlock Text="{x:Bind Subtitle}" FontFamily="Georgia, SimSun" FontStyle="Italic" FontSize="14" Opacity=".75" Foreground="{x:Bind InkBrush}"/>
                         <TextBlock Text="{x:Bind StyleName}" FontSize="9" CharacterSpacing="140" Opacity=".6" Margin="0,10,0,0" Foreground="{x:Bind InkBrush}"/>
                     </StackPanel>
                 </Canvas>
@@ -47,8 +47,8 @@
                     <Border Canvas.Left="{x:Bind LabelLeft, Mode=OneWay}" Canvas.Top="{x:Bind LabelTop, Mode=OneWay}" Width="128" Padding="8" Background="{x:Bind LabelBrush}" CornerRadius="1">
                         <StackPanel>
                             <TextBlock Text="{x:Bind Artist}" FontSize="10.5" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{x:Bind LabelInkBrush}"/>
-                            <TextBlock Text="{x:Bind Title}" FontFamily="Georgia" FontStyle="Italic" FontSize="12" TextWrapping="Wrap" Foreground="{x:Bind LabelInkBrush}"/>
-                            <TextBlock Text="{x:Bind Date}" FontFamily="Georgia" FontSize="10.5" Opacity=".7" TextWrapping="Wrap" Foreground="{x:Bind LabelInkBrush}"/>
+                            <TextBlock Text="{x:Bind Title}" FontFamily="Georgia, SimSun" FontStyle="Italic" FontSize="12" TextWrapping="Wrap" Foreground="{x:Bind LabelInkBrush}"/>
+                            <TextBlock Text="{x:Bind Date}" FontFamily="Georgia, SimSun" FontSize="10.5" Opacity=".7" TextWrapping="Wrap" Foreground="{x:Bind LabelInkBrush}"/>
                         </StackPanel>
                     </Border>
                 </Canvas>
@@ -56,8 +56,28 @@
         </DataTemplate>
         <local:PieceTemplateSelector x:Key="PieceSelector" SignTemplate="{StaticResource SignTemplate}" DoorTemplate="{StaticResource DoorTemplate}" WorkTemplate="{StaticResource WorkTemplate}"/>
     </Page.Resources>
-    <Grid Padding="0,16,0,0">
-        <ListView x:Name="Corridor" ItemsPanel="{StaticResource HorizontalPanel}" ItemTemplateSelector="{StaticResource PieceSelector}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="PieceClicked" DoubleTapped="CorridorDoubleTapped" VerticalAlignment="Stretch" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Visible" ScrollViewer.VerticalScrollMode="Enabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="1" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid Margin="0,14,0,12" ColumnSpacing="18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock x:Name="SectionTitle" Style="{StaticResource PageTitleTextStyle}" />
+                <TextBlock x:Name="SectionSubtitle" Style="{StaticResource NoteTextStyle}" Margin="0,3,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Spacing="14">
+                <Button x:Name="PageModeButton" Style="{StaticResource QuietButtonStyle}" Click="PageModeClicked" />
+                <Button x:Name="GalleryModeButton" Style="{StaticResource QuietButtonStyle}" />
+            </StackPanel>
+        </Grid>
+        <Rectangle Grid.Row="1" Fill="{ThemeResource InkBrush}" Height="0.7" />
+        <ListView Grid.Row="2" x:Name="Corridor" ItemsPanel="{StaticResource HorizontalPanel}" ItemTemplateSelector="{StaticResource PieceSelector}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="PieceClicked" DoubleTapped="CorridorDoubleTapped" VerticalAlignment="Stretch" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Visible" ScrollViewer.VerticalScrollMode="Enabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
             <ListView.ItemContainerStyle>
                 <Style TargetType="ListViewItem">
                     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -69,14 +89,14 @@
                 </Style>
             </ListView.ItemContainerStyle>
         </ListView>
-        <Border x:Name="Plaque" Width="310" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="18" Padding="14" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6" Visibility="Collapsed">
+        <Border Grid.Row="2" x:Name="Plaque" Width="310" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="18" Padding="14" Background="{ThemeResource PaperBrush}" BorderBrush="{ThemeResource InkBrush}" BorderThickness="1" CornerRadius="0" Visibility="Collapsed">
             <StackPanel Spacing="6">
                 <TextBlock x:Name="PlaqueArtist" FontSize="9" CharacterSpacing="140" Opacity=".7"/>
-                <TextBlock x:Name="PlaqueTitle" FontFamily="Georgia" FontSize="17" FontWeight="Bold" TextWrapping="Wrap"/>
-                <TextBlock x:Name="PlaqueSummary" FontFamily="Georgia" FontSize="11.5" TextWrapping="Wrap" MaxLines="3" Opacity=".8"/>
+                <TextBlock x:Name="PlaqueTitle" FontFamily="Georgia, SimSun" FontSize="17" FontWeight="Bold" TextWrapping="Wrap"/>
+                <TextBlock x:Name="PlaqueSummary" FontFamily="Georgia, SimSun" FontSize="11.5" TextWrapping="Wrap" MaxLines="3" Opacity=".8"/>
                 <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,5,0,0">
-                    <Button x:Name="PlaqueApplyButton" Click="PlaqueApplyClick"/>
-                    <Button x:Name="PlaqueCloseButton" Click="PlaqueCloseClick"/>
+                    <Button x:Name="PlaqueApplyButton" Style="{StaticResource InkButtonStyle}" Padding="18,6" Click="PlaqueApplyClick"/>
+                    <Button x:Name="PlaqueCloseButton" Style="{StaticResource QuietButtonStyle}" Click="PlaqueCloseClick"/>
                 </StackPanel>
             </StackPanel>
         </Border>

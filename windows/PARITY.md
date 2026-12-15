@@ -17,7 +17,7 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 来源：Bing 往期任意月份（美国 2010-01 起，其余 2024-04 起） | `Sources/WallCore/Sources.swift` (`Bing.archive`) | 读同一开源索引 `bing.npanuhin.me` | 已完成（Check 验证 en-US 2024-05 拉到 31 张；设置页地区/月份可选） |
 | 来源：维基共享资源每日图片最近 8 天 | `Sources/WallCore/Sources.swift` (`Wikimedia`) | 同一 Commons API；3840px 原图、800px 缩略图、作者和许可展签 | 已完成（Check 联网拉取；真实 UI 端到端上墙验证） |
 | 来源：国家地理最新每日一图与 recent round-ups | `Sources/WallCore/Sources.swift` (`NatGeo`) | 解析公开页面内嵌 `window['__natgeo__']` JSON，最多跟 5 篇汇总；网站失效时标错 | 已完成（Check 联网拉取；真实 UI 端到端上墙验证） |
-| 来源：国家地理往期后台逐页收集 | NatGeoArchive.swift | 每秒最多一页，每批 40 页，最多 400 页或 4000 张。保存进度，支持暂停和续收 | 已接入，待实机交互验证 |
+| 来源：国家地理往期后台逐页收集 | NatGeoArchive.swift | 每秒最多一页，每批 40 页，最多 400 页或 4000 张。保存进度，支持暂停和续收；sitemap 元数据里的 XML 非法控制字符会被移除，不再让第 1 页前失败 | 已完成（实机 UI 验证开始/暂停/续收；状态到 14 页 / 330 张，验证只拉页面元数据，未批量下载图片） |
 | 摄影题材分类（ wildlife / ocean / landscape / sky / culture / places ） | `Sources/WallCore/Sources.swift` (`PhotoKind`) | 同一关键词打分规则 | 已完成 |
 | 艺术题材、流派、年代解析与归一化 | `Sources/WallCore/Sources.swift`、`Curator.swift` (`Genre`、`Movement`、`Era`) | 同一规则和测试用例 | 已完成 |
 | 本地文件夹来源，递归读取图片 | `Sources/WallCore/Sources.swift` (`Local`) | 默认 `%USERPROFILE%\Pictures` / Windows 壁纸目录的可配置文件夹，支持 jpg/jpeg/png/tif/tiff/webp（HEIC 视解码支持另列） | 已完成（真实 UI 验证 Local 来源列出 14 幅；添加文件夹和元数据编辑已实现） |
@@ -35,7 +35,7 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 展签内容：艺术家、斜体标题、年代、说明、版权行 | `Sources/WallCore/Composer.swift`、`Gallery.swift` (`WallLabel`) | SkiaSharp 文本排版；Windows 自带 Georgia/Times New Roman 对应衬线，Microsoft YaHei 对应中文 | 已完成（题名斜体、年份正体、机构大写加字距、行数和间距按 WallLabel；Floater+Monet、Brick+Starry 展签放大对照已生成） |
 | 展签位置四角、底部居中、不显示 | `Sources/WallCore/Model.swift`、`Composer.swift`、`Hanging.swift` | 同一 `CaptionPosition` 规则 | 已完成（xUnit 覆盖全部位置 × 5 种屏幕 × 8 种纵横比矩阵） |
 | 展签不压画；空间不足换边或精简 | `Sources/WallCore/Hanging.swift` | `Hanger` 布局算法原样移植并用参考几何做单元测试 | 已完成 |
-| 墙面深浅 | Themes.swift | 跟随系统或固定浅色、深色。自定义栏目和专辑展厅跟随墙面选择 | 已接入，待实机交互验证 |
+| 墙面深浅 | Themes.swift | 跟随系统或固定浅色、深色。自定义栏目和专辑展厅跟随墙面选择 | 已完成（实机 UI 验证固定浅/深与跟随系统持久化并重画；`1989 (Taylor's Version)` 展厅浅色用 Gallery/day、深色用 Midnight/night） |
 | 浅色/深色可分别固定展墙或“按作品” | `Sources/EnWallPaper/AppModel.swift`、`SettingsView.swift` | 设置页分别有 Light wall / Dark wall；托盘固定二者相同 | 已完成（设置页真实验证；托盘分别控制已实现） |
 | 设置壁纸到每一块显示器 | `Sources/WallCore/Wallpaper.swift` | `IDesktopWallpaper` COM 按 monitor ID 分别设置；渲染文件放 `%LOCALAPPDATA%`，每次应用后保留当前组和最近 4 张 | 已完成（IddCx 双屏实测同时输出 1920×1080 和 1600×1200 两张并分别上墙；20 次连续快速 Next/Random 后 rendered=5 且桌面/历史/托盘一致） |
 | 每块屏幕按物理分辨率和缩放比例渲染 | `Sources/WallCore/Wallpaper.swift` (`NSScreen` frame/backingScaleFactor) | 枚举显示器物理像素、DPI/scale 和工作区，换算逻辑 Canvas 后按 backing scale 渲染 | 已完成（100% 1920×1080 与 150% 1600×1200 双屏截图核对展签位置/大小；自动隐藏、顶部、左侧任务栏截图均已验证） |
@@ -52,13 +52,13 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 历史最多 2000 条 | `Sources/EnWallPaper/AppModel.swift` | `%APPDATA%\EnWallPaper\history.json`，同结构、坏条目逐条跳过 | 已完成（真实 UI 验证写入；坏条目容错已有） |
 | 历史页：今天/昨天/本周/各月分组，组标题吸顶 | `Sources/EnWallPaper/HistoryView.swift` | WinUI 3 History 页分组列表加覆盖式吸顶标题，滚动时按组切换 | 已完成（200+ 条历史真实 UI 滚动验证，`今天` 标题保持吸顶且条目从其下滚过） |
 | 历史搜索（中英文、去重音）和来源筛选；单击打开、双击上墙、右键删除 | `Sources/EnWallPaper/HistoryView.swift`、`AppModel.swift` | WinUI 3 搜索框、来源筛选、双击上墙、行内删除 | 已完成（分组列表、来源筛选、双击上墙、行内/右键删除已实现；右键菜单真实 UI 验证） |
-| 主窗口和扩展 | MainView.swift、ExtensionsView.swift | 卷期、日期、今日上墙、五个导航入口、横排来源、图包和功能插件、三条可复制布展提示词 | 已接入，待实机交互验证 |
+| 主窗口和扩展 | MainView.swift、ExtensionsView.swift | 卷期、日期、今日上墙、五个导航入口、横排来源、图包和功能插件、三条可复制布展提示词 | 已完成（实机 UI 验证卷期/日期/今日上墙、五个入口、图包图片加载、栏目文件夹和三条提示词复制反馈/剪贴板内容） |
 | 主窗口报纸式版面浏览：大图、文章式说明、底部横条 | `Sources/EnWallPaper/BrowseView.swift` | WinUI 3 Browse 页以大图、详情栏和底部横向缩略图条实现同等信息结构 | 已完成（真实 UI 验证浏览/搜索/筛选/上墙；信息结构追平，非逐像素复刻） |
 | 浏览搜索与筛选：题材、流派、世纪、画家、国家 | `Sources/EnWallPaper/BrowseView.swift`、`AppModel.swift` | 搜索及题材/流派/画家/世纪/国家筛选 | 已完成（真实 UI 验证世纪筛选；国家下拉打开无崩溃） |
 | 键盘 ←/→ 翻阅、↩ 设为壁纸，输入框内不触发 | `Sources/EnWallPaper/MainView.swift` | Browse 列表支持 ←/→、Enter | 已完成（列表内真实按键路径已实现；全局快捷键未验证） |
 | 菜单栏面板：当前壁纸、上一张/下一张/随机/保存 | `Sources/EnWallPaper/main.swift` (`MenuPanel`) | 自定义无边框托盘面板；当前作品、顺序上一张/下一张、随机、保存 | 已完成（真实 UI 验证 Next 换桌面、重开面板刷新、Open/Quit） |
-| 菜单栏面板：切换来源、画面、展墙、灯光、自动更换间隔 | `Sources/EnWallPaper/main.swift` | 托盘弹出面板提供相同控制 | 已完成（真实 UI 验证控件显示和选择持久化；逐项功能回归待做） |
-| 菜单栏面板“接下来”4 张，点击直接上墙 | `Sources/EnWallPaper/main.swift` | 托盘面板按当前源顺序显示 4 张缩略图，点击直接上墙 | 已完成（真实 UI 验证 4 张显示；点击缩略图路径未单独验证） |
+| 菜单栏面板：切换来源、画面、展墙、灯光、自动更换间隔 | `Sources/EnWallPaper/main.swift` | 托盘弹出面板提供相同控制 | 已完成（实机 UI 逐项验证来源/画面/浅墙/深墙/灯光/间隔均持久化并触发重画；中文界面 interval 显示本地化文案） |
+| 菜单栏面板“接下来”4 张，点击直接上墙 | `Sources/EnWallPaper/main.swift` | 托盘面板按当前源顺序显示 4 张缩略图，点击直接上墙 | 已完成（实机 UI 验证 4 张显示，点击其中一张后写入历史、更新今日上墙并改变真实桌面） |
 | 主窗口源切换按艺术/摄影/本地分组 | `Sources/EnWallPaper/MainView.swift` (`SectionBar`) | WinUI 3 来源菜单按 `SourceGroup` 分组 | 已完成（设置页来源下拉真实 UI 验证艺术/摄影/本地分组） |
 | 展厅视图：横向展廊，艺术按世纪、摄影按题材分厅 | `Sources/EnWallPaper/ExhibitionView.swift` | WinUI 3 Exhibition 页按世纪/题材分厅，横向滚动展示全部作品，可点击/键盘应用 | 已完成（分厅、横向展廊、门洞、射灯、比例缩放画框/展签、点击/双击上墙、resize 保位和当前作品自动居中；5 件跨展厅偏差 0.5–1.5 px） |
 | 展厅中作品带射灯、画框、展签；单击说明卡、双击上墙 | `Sources/EnWallPaper/ExhibitionView.swift` | 卡片使用策展墙色、缩略图、标题和画家；鼠标/键盘均可上墙 | 已完成（射灯、策展画框/衬卡、展签卡、单击说明卡、双击上墙和自动居中均已真实 UI 验证） |
@@ -66,7 +66,7 @@ macOS 基线：`53ae2c97a57805fb5bbe6be5327955c2f30a1e68`（2026-12-06，`window
 | 展签离线翻译 | Translator.swift | 便携版使用原文和目录中文名。Windows 本机语言模型需要包身份与 systemAIModels 能力，当前不提供 | 部分完成 |
 | 界面语言中文 / English | `Sources/EnWallPaper/L10n.swift` | WinUI 资源字典/代码内双语字符串，设置即时切换 | 已完成（macOS `L10n.swift` 表移植为单语中文/English，界面和展签语言可即时独立切换；真实 UI 中英来回切换验证） |
 | 登录时启动 | `Sources/EnWallPaper/AppModel.swift` (`SMAppService`) | 写/删 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\EnWallPaper` | 部分完成（设置页写入/删除 Run 值已真实验证；真实重启登录不测，主人决定） |
-| 离线包 | Offline.swift | 名画和已收集的国家地理往期共用缩略图队列，可暂停、续下 | 已接入，待实机交互验证 |
+| 离线包 | Offline.swift | 名画和已收集的国家地理往期共用缩略图队列，可暂停、续下 | 已完成（实机 UI 验证 263/2738 开始下载到 322，暂停后 `OfflinePackWanted=false` 持久化；短暂续下到 325 后再次暂停，未批量下载） |
 | 缓存管理：缩略图/原图/来源列表占用显示和单独清理 | `Sources/EnWallPaper/Offline.swift` | `%LOCALAPPDATA%\EnWallPaper\thumbs/originals/lists` 分项统计和清理 | 已完成（四类占用显示/清理；清缩略图会停离线包） |
 | 设置页悬停展墙/灯光时显示预渲染预览 | `Sources/EnWallPaper/SettingsView.swift`、`Resources/Previews/` | 可引用仓库同一预览图（打包引用，不复制到 `windows/`）；后续验证样式后再接 hover 预览 | 已完成（真实 UI 验证 Brick 墙和 Candle 灯预览） |
 | wallcheck：检查所有来源、布局、国家覆盖、样式样张 | `Sources/wallcheck/*.swift` | `EnWallPaper.Check` 控制台：拉来源、渲染样张、跑布局/策展/国家检查 | 已完成（`layout`：2160 cases / 0 failed / 350 compact，`curator`：84 cases / 0 failed；`countries`：22 国、117 画家、without country 0、unknown codes 0；CI 运行） |

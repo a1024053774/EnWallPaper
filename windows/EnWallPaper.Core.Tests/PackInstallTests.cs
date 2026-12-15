@@ -11,7 +11,7 @@ public class PackInstallTests
         var temp = Directory.CreateTempSubdirectory("enwallpaper-pack-");
         try
         {
-            var source = Path.Combine(AppContext.BaseDirectory, "Resources");
+            var source = Path.Combine(AppContext.BaseDirectory, "Assets", "Resources");
             var target = Path.Combine(temp.FullName, "TaylorSwift");
             var zip = Path.Combine(temp.FullName, "gallery.zip");
             using (var pack = ZipFile.Open(zip, ZipArchiveMode.Create))

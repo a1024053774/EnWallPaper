@@ -2,78 +2,206 @@
     x:Class="EnWallPaper.App.BrowsePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid Padding="24" RowSpacing="14">
+    <Grid Padding="0,0,0,0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="1" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="154" />
+            <RowDefinition Height="128" />
         </Grid.RowDefinitions>
-        <Grid Grid.Row="0" ColumnSpacing="10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2*" />
-                <ColumnDefinition Width="0.8*" />
-                <ColumnDefinition Width="0.8*" />
-                <ColumnDefinition Width="0.8*" />
-                <ColumnDefinition Width="0.8*" />
-                <ColumnDefinition Width="0.8*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBox x:Name="SearchBox" Grid.Column="0" PlaceholderText="搜索画家、作品" TextChanged="FiltersChanged" />
-            <ComboBox x:Name="AlbumBox" Grid.Column="1" Grid.ColumnSpan="5" HorizontalAlignment="Stretch"
-                      Visibility="Collapsed" SelectionChanged="AlbumChanged" />
-            <ComboBox x:Name="GenreBox" Grid.Column="1" Header="题材" SelectionChanged="FiltersChanged" />
-            <ComboBox x:Name="MovementBox" Grid.Column="2" Header="流派" SelectionChanged="FiltersChanged" />
-            <ComboBox x:Name="ArtistBox" Grid.Column="3" Header="画家" SelectionChanged="FiltersChanged" />
-            <ComboBox x:Name="CenturyBox" Grid.Column="4" Header="世纪" SelectionChanged="FiltersChanged" />
-            <ComboBox x:Name="CountryBox" Grid.Column="5" Header="国家" SelectionChanged="FiltersChanged" />
-            <ToggleButton Grid.Column="6" x:Name="UserOnlyButton" Content="自加" Click="UserOnlyClicked" VerticalAlignment="Bottom" Visibility="Collapsed" />
-            <StackPanel Grid.Column="7" Orientation="Horizontal" VerticalAlignment="Bottom" Spacing="6">
-                <ToggleButton x:Name="MapToggle" Visibility="Collapsed" Click="ToggleMap" />
-                <Button x:Name="ApplyButton" Content="设为壁纸" Click="ApplyClicked" />
-            </StackPanel>
-        </Grid>
 
-        <Grid x:Name="Article" Grid.Row="1" ColumnSpacing="18">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2*" />
-                <ColumnDefinition Width="1*" />
-            </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Padding="14" BorderThickness="1" BorderBrush="{ThemeResource TextFillColorSecondaryBrush}">
-                <Image x:Name="HeroImage" Source="{Binding Thumb}" Stretch="Uniform" />
-            </Border>
-            <ScrollViewer Grid.Column="1">
-                <StackPanel Spacing="12">
-                    <TextBlock x:Name="HeroTitle" FontFamily="Georgia, SimSun" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock x:Name="HeroMeta" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                    <TextBlock x:Name="HeroSummary" TextWrapping="Wrap" LineHeight="24" />
-                    <Border Height="1" Background="{ThemeResource TextFillColorTertiaryBrush}" />
-                    <TextBlock x:Name="Suggestion" FontFamily="Georgia, SimSun" TextWrapping="Wrap" />
-                    <HyperlinkButton x:Name="SourceLink" Visibility="Collapsed" />
-                    <Button x:Name="EditNoteButton" Content="编辑信息" Click="EditNoteClicked" HorizontalAlignment="Left" Visibility="Collapsed" />
-                    <Button x:Name="RemoveUserButton" Content="移除自加作品" Click="RemoveUserClicked" HorizontalAlignment="Left" Visibility="Collapsed" />
-                    <TextBlock x:Name="LoadStatus" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+        <!-- Section head and index, following the broadsheet browse page. -->
+        <Grid Grid.Row="0" Margin="0,14,0,12" RowSpacing="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid ColumnSpacing="18">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock x:Name="SectionTitle" Style="{StaticResource PageTitleTextStyle}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                        <TextBlock x:Name="CountText" FontFamily="Cambria" FontSize="11" Foreground="{ThemeResource MutedInkBrush}" />
+                        <TextBlock x:Name="SourceNote" Margin="8,0,0,0" Style="{StaticResource NoteTextStyle}" />
+                        <TextBlock x:Name="KeyHint" Margin="12,0,0,0" FontSize="10.5" VerticalAlignment="Center" Foreground="{ThemeResource FaintInkBrush}" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Spacing="14">
+                    <Button x:Name="PageModeButton" Style="{StaticResource QuietButtonStyle}" Click="PageModeClicked" />
+                    <Button x:Name="GalleryModeButton" Style="{StaticResource QuietButtonStyle}" Click="GalleryModeClicked" />
+                    <ToggleButton x:Name="MapToggle" Visibility="Collapsed" Click="ToggleMap" MinWidth="0" MinHeight="0" Padding="0,2" Background="Transparent" BorderThickness="0" FontFamily="Georgia, SimSun" FontSize="13" Foreground="{ThemeResource MutedInkBrush}" />
+                    <Button x:Name="RefreshButton" Style="{StaticResource QuietButtonStyle}" Click="RefreshClicked" />
+                </StackPanel>
+            </Grid>
+            <ScrollViewer Grid.Row="1" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Border BorderThickness="0,0,0,1" BorderBrush="{ThemeResource HairlineBrush}" VerticalAlignment="Center" Padding="0,1">
+                        <TextBox x:Name="SearchBox" Width="128" MinWidth="0" MinHeight="0" Padding="0,1" BorderThickness="0" Background="Transparent" FontFamily="Georgia, SimSun" FontSize="13" FontStyle="Italic" TextChanged="FiltersChanged" />
+                    </Border>
+                    <ComboBox x:Name="AlbumBox" Width="180" MinWidth="0" FontSize="12" Visibility="Collapsed" SelectionChanged="AlbumChanged" />
+                    <ComboBox x:Name="CountryBox" Width="128" MinWidth="0" FontSize="12" SelectionChanged="FiltersChanged" />
+                    <ComboBox x:Name="CenturyBox" Width="108" MinWidth="0" FontSize="12" SelectionChanged="FiltersChanged" />
+                    <ComboBox x:Name="ArtistBox" Width="142" MinWidth="0" FontSize="12" SelectionChanged="FiltersChanged" />
+                    <ComboBox x:Name="MovementBox" Width="126" MinWidth="0" FontSize="12" SelectionChanged="FiltersChanged" />
+                    <ComboBox x:Name="GenreBox" Width="116" MinWidth="0" FontSize="12" SelectionChanged="FiltersChanged" />
+                    <ToggleButton x:Name="UserOnlyButton" Click="UserOnlyClicked" VerticalAlignment="Center" Visibility="Collapsed" MinWidth="0" MinHeight="0" Padding="0,2" Background="Transparent" BorderThickness="0" FontFamily="Georgia, SimSun" FontSize="13" />
+                    <Button x:Name="ClearFiltersButton" Style="{StaticResource QuietButtonStyle}" Click="ClearFiltersClicked" Visibility="Collapsed" />
                 </StackPanel>
             </ScrollViewer>
         </Grid>
+        <Rectangle Grid.Row="1" Fill="{ThemeResource InkBrush}" Height="0.7" />
 
-        <ListView x:Name="ItemsList" Grid.Row="2" SelectionChanged="SelectionChanged" DoubleTapped="ItemDoubleTapped" KeyDown="ItemsKeyDown" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollMode="Disabled">
-            <ListView.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <VirtualizingStackPanel Orientation="Horizontal" />
-                </ItemsPanelTemplate>
-            </ListView.ItemsPanel>
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Width="180" Margin="0,0,12,0">
-                        <Image Source="{Binding Thumb}" Height="95" Stretch="UniformToFill" />
-                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding Artist}" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+        <!-- Lead picture with figure caption, separated from the article by a hairline. -->
+        <Grid x:Name="Article" Grid.Row="2" ColumnSpacing="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1" />
+                <ColumnDefinition Width="430" />
+            </Grid.ColumnDefinitions>
+            <Grid Padding="0,18,24,18" RowSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border Background="{ThemeResource HairlineBrush}" Opacity="0.25">
+                    <Image x:Name="HeroImage" Source="{Binding Thumb}" Stretch="Uniform" />
+                </Border>
+                <TextBlock x:Name="HeroCaption" Grid.Row="1" Style="{StaticResource NoteTextStyle}" FontSize="11" MaxLines="2" TextTrimming="CharacterEllipsis" />
+            </Grid>
+            <Rectangle Grid.Column="1" Fill="{ThemeResource HairlineBrush}" Margin="0,18" />
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ScrollViewer VerticalScrollBarVisibility="Hidden">
+                    <StackPanel Padding="26,18,0,12" Spacing="10">
+                        <TextBlock x:Name="HeroKicker" Style="{StaticResource KickerTextStyle}" />
+                        <TextBlock x:Name="HeroTitle" FontFamily="Georgia, SimSun" FontSize="30" FontWeight="Bold" Foreground="{ThemeResource InkBrush}" TextWrapping="Wrap" LineHeight="34" />
+                        <TextBlock x:Name="HeroMeta" FontFamily="Georgia, SimSun" FontSize="13" FontStyle="Italic" Foreground="{ThemeResource MutedInkBrush}" TextWrapping="Wrap" />
+                        <Rectangle Fill="{ThemeResource InkBrush}" Height="0.7" Margin="0,2" />
+                        <Border x:Name="CuratorBox" BorderThickness="0.8" BorderBrush="{ThemeResource InkBrush}" Padding="10,7">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="34" Height="24" BorderThickness="1" BorderBrush="{ThemeResource HairlineBrush}" VerticalAlignment="Center">
+                                    <Image x:Name="CuratorSwatch" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock x:Name="CuratorKicker" Style="{StaticResource KickerTextStyle}" FontSize="8.5" />
+                                    <TextBlock x:Name="Suggestion" FontFamily="Georgia, SimSun" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource InkBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Grid x:Name="SummaryGrid" ColumnSpacing="14" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="1" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="HeroSummary" Style="{StaticResource SerifBodyTextStyle}" LineHeight="20" />
+                            <Rectangle x:Name="SummaryDivider" Grid.Column="1" Fill="{ThemeResource HairlineBrush}" Visibility="Collapsed" />
+                            <TextBlock x:Name="HeroSummaryRight" Grid.Column="2" Style="{StaticResource SerifBodyTextStyle}" LineHeight="20" Visibility="Collapsed" />
+                        </Grid>
+                        <StackPanel x:Name="FactPanel" Spacing="6" Visibility="Collapsed">
+                            <TextBlock x:Name="FactTitle" Style="{StaticResource KickerTextStyle}" FontSize="9.5" />
+                            <ItemsControl x:Name="FactList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,5">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="64" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Key}" FontFamily="Georgia, SimSun" FontSize="12" Foreground="{ThemeResource MutedInkBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="Georgia, SimSun" FontSize="12.5" Foreground="{ThemeResource InkBrush}" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <TextBlock x:Name="CreditText" Style="{StaticResource KickerTextStyle}" FontSize="9" />
+                        <TextBlock x:Name="LoadStatus" Style="{StaticResource NoteTextStyle}" />
                     </StackPanel>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
-        <Grid Grid.Row="1" Grid.RowSpan="2" x:Name="Atlas" ColumnSpacing="16" Visibility="Collapsed">
+                </ScrollViewer>
+                <Grid Grid.Row="1" Padding="26,16,0,16" RowSpacing="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Button x:Name="ApplyButton" Style="{StaticResource InkButtonStyle}" HorizontalAlignment="Stretch" Click="ApplyClicked" />
+                    <Grid Grid.Row="1" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <Button x:Name="PreviousButton" Style="{StaticResource QuietButtonStyle}" Click="PreviousClicked" />
+                            <Button x:Name="NextButton" Style="{StaticResource QuietButtonStyle}" Click="NextClicked" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="16">
+                            <Button x:Name="EditNoteButton" Style="{StaticResource QuietButtonStyle}" Click="EditNoteClicked" Visibility="Collapsed" />
+                            <Button x:Name="RemoveUserButton" Style="{StaticResource QuietButtonStyle}" Click="RemoveUserClicked" Visibility="Collapsed" />
+                            <HyperlinkButton x:Name="SourceLink" Visibility="Collapsed" FontFamily="Georgia, SimSun" FontSize="13" Padding="0" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- More works strip: smaller editorial thumbnails under a double rule. -->
+        <Grid Grid.Row="3">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="2" />
+                <RowDefinition Height="2" />
+                <RowDefinition Height="1" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Rectangle Fill="{ThemeResource InkBrush}" />
+            <Rectangle Grid.Row="2" Fill="{ThemeResource InkBrush}" Height="0.7" />
+            <Grid Grid.Row="3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="MoreWorksText" Style="{StaticResource KickerTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock.RenderTransform>
+                        <RotateTransform Angle="-90" />
+                    </TextBlock.RenderTransform>
+                </TextBlock>
+                <ListView x:Name="ItemsList" Grid.Column="1" SelectionChanged="SelectionChanged" DoubleTapped="ItemDoubleTapped" KeyDown="ItemsKeyDown" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollMode="Disabled" Padding="12,8,0,10">
+                    <ListView.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListView.ItemsPanel>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Width="112" Margin="0,0,16,0">
+                                <Image Source="{Binding Thumb}" Width="112" Height="70" Stretch="UniformToFill" />
+                                <TextBlock Text="{Binding Title}" FontFamily="Georgia, SimSun" FontStyle="Italic" FontSize="10.5" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Artist}" FontFamily="Georgia, SimSun" FontSize="8" CharacterSpacing="80" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource MutedInkBrush}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0" />
+                            <Setter Property="MinHeight" Value="0" />
+                            <Setter Property="MinWidth" Value="0" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                </ListView>
+            </Grid>
+        </Grid>
+
+        <Grid Grid.Row="2" Grid.RowSpan="2" x:Name="Atlas" ColumnSpacing="16" Visibility="Collapsed" Background="{ThemeResource PaperBrush}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="260" />

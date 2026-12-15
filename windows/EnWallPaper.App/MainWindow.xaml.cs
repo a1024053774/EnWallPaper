@@ -2,6 +2,7 @@ using EnWallPaper.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.UI.Windowing;
 
 namespace EnWallPaper.App;
 
@@ -21,6 +22,13 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = 1040;
+            presenter.PreferredMinimumHeight = 680;
+        }
+        if (AppWindow.Size.Width < 1040 || AppWindow.Size.Height < 680)
+            AppWindow.Resize(new Windows.Graphics.SizeInt32(Math.Max(AppWindow.Size.Width, 1120), Math.Max(AppWindow.Size.Height, 720)));
         L10n.Chinese = Controller.Settings.ChineseInterface;
         ApplyLanguage(reload: false);
         _status = L10n.T("ready");
@@ -39,22 +47,25 @@ public sealed partial class MainWindow : Window
 
     private string _tab = "browse";
 
+    private static Microsoft.UI.Xaml.Media.Brush ThemeBrush(string key, bool light, uint lightRgb, uint darkRgb)
+    {
+        if (Application.Current.Resources.TryGetValue(key, out var value) && value is Microsoft.UI.Xaml.Media.Brush brush) return brush;
+        var rgb = light ? lightRgb : darkRgb;
+        return new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
+    }
+
     private static Button InkLink(string label, bool active)
     {
-        var button = new Button
+        var light = WindowsIntegration.IsLightTheme();
+        return new Button
         {
-            Content = label, Padding = new Thickness(7, 4, 7, 4),
-            FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Georgia, SimSun"),
-            FontSize = 16, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            CornerRadius = new CornerRadius(0), Opacity = active ? 1 : 0.75,
-            BorderThickness = new Thickness(0, 0, 0, active ? 2 : 0)
+            Content = label,
+            Style = (Style)Application.Current.Resources["QuietButtonStyle"],
+            Foreground = ThemeBrush(active ? "InkBrush" : "MutedInkBrush", light, active ? 0x111110u : 0x736F68u, active ? 0xEAE6DCu : 0xA8A297u),
+            BorderBrush = ThemeBrush("InkBrush", light, 0x111110u, 0xEAE6DCu),
+            BorderThickness = new Thickness(0, 0, 0, active ? 1 : 0),
+            Margin = new Thickness(0, 0, 0, active ? 0 : 1),
         };
-        button.SetBinding(Control.BorderBrushProperty, new Microsoft.UI.Xaml.Data.Binding
-        {
-            Source = button, Path = new PropertyPath("Foreground")
-        });
-        return button;
     }
 
     internal void TraySourceChanged()
@@ -85,9 +96,9 @@ public sealed partial class MainWindow : Window
     internal void RefreshSections()
     {
         Tabs.Children.Clear();
-        foreach (var tab in new[] { "browse", "exhibition", "history", "extensions", "settings" })
+        foreach (var tab in new[] { "browse", "history", "extensions", "settings" })
         {
-            var button = InkLink(L10n.T(tab), _tab == tab);
+            var button = InkLink(L10n.T(tab), _tab == tab || (tab == "browse" && _tab == "exhibition"));
             button.Click += (_, _) => Navigate(tab);
             Tabs.Children.Add(button);
         }
@@ -97,6 +108,7 @@ public sealed partial class MainWindow : Window
         {
             var selected = settings.Source == source && settings.Album == album;
             var button = InkLink(name, selected && _tab is "browse" or "exhibition");
+            button.Margin = new Thickness(0, 0, 14, button.Margin.Bottom);
             button.Click += async (_, _) =>
             {
                 var current = Controller.Settings;
@@ -106,13 +118,28 @@ public sealed partial class MainWindow : Window
             };
             Sections.Children.Add(button);
         }
+        var light = WindowsIntegration.IsLightTheme();
         foreach (var group in Enum.GetValues<SourceGroup>())
         {
+            if (Sections.Children.Count > 0)
+                Sections.Children.Add(new Microsoft.UI.Xaml.Shapes.Rectangle
+                {
+                    Width = 1,
+                    Height = 16,
+                    Fill = ThemeBrush("HairlineBrush", light, 0xC6BFB1u, 0x555049u),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(8, 0, 8, 0),
+                });
             Sections.Children.Add(new TextBlock
             {
-                Text = L10n.T(group switch { SourceGroup.Art => "art", SourceGroup.Photo => "photo", _ => "local" }),
-                VerticalAlignment = VerticalAlignment.Center, CharacterSpacing = 100, Opacity = 0.7,
-                Margin = new Thickness(Sections.Children.Count == 0 ? 0 : 20, 0, 4, 0), FontSize = 12
+                Text = L10n.T(group switch { SourceGroup.Art => "art", SourceGroup.Photo => "photo", _ => "local" }).ToUpperInvariant(),
+                VerticalAlignment = VerticalAlignment.Center,
+                FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Georgia, SimSun"),
+                FontSize = 9,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                CharacterSpacing = 160,
+                Foreground = ThemeBrush("FaintInkBrush", light, 0x8B857Au, 0x8D887E),
+                Margin = new Thickness(8, 0, 14, 0),
             });
             foreach (var section in LocalSection.Catalog.Sections.Where(s => s.Group == group))
                 Add(section.Title, SourceID.Local, section.Id);

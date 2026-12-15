@@ -12,7 +12,7 @@ public class AlbumTests
         {
             var path = Path.Combine(folder.FullName, "settings.json");
             var photo = Path.Combine(folder.FullName, "coast.jpg");
-            File.Copy(Path.Combine(AppContext.BaseDirectory, "Resources", "Atmospheres", "wave.jpg"), photo);
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "Assets", "Resources", "Atmospheres", "wave.jpg"), photo);
             var settings = new AppSettings { Source = SourceID.Local, Album = "1989tv",
                 AlbumFolders = new() { ["1989tv"] = folder.FullName } };
             SettingsStore.Save(settings, path);

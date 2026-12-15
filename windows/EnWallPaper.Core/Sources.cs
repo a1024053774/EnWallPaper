@@ -86,7 +86,7 @@ public static class Masterpieces
 
     public static string CatalogPath()
     {
-        var output = Path.Combine(AppContext.BaseDirectory, "Resources", "masterpieces.json");
+        var output = Path.Combine(AppContext.BaseDirectory, "Assets", "Resources", "masterpieces.json");
         if (File.Exists(output)) return output;
         // `dotnet test`/interactive use may run from a project directory rather than a copied output.
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

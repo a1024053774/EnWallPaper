@@ -40,7 +40,10 @@ public sealed partial class SettingsPage : Page
         FillEnums(CaptionCombo, Enum.GetValues<CaptionPosition>());
         FillEnums(IntervalCombo, Enum.GetValues<ChangeInterval>());
         DisplayTitle.Text = L10n.T("display");
-        ToneCombo.Header = L10n.T("tone");
+        LabelTitle.Text = L10n.T("label");
+        SourceTitle.Text = L10n.T("sources");
+        OfflineTitle.Text = L10n.T("offline");
+        GeneralTitle.Text = L10n.T("general");
         ToneCombo.Items.Clear();
         ToneCombo.Items.Add(new ComboBoxItem { Content = L10n.T("tone.system") });
         ToneCombo.Items.Add(new ComboBoxItem { Content = L10n.T("tone.light"), Tag = WallTone.Light });
@@ -59,6 +62,7 @@ public sealed partial class SettingsPage : Page
         SelectTag(BingMarketCombo, s.BingMarket);
         FillBingMonths(s.BingMarket, s.BingMonth);
         SelectTag(FitCombo, s.Fit);
+        ScaleRow.Visibility = s.Fit == FitMode.Matte ? Visibility.Visible : Visibility.Collapsed;
         SelectTag(LightWallCombo, s.LightWall);
         SelectTag(DarkWallCombo, s.DarkWall);
         SelectTag(FinishCombo, s.Finish);
@@ -111,34 +115,19 @@ public sealed partial class SettingsPage : Page
 
     private void LocalizeStatic()
     {
-        TitleText.Text = L10n.T("settings");
-        TargetCombo.Header = L10n.T("applyTo");
         TargetNote.Text = L10n.T("newWallpapersAutomaticChanges");
-        AlbumCombo.Header = L10n.T("album");
         AlbumAdd.Content = L10n.T("albumAdd");
         AlbumRemove.Content = L10n.T("albumRemove");
-        SourceCombo.Header = L10n.T("sources");
-        UiLanguageCombo.Header = L10n.T("uiLanguage");
-        CaptionLanguageCombo.Header = L10n.T("labelLanguage");
-        FitCombo.Header = L10n.T("fit");
-        LightWallCombo.Header = L10n.T("wall.light");
-        DarkWallCombo.Header = L10n.T("wall.dark");
-        FinishCombo.Header = L10n.T("finish");
-        LightingCombo.Header = L10n.T("lighting");
-        CaptionCombo.Header = L10n.T("labelPosition");
         ScaleText.Text = L10n.T("artScale");
-        IntervalCombo.Header = L10n.T("schedule");
-        StartupToggle.Header = L10n.T("launchAtLogin");
         UpdateTitle.Text = L10n.T("updatesTitle");
-        AutoUpdateToggle.Header = L10n.T("automaticUpdates");
-        AutoInstallToggle.Header = L10n.T("automaticInstallUpdates");
         CheckUpdateButton.Content = L10n.T("checkUpdate");
         DownloadUpdateButton.Content = L10n.T("downloadUpdate");
         InstallUpdateButton.Content = L10n.T("restartToInstall");
-        SaveFolderBox.Header = L10n.T("saveFolder");
         AddFolderButton.Content = L10n.T("add");
         ApplyNowButton.Content = L10n.T("setWallpaper");
         CaptionNote.Text = L10n.T("labelsUseTheOriginal");
+        StartOfflineButton.Content = L10n.T("downloadOffline");
+        StopOfflineButton.Content = L10n.T("pause");
     }
 
 
@@ -155,7 +144,8 @@ public sealed partial class SettingsPage : Page
         TargetCombo.SelectedItem = TargetCombo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, target ?? "")) ?? TargetCombo.Items[0];
         var useful = displays.Count > 1 || target != null;
         TargetCombo.Visibility = useful ? Visibility.Visible : Visibility.Collapsed;
-        TargetNote.Visibility = useful ? Visibility.Visible : Visibility.Collapsed;
+        TargetRow.Visibility = useful ? Visibility.Visible : Visibility.Collapsed;
+        TargetNote.Visibility = Visibility.Collapsed;
     }
 
     private void FillLanguageCombos()
@@ -250,8 +240,13 @@ public sealed partial class SettingsPage : Page
         var visible = _controller?.Settings.Source == SourceID.Bing ? Visibility.Visible : Visibility.Collapsed;
         BingMarketCombo.Visibility = visible;
         BingMonthCombo.Visibility = visible;
-        AlbumPanel.Visibility = _controller?.Settings.Album is { } selected && SwiftAlbum.All.Any(a => a.Id == selected)
+        BingMarketRow.Visibility = visible;
+        BingMonthRow.Visibility = visible;
+        var albumVisible = _controller?.Settings.Album is { } selected && SwiftAlbum.All.Any(a => a.Id == selected)
             ? Visibility.Visible : Visibility.Collapsed;
+        AlbumPanel.Visibility = albumVisible;
+        AlbumRow.Visibility = albumVisible;
+        SourceSection.Visibility = visible == Visibility.Visible || albumVisible == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
         if (_controller?.Settings.Album is { } album)
         {
             var path = _controller.Settings.AlbumFolders.GetValueOrDefault(album);
@@ -272,12 +267,13 @@ public sealed partial class SettingsPage : Page
         {
             var dark = ReferenceEquals(item, DarkWallCombo.SelectedItem);
             var sample = dark ? "midnight" : "floater";
-            StylePreview.Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Previews", $"wall-{sample}.jpg")));
+            StylePreview.Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "Previews", $"wall-{sample}.jpg")));
             return;
         }
         var prefix = item.Tag is Lighting ? "light" : "wall";
-        var name = item.Tag.ToString()!.ToLowerInvariant();
-        var path = Path.Combine(AppContext.BaseDirectory, "Previews", $"{prefix}-{name}.jpg");
+        var enumName = item.Tag.ToString()!;
+        var name = string.Concat(enumName.Select((c, i) => i == 0 ? char.ToLowerInvariant(c) : c));
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "Previews", $"{prefix}-{name}.jpg");
         if (File.Exists(path)) StylePreview.Source = new BitmapImage(new Uri(path));
     }
 
@@ -341,6 +337,7 @@ public sealed partial class SettingsPage : Page
         await _controller.ChangeSettingsAsync(next, reloadSource: next.Album != old.Album || next.Source != old.Source || (next.Source == SourceID.Bing && sourceOptionsChanged));
         if (box == LightWallCombo || box == DarkWallCombo || box == LightingCombo) PreviewPointerEntered(box.SelectedItem!, null!);
         if (box == BingMarketCombo) FillBingMonths(next.BingMarket, next.BingMonth);
+        if (box == FitCombo) ScaleRow.Visibility = next.Fit == FitMode.Matte ? Visibility.Visible : Visibility.Collapsed;
         if (box == UiLanguageCombo && next.ChineseInterface != old.ChineseInterface && Application.Current is App app) app.Main?.ApplyLanguage();
         HookPreview(LightWallCombo);
         HookPreview(DarkWallCombo);
@@ -496,7 +493,6 @@ public sealed partial class SettingsPage : Page
     private async void FillCachePanel()
     {
         CachePanel.Children.Clear();
-        CachePanel.Children.Add(new TextBlock { Text = L10n.T("cache"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
         foreach (var usage in await CacheManager.UsageAsync())
         {
             var row = new Grid { ColumnSpacing = 10 };

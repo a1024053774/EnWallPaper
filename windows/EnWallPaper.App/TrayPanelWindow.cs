@@ -193,7 +193,7 @@ public sealed class TrayPanelWindow : Window
     {
         var box = new ComboBox { Header = label, HorizontalAlignment = HorizontalAlignment.Stretch };
         if (selected == null) box.PlaceholderText = L10n.T("unavailableSection");
-        foreach (var value in values) box.Items.Add(new ComboBoxItem { Content = value switch { SourceID id => L10n.Source(id), Lighting lamp => L10n.Lighting(lamp), FitMode fit => L10n.Fit(fit), _ => value.ToString() }, Tag = value });
+        foreach (var value in values) box.Items.Add(new ComboBoxItem { Content = value switch { SourceID id => L10n.Source(id), Lighting lamp => L10n.Lighting(lamp), FitMode fit => L10n.Fit(fit), ChangeInterval interval => L10n.Interval(interval), _ => value.ToString() }, Tag = value });
         box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, selected));
         box.SelectionChanged += async (_, _) =>
         {
